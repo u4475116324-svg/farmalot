@@ -847,7 +847,7 @@ export const Wild = {
         this.tx('a');
       }
       if (a.ls) {
-        const l = a.ls.filter((id) => P.some((p) => p.id === id && dist(p, a) < 7.5));
+        const l = a.ls.filter((id) => P.some((p) => p.id === id && dist(p, a) < 9.6));
         if (l.length !== a.ls.length) {
           a.ls = l.length ? l : undefined;
           this.tx('a');
@@ -855,7 +855,19 @@ export const Wild = {
       }
       return;
     }
+    if (a.lo) {
+      // luźna pętla na szyi: spłoszone odchodzi, ale lina je hamuje
+      const p = P.find((q) => q.id === a.lo);
+      if (p) {
+        const d = dist(p, a) || 1,
+          s = W.sp * 0.3;
+        a.run = 0.6;
+        if (this.slide(a, ((a.x - p.x) / d) * s, ((a.z - p.z) / d) * s, dt) < 0.4) a.v = 0;
+      }
+      return;
+    }
     if (a.ls && a.ls.length) {
+      a.lg = Math.max(0, (a.lg || 0) - dt); // tuż po zaciągnięciu lina wytrzymuje więcej
       // lasso: sprężyna między zwierzęciem a każdym, kto trzyma
       const H = a.ls.map((id) => P.find((p) => p.id === id)),
         keep = [];
@@ -868,7 +880,7 @@ export const Wild = {
       H.forEach((p, i) => {
         if (!p) return;
         const d = dist(p, a);
-        if (d > 7.6) {
+        if (d > (a.lg > 0 ? 13 : 9.4)) {
           this.say('to', p.id, 'Lasso się zsunęło. Nie daj się wyprzedzić.');
           return;
         }
@@ -1229,6 +1241,8 @@ export const Wild = {
       return null;
     }
     if (cap && !cap.miss) return [at(m.x, m.z, cap), null];
+    const lo = this.looped();
+    if (lo) return [at(lo.x, lo.z, { label: 'Zaciągnij!', sub: 'albo odbiegnij', time: 0, cmd: ['cinch', lo.i] }), null];
     const mine = S.ani.find((a) => a.ls && a.ls.includes(this.myId));
     let w = this.sel1 && this.sel1.key[0] === 'a' ? this.ani(+this.sel1.key.slice(1)) : null;
     if (w && !w.wild) return null;
@@ -1294,12 +1308,13 @@ export const Wild = {
           at(g.x, g.z, { ...o, label: 'Trzymaj', sub: `siły ${Math.round((w.sn ?? 1) * 100)}%`, time: 0 }),
           S.tools.net > 0 && d < 5 ? at(g.x, g.z, { ...o, label: 'Sieć', sub: 'celuj', time: 0, run: () => this.prep('net', w) }) : un,
         ];
-      const breath = (this.stm ?? 1) < 0.07 ? 'Złap oddech, brakuje ci sił na rzut.' : null,
+      const rl = this.reeling(),
+        breath = rl > 0 ? 'Zwijasz linę po rzucie.' : (this.stm ?? 1) < 0.07 ? 'Złap oddech, brakuje ci sił na rzut.' : null,
         ls = big
           ? at(g.x, g.z, {
               ...o,
               label: 'Lasso',
-              sub: S.tools.lasso ? 'celuj' : 'nie masz',
+              sub: S.tools.lasso ? (rl > 0 ? `zwijasz ${rl.toFixed(1).replace('.', ',')}` : 'celuj') : 'nie masz',
               miss: S.tools.lasso ? breath : 'Lasso kupisz w porcie, przed wyprawą.',
               run: () => this.prep('lasso', w),
               time: 0,

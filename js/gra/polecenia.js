@@ -71,8 +71,12 @@ export class Commands {
       if (a[0] === this.myId) A.toast(a[1]);
     } else if (t === 'tp') {
       if (a[0] === this.myId) this.tpq = [a[1], a[2]];
-    } else if (t === 'thr') this.toss(...a);
-    else if (t === 'snack') {
+    } else if (t === 'thr') {
+      if (a[0] === 'lasso') this.tossLasso(a[6], a[3], a[4], a[5]);
+      else this.toss(...a);
+    } else if (t === 'reel') {
+      if (a[0] === this.myId) this.rlT = this.t + a[1];
+    } else if (t === 'snack') {
       if (a[0] === this.myId) {
         this.stm = Math.min(1, (this.stm ?? 1) + a[1]);
         this.spent = 0;

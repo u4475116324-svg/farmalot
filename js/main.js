@@ -18,7 +18,7 @@ import { offers, THEMES, WAY, XB, SNACK } from './gra/wild.js';
 import { slot, unbox, homePart, MAXSLOT } from './gra/dock.js';
 import { slug, lobby } from './siec/room-p2p.js';
 
-const VER = '0.15.1',
+const VER = '0.16.0',
   $ = (id) => document.getElementById(id),
   cv = $('c'),
   show = (id, on) => ($(id).hidden = !on),
@@ -827,8 +827,11 @@ stick.addEventListener('pointermove', (e) => e.pointerId === S.id && stickMove(e
 for (const n of ['pointerup', 'pointercancel']) stick.addEventListener(n, (e) => e.pointerId === S.id && stickOff());
 function drive(dt) {
   const tg = W.isGame && W.tg;
-  let x = tg ? 0 : S.x,
-    y = tg ? 0 : S.y;
+  // po rzucie gałka jeszcze wychylona do celowania nie porywa postaci, dopóki kciuk nie wróci na środek
+  if (tg) S.lock = S.id !== null;
+  else if (S.id === null || Math.hypot(S.x, S.y) < 0.28) S.lock = false;
+  let x = tg || S.lock ? 0 : S.x,
+    y = tg || S.lock ? 0 : S.y;
   if (KEY.a || KEY.arrowleft) x -= 1;
   if (KEY.d || KEY.arrowright) x += 1;
   if (KEY.w || KEY.arrowup) y -= 1;

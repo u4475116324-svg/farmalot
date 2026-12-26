@@ -11,7 +11,7 @@ Gra to zwykłe moduły JavaScript i Three.js. Nie ma kroku budowania: to, co le�
 | `js/dane/` | `data.js` liczby i cenniki, `parts.js` części do stawiania i sklep |
 | `js/genetyka/` | `genes.js` geny zwierząt, `plants.js` geny roślin, `cert.js` numery i podpisy, `odds.js` tabele szans (liczy je `narzedzia/szanse.mjs`) |
 | `js/gra/` | zasady i świat gry, patrz niżej |
-| `js/grafika/` | `engine.js` światło i materiały, `models.js`, `buildings.js`, `fauna.js`, `vehicles.js` modele, `scenes.js` podstawa sceny |
+| `js/grafika/` | `engine.js` światło i materiały, `models.js`, `buildings.js`, `fauna.js`, `vehicles.js` modele, `linka.js` fizyka liny, `scenes.js` podstawa sceny |
 | `js/siec/` | `net.js` gospodarz i goście, `room-p2p.js` pokoje przez internet, `room-ws.js` własny serwer |
 | `js/testowe/` | rzeczy tylko dla testów, dziś sam klucz testowy |
 | `lib/` | Three.js i Trystero z licencjami |

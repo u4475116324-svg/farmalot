@@ -72,7 +72,7 @@ export class Player {
       x.renderOrder = 1;
       o.add(x);
     } // sylwetka gracza widoczna zza drzew i ścian
-    this.ropeM = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: '#e0c078' }), 160);
+    this.ropeM = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: '#e0c078' }), 900);
     this.ropeM.frustumCulled = false;
     this.ropeM.castShadow = true;
     this.root.add(this.ropeM);

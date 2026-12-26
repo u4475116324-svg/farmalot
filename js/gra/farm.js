@@ -78,6 +78,7 @@ export const Farm = {
     if (a.gn) o.gn = a.gn;
     if (a.cg && a.cg.length) o.cg = a.cg;
     if (a.ls && a.ls.length) o.ls = a.ls;
+    if (a.lo) o.lo = a.lo;
     if (a.tt) o.tt = a.tt;
     if (a.fr) o.fr = 1;
     if (a.star && a.wild) o.star = 1;

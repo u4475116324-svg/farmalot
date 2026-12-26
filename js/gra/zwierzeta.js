@@ -520,18 +520,6 @@ export class Animals {
           if (v.G.visible) HD.add(v.sh, v.sign);
         }
       }
-      if (a.ls && !a.rope)
-        for (const id of a.ls) {
-          const p = id === this.myId ? this.me.G : this.O.get(id)?.G;
-          if (!p) continue;
-          const h = KINDS[a.k].wool || a.k === 'goat' ? 0.6 : a.k === 'pig' ? 0.45 : 0.85,
-            r = v.G.rotation.y,
-            q = p.rotation.y;
-          rp.push([
-            V3(g.x + Math.sin(r) * 0.4, h * (a.zt > 0 ? 0.5 : 1), g.z + Math.cos(r) * 0.4),
-            V3(p.position.x + Math.sin(q) * 0.3, p.position.y + 0.62, p.position.z + Math.cos(q) * 0.3),
-          ]);
-        }
       if (a.rope) {
         const h = KINDS[a.k].wool || a.k === 'goat' ? 0.55 : a.k === 'pig' ? 0.4 : 0.75,
           r = v.G.rotation.y,
@@ -564,6 +552,15 @@ export class Animals {
       m = this.ropeM;
     let n = 0;
     const o = this.ropeO;
+    const seg = (p, q) => {
+      if (n >= 900) return;
+      o.position.copy(p).lerp(q, 0.5);
+      o.scale.set(0.045, 0.045, p.distanceTo(q) + 0.02);
+      o.lookAt(q);
+      o.updateMatrix();
+      m.setMatrixAt(n++, o.matrix);
+    };
+    for (const l of this.lasP || []) for (let i = 1; i < l.length; i++) seg(l[i - 1], l[i]);
     for (const [A, B] of rp) {
       const d = A.distanceTo(B),
         sag = Math.max(0, 0.45 * (1 - d / 3.4));
@@ -571,13 +568,7 @@ export class Animals {
       for (let i = 1; i <= S; i++) {
         const u = i / S,
           q = V3(lerp(A.x, B.x, u), Math.max(0.05, lerp(A.y, B.y, u) - Math.sin(u * Math.PI) * sag), lerp(A.z, B.z, u));
-        if (n < 160) {
-          o.position.copy(p).lerp(q, 0.5);
-          o.scale.set(0.045, 0.045, p.distanceTo(q) + 0.02);
-          o.lookAt(q);
-          o.updateMatrix();
-          m.setMatrixAt(n++, o.matrix);
-        }
+        seg(p, q);
         p = q;
       }
     }

@@ -6,3 +6,4 @@ window.G={
  at(x,z){const g=__k.W.me.G.position;g.x=x;g.z=z;for(let i=0;i<60;i++)__k.step(.033)}
 };
 ;G.cel=(k,a)=>{const W=__k.W,m=W.me.G.position,w=W.pace&&W.pace.get(a.i)||[a.x,a.z,0,0],t=.32+Math.hypot(w[0]-m.x,w[1]-m.z)*.045;W.prep(k,a);W.aimAt(w[0]+w[2]*t,w[1]+w[3]*t);W.stm=Math.max(W.stm??1,.2);W.throwNow()};
+;G.cinch=()=>{const W=__k.W;if(W.__c)return;W.__c=1;const u=W.update.bind(W);W.update=(d)=>{u(d);const a=W.looped&&W.looped();if(a)W.send('cinch',a.i)}};{const c=G.cel;G.cel=(k,a)=>{G.cinch();c(k,a)}};
