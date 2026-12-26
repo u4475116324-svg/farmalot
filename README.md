@@ -45,6 +45,7 @@ Pokój działa, dopóki gospodarz ma grę otwartą i na wierzchu. Gospodarzem na
 - **Sprzedaż zwierzęcia:** przyprowadź je na linie albo przynieś do Skupu.
 - **Wabienie:** otwórz torbę i dotknij przysmaku, żeby wziąć go do ręki. Mała ikona obok przycisków włącza i wyłącza wabienie (na komputerze klawisz **Q**). Zwierzęta idą za tobą, także przez furtkę, i co chwilę zjadają porcję. Im wyższa klasa plonu, tym dalej działa, tym więcej sztuk idzie i tym szybciej rośnie zaufanie. Dzikie przychodzą, gdy ruszasz się powoli.
 - **Konie** szkolisz, jeżdżąc na ujeżdżalni.
+- **Jazda:** pojazd jedzie tam, gdzie wychylisz gałkę, i skręca tylko w ruchu, po łuku. Gałka do tyłu hamuje, a potem cofa.
 - **Maszyny:** ciągnik ciągnie pług, siewnik i przyczepę; kombajn kosi pszenicę i kukurydzę do big bagów; ładowarka wozi big bagi i zgarnia obornik.
 
 ## Torba, skrzynie i magazyn

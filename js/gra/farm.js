@@ -1049,24 +1049,31 @@ export const Farm = {
       q.z = v.z;
       this.vr = v.r;
       this.vs = 0;
+      this.gear = 1;
+      this.steer = 0;
       this.low = false;
       G.rotation.y = v.r;
     }
+    // pojazd skręca tylko w ruchu, po łuku; gałka do tyłu to hamulec, a potem cofanie
     let want = 0,
-      turn = 0;
+      e = 0;
     if (m > 0.1) {
       const a = Math.atan2(this.vx, this.vz),
-        d = wrap(a - this.vr),
-        rev = Math.abs(d) > 2.25 && this.vs < 1.2,
-        e = rev ? wrap(a + Math.PI - this.vr) : d;
-      let sp = S.sp * (v.sv > this.t ? 1.2 : 1) * (tow ? 0.85 : 1) * (this.low ? 0.6 : 1) * (v.t === 'combine' && this.cutT > t ? 0.62 : 1);
-      want = rev ? -sp * 0.4 * m : sp * m * Math.max(0.22, Math.cos(e));
-      turn = clamp(e * 3, -1, 1) * S.turn * (rev ? -0 + 0.6 : 1) * clamp(Math.abs(this.vs) / 1.2 + 0.25);
-    }
-    this.vs = lerp(this.vs, want, Math.min(1, dt * 3.2));
+        d = wrap(a - this.vr);
+      if (Math.abs(d) > (this.gear < 0 ? 1.3 : 2)) this.gear = -1;
+      else this.gear = 1;
+      const sp =
+        S.sp * (v.sv > this.t ? 1.2 : 1) * (tow ? 0.85 : 1) * (this.low ? 0.6 : 1) * (v.t === 'combine' && this.cutT > t ? 0.62 : 1);
+      e = this.gear < 0 ? wrap(a + Math.PI - this.vr) : d;
+      want = this.gear < 0 ? -sp * 0.55 * m * Math.max(0.6, Math.cos(e)) : sp * m * Math.max(0.42, Math.cos(e));
+    } else if (Math.abs(this.vs) < 0.3) this.gear = 1;
+    if (want * this.vs < 0)
+      this.vs -= Math.sign(this.vs) * Math.min(Math.abs(this.vs), (7 + Math.abs(this.vs) * 2) * dt); // hamowanie
+    else this.vs = lerp(this.vs, want, Math.min(1, dt * 3.2));
     if (Math.abs(this.vs) < 0.02) this.vs = 0;
+    this.steer = lerp(this.steer || 0, clamp(e * 2.2, -1, 1), Math.min(1, dt * 9));
     const r0 = this.vr;
-    this.vr = wrap(this.vr + turn * dt);
+    if (this.gear * this.vs > 0) this.vr = wrap(this.vr + clamp((Math.abs(this.vs) / S.arc) * this.steer, -S.turn, S.turn) * dt);
     const mv = this.vs * dt,
       nx = q.x + Math.sin(this.vr) * mv,
       nz = q.z + Math.cos(this.vr) * mv,

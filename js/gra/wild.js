@@ -406,10 +406,10 @@ export const Wild = {
       e.over = 1;
       return;
     }
-    if (P.length) {
+    if (P.length && !e.over) {
       this.exW = 0;
       return;
-    }
+    } // po czasie nie czekam na nikogo: uśpiony telefon nie może blokować następnej wyprawy
     this.exW = (this.exW || 0) + d;
     if (this.exW < 7) return;
     const n = (e.tr || []).filter((t) => !t.f).length;
@@ -474,13 +474,23 @@ export const Wild = {
       return;
     }
     const o = offers(this.s.tm)[i];
-    if (!o || Math.hypot(pl.x - 18, pl.z - 4) > 7) return;
-    if (this.s.coins < o.L.cost) {
-      this.say('to', pl.id, `Brakuje ${o.L.cost - this.s.coins} monet na łódź.`);
+    if (!o || this.farBoat(pl)) return;
+    const own = this.payer(pl.id); // gość z własną wyspą płaci ze swoich monet
+    if (own === undefined) {
+      this.say('to', pl.id, 'Łódź wynajmuje gospodarz, partner albo gość z własną wyspą. Do trwającej wyprawy dołączysz bez opłat.');
       return;
     }
-    this.s.coins -= o.L.cost;
-    inc(this.st, 'exp');
+    const paid = this.withF(own, () => {
+      if (this.s.coins < o.L.cost) {
+        this.say('to', pl.id, `Brakuje ${o.L.cost - this.s.coins} monet na łódź.`);
+        return false;
+      }
+      this.s.coins -= o.L.cost;
+      inc(this.st, 'exp');
+      return true;
+    });
+    if (!paid) return;
+    if (own) this.tx('d');
     this.s.ex = { seed: 1 + FL(R() * 1e9), th: THEMES.indexOf(o.T), lv: i, tr: [], got: 0, t: o.L.time };
     this.buildEx(1);
     for (const k of this.C.keys()) if (+k.split(',')[0] > XB) this.dc.add(k);
@@ -489,8 +499,21 @@ export const Wild = {
     this.hop(pl, EDGE + 2.2, 0);
     this.say('toast', `${o.T.n}: wyprawa rusza. Kto jest w porcie, może dołączyć przy łodzi.`);
   },
+  farBoat(pl) {
+    if (Math.hypot(pl.x - 18, pl.z - 4) <= 7.5) return false;
+    this.say('to', pl.id, 'Podejdź bliżej do łodzi.');
+    return true;
+  },
+  payer(id) {
+    const D = this.docks.get(id);
+    return D && D.k >= 1 && !D.out ? id : this.full(id, null) ? null : undefined;
+  },
   c_exjoin(pl) {
-    if (!this.s.ex || this.s.ex.over || Math.hypot(pl.x - 18, pl.z - 4) > 7) return;
+    if (this.farBoat(pl)) return;
+    if (!this.s.ex || this.s.ex.over) {
+      this.say('to', pl.id, 'Ta wyprawa już się kończy. Za chwilę wypłyniesz na nową.');
+      return;
+    }
     this.hop(pl, EDGE + 2.2 + R(), (R() - 0.5) * 3);
   },
   c_exback(pl) {

@@ -1,0 +1,13 @@
+# pojazdy: brak skrętu w miejscu, promień łuku, cofanie z drżącym kciukiem, zawracanie
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
+    g=b.new_page(viewport={'width':393,'height':760}); g.route('**/fonts.g*/**',lambda r:r.abort()); g.on('pageerror',lambda e:print('ERR',str(e)[:900])); g.add_init_script('window.__manual=1'); g.goto('http://localhost:8099/index.html',wait_until='load'); g.wait_for_function('window.__k'); g.evaluate(open('pomoc/g0.js').read()+';0')
+    print(g.evaluate("""()=>{const o=[];for(const t of ['quad','tractor','loader','combine']){__k.load('gra',{reset:1});const W=__k.W;W.C.clear();W.s.ani.length=0;W.s.pal=[];W.s.order=null;W.dirty=true;const i=G.veh(t,-4,0,0);W.me.G.position.set(-4,0,1.5);__k.step(.03);W.send('in',i);let F=[0,0];const r=W.runMe.bind(W);W.runMe=(dt,q)=>{W.vx=F[0];W.vz=F[1];r(dt,q)};const st=n=>{for(let k=0;k<n;k++)__k.step(.03)},p=()=>W.me.G.position,put=(x,z,a)=>{p().x=x;p().z=z;W.vr=a;W.vs=0;W.gear=1;W.steer=0};st(4);
+      if(!W.drv()){o.push(t+' nie wsiadł');continue}
+      put(-4,0,0);st(30);const h0=W.vr;F=[4.7,0];st(3);const h1=W.vr;let n=3;while(Math.abs(W.vr-Math.PI/2)>.12&&n<300){st(1);n++}const dx=p().x+4,dz=p().z;
+      put(-4,4,0);F=[0,-4.7];let k=0;const z0=p().z;const hs=[];for(;k<66;k++){const u=Math.sin(k*.9)*.45;F=[Math.sin(Math.PI+u)*4.7,Math.cos(Math.PI+u)*4.7];st(1);hs.push(W.vs)}const back=z0-p().z,hb=W.vr;
+      put(-6,-6,0);F=[0,4.7];st(40);const v1=W.vs;F=[0,-4.7];let q=0;while(W.vs>0&&q++<200)st(1);const brake=q*.03;st(30);const vb=W.vs;F=[0,0];st(40);
+      o.push(`${t}: w miejscu po 0,1 s skręt ${(h1-h0).toFixed(2)}, skręt 90° ${(n*.03).toFixed(1)} s na ${dx.toFixed(1)}x${dz.toFixed(1)} m; cofanie 2 s: ${back.toFixed(1)} m, odchył ${hb.toFixed(2)}, przeskoków biegu ${hs.filter((v,i)=>i>8&&v>0).length}; hamuje z ${v1.toFixed(1)} w ${brake.toFixed(1)} s, wstecz ${vb.toFixed(1)}, stop ${W.vs}`)}return o.join('\\n')}"""))
+    print(g.evaluate("""()=>{__k.load('gra',{reset:1});const W=__k.W;W.C.clear();W.s.ani.length=0;W.s.pal=[];W.dirty=true;const i=G.veh('tractor',0,0,0),j=G.veh('trailer',0,-3,0);W.me.G.position.set(0,0,1.5);__k.step(.03);W.send('in',i);__k.step(.03);W.ani;const v=W.veh(i);v.h=j;let F=[0,4.7];const r=W.runMe.bind(W);W.runMe=(dt,q)=>{W.vx=F[0];W.vz=F[1];r(dt,q)};const st=n=>{for(let k=0;k<n;k++)__k.step(.03)};st(30);F=[0,-4.7];st(70);const a=W.VV.get(j).G;return ['z przyczepą cofnął do z',W.me.G.position.z.toFixed(1),'kierunek',W.vr.toFixed(2),'przyczepa',a.position.x.toFixed(1),a.position.z.toFixed(1),a.rotation.y.toFixed(2)].join(' ')}"""))
+    b.close()

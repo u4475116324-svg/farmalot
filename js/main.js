@@ -18,7 +18,7 @@ import { offers, THEMES, WAY, XB, SNACK } from './gra/wild.js';
 import { slot, unbox, homePart, MAXSLOT } from './gra/dock.js';
 import { slug, lobby } from './siec/room-p2p.js';
 
-const VER = '0.14.1',
+const VER = '0.14.2',
   $ = (id) => document.getElementById(id),
   cv = $('c'),
   show = (id, on) => ($(id).hidden = !on),
@@ -995,11 +995,12 @@ function tap(x, y) {
   }
   if (W.isGame) {
     closePick();
-    if (W.me.sit || W.held() || W.s.bags.some((q) => q.on === 'p' + W.myId)) return;
+    const busy = W.me.sit || W.held() || W.s.bags.some((q) => q.on === 'p' + W.myId);
     ray.setFromCamera(new THREE.Vector2((x / w) * 2 - 1, 1 - (y / h) * 2), cam);
     if (!ray.ray.intersectPlane(pl, hit)) return;
-    const l = W.targets(hit.x, hit.z, px, x, y);
-    if (!l.length) return W.setPick(null);
+    // z konia i z pełnymi rękami da się tylko otwierać łódź, tablicę, Skup i skrzynie
+    const l = W.targets(hit.x, hit.z, px, x, y).filter((e) => !busy || e.open);
+    if (!l.length) return busy || W.setPick(null);
     if (l.length > 1 && !(l[0].d < 9 && l[1].d > 24)) return openPick(l, x, y);
     return choose(l[0]);
   }
@@ -1986,8 +1987,19 @@ function herd() {
   }, 40);
 }
 /* ---------- wyprawy: łódź w porcie ---------- */
+function toBoat(...cmd) {
+  // wypływa, a gdy nic się nie stało, mówi dlaczego
+  openSheet(null);
+  const w = W;
+  $('toast').textContent = '';
+  W.send(...cmd);
+  setTimeout(() => {
+    if (W === w && !document.hidden && !(W.me.G.position.x > XB) && !W.tpq && !$('toast').textContent)
+      app.toast('Gospodarz nie odpowiada. Sprawdź, czy ma grę na ekranie, i spróbuj jeszcze raz.');
+  }, 5000);
+}
 function exped() {
-  const S = W.v,
+  const S = W.docks.get(W.myId)?.s || W.v,
     L = $('exL'),
     T = S.tools,
     ex = W.s.ex,
@@ -1997,21 +2009,15 @@ function exped() {
   const mine = W.crew({ id: W.myId, x: W.me.G.position.x, z: W.me.G.position.z });
   if (ex) {
     const b = el('button', 'one1', 'Dołącz');
-    b.onclick = () => {
-      openSheet(null);
-      W.send('exjoin');
-    };
+    b.onclick = () => toBoat('exjoin');
     const e = row(null, THEMES[ex.th].n, 'Wyprawa trwa. Dołączasz za darmo, z liną, wierzchowcem i zwierzętami, które prowadzisz.', '', b);
     L.append(e);
   } else {
     L.append(el('h3', '', 'Dokąd dziś płynie łódź'));
     for (const { i, T: t, L: l } of offers(W.s.tm)) {
-      const b = el('button', 'one1', 'Płyń');
-      b.disabled = S.coins < l.cost;
-      b.onclick = () => {
-        openSheet(null);
-        W.send('exgo', i);
-      };
+      const no = S.coins < l.cost,
+        b = el('button', 'one1' + (no ? ' brak' : ''), no ? `Brakuje ${l.cost - S.coins}` : 'Płyń');
+      b.onclick = () => (no ? app.toast(`Masz ${S.coins} monet, a ta łódź kosztuje ${l.cost}.`) : toBoat('exgo', i));
       L.append(
         row(
           null,
