@@ -63,8 +63,11 @@ Pokój działa, dopóki gospodarz ma grę otwartą i na wierzchu. Gospodarzem na
 - **Płynie z tobą** wierzchowiec i zwierzęta, które prowadzisz na linie. Sprzęt zamówisz przy tablicy, w dziale **Wyprawy**.
 - **Każdy gatunek łapie się inaczej.** Konie, kucyki i alpaki męczysz lassem. Owce zagoń w skalny zakątek albo do brzegu, wtedy szybko tracą siły. Krowy są silne i lepiej łapać je we dwoje. Na ptaki, koty i psy działa sieć, na większość także pułapka z przynętą. Wabienie i powolne podchodzenie też działa.
 - **Lasso** trzymaj napięte, ale nie daj się wyprzedzić, bo się zsunie. Silne zwierzę ciągnie cię za sobą, w siodle mniej. Druga osoba z lassem mocno przyspiesza sprawę.
+- **Czas:** łódź czeka 6, 9 albo 12 minut, zależnie od trudności. Gdy odpłynie, wracają wszyscy. Kto był daleko od łodzi, traci świeżo złapane zwierzęta z liny i z rąk. Klatki i własne zwierzęta wracają zawsze.
+- **Siły gracza:** bieg, rzuty i trzymanie lassa męczą. Odpoczywasz w bezruchu, najszybciej przy ognisku, albo zjadasz jabłko, marchew lub pomidora. Bez sił idziesz wolniej i lasso wypada z rąk. W siodle męczy się głównie wierzchowiec.
+- **Złapane zwierzę zbiera siły.** Najszybciej ptaki i konie, najwolniej owce i krowy. Potem szarpie się i może uciec. Uspokaja je przysmak, a w klatce nie ucieknie.
 - Na wyprawie nie buduje się i nie orze.
-- **Powrót:** przy łodzi albo z każdego miejsca przez menu, **Wróć z wyprawy do portu**. Płyną z tobą zwierzęta z rąk, z siodła i z liny, które są blisko.
+- **Powrót:** przy łodzi albo z każdego miejsca przez menu, **Wróć z wyprawy do portu**. Świeżo złapane zwierzęta z liny i z rąk zabierzesz tylko od łodzi.
 - **Klatki juczne** wkładasz na grzbiet konia, kucyka, krowy, alpaki albo kozy. W porcie wypuszczasz zwierzęta z klatek.
 - **Geny wierzchowca** dają siłę, szybkość, wytrzymałość i ciepło, a rzadkie wzory dodatkowe cechy, np. prążki kamuflaż, a złote umaszczenie szczęście do rzutów. Opis jest na karcie zwierzęcia.
 - Zapis gry nie pamięta trwającej wyprawy: po odświeżeniu strony gospodarza twoje zwierzęta wracają do portu, a dzikie przepadają.
@@ -99,29 +102,6 @@ Pokój działa, dopóki gospodarz ma grę otwartą i na wierzchu. Gospodarzem na
 
 Pobierz repo (**Code → Download ZIP**), zainstaluj [Node.js](https://nodejs.org) i uruchom `start.bat` (Windows) albo `start.sh` (Linux, Mac). Znajomi w tej samej sieci wpisują adres, który pokaże się w oknie. Wspólna wyspa zapisuje się w `zapis.json`. Serwer nie ma haseł, więc nie wystawiaj go wprost do internetu.
 
-## Pliki
+## Dla programisty
 
-| Plik | Co zawiera |
-| --- | --- |
-| `config.js` | ustawienia: limit graczy, TURN, wspólny identyfikator gry |
-| `js/farm.js` | zagrody, potrzeby i rozmnażanie zwierząt, jazda konna, pojazdy, big bagi |
-| `js/dock.js` | własne wyspy graczy, cumowanie, role i osobne magazyny |
-| `js/genes.js` | geny, dziedziczenie, wzory, rzadkość, mieszanki karmy |
-| `js/odds.js` | tabele szans, liczy je `narzedzia/szanse.mjs` |
-| `js/plants.js` | geny roślin, odmiany, klasy plonów |
-| `js/fauna.js` | modele zwierząt i rysowanie umaszczenia |
-| `js/cert.js` | numery i podpisy zwierząt |
-| `js/time.js` | doba, pory roku i światło |
-| `js/shelter.js` | droga zwierząt do budynków, spanie |
-| `js/wild.js` | wyprawy: losowe krainy, dzikie zwierzęta, lasso, sieci, pułapki, klatki |
-| `js/herd.js` | rysowanie zwierząt partiami, żeby duże stado nie spowalniało gry |
-| `js/vehicles.js` | modele i parametry maszyn |
-| `js/data.js` | liczby: narzędzia, czasy pracy, rośliny, zwierzęta, budynki |
-| `js/game.js` | świat i zasady; liczy je tylko gospodarz |
-| `js/net.js` | synchronizacja gospodarza i gości |
-| `js/room-p2p.js`, `js/room-ws.js` | pokoje przez internet i przez własny serwer |
-| `js/models.js`, `js/buildings.js`, `js/parts.js` | modele z klocków |
-| `js/main.js`, `index.html` | sterowanie, kamera, ekran |
-| `lib/` | three.js i Trystero z licencjami |
-
-Kod nie wymaga budowania. Do pracy lokalnie wystarczy `node serwer.js`.
+Jak ułożony jest kod, jak robi się wydanie i jak uruchomić testy: [docs/BUDOWA.md](docs/BUDOWA.md). Kod nie wymaga budowania, do pracy lokalnie wystarczy `node serwer.js`.

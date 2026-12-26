@@ -1,0 +1,62 @@
+# Budowa projektu
+
+Gra to zwykłe moduły JavaScript i Three.js. Nie ma kroku budowania: to, co leży w repo, działa na GitHub Pages.
+
+## Foldery
+
+| Folder | Co zawiera |
+| --- | --- |
+| `index.html`, `config.js` | ekran gry i ustawienia strony (limit graczy, TURN) |
+| `js/main.js` | start, sterowanie, kamera, okna i przyciski |
+| `js/dane/` | `data.js` liczby i cenniki, `parts.js` części do stawiania i sklep |
+| `js/genetyka/` | `genes.js` geny zwierząt, `plants.js` geny roślin, `cert.js` numery i podpisy, `odds.js` tabele szans (liczy je `narzedzia/szanse.mjs`) |
+| `js/gra/` | zasady i świat gry, patrz niżej |
+| `js/grafika/` | `engine.js` światło i materiały, `models.js`, `buildings.js`, `fauna.js`, `vehicles.js` modele, `scenes.js` podstawa sceny |
+| `js/siec/` | `net.js` gospodarz i goście, `room-p2p.js` pokoje przez internet, `room-ws.js` własny serwer |
+| `js/testowe/` | rzeczy tylko dla testów, dziś sam klucz testowy |
+| `lib/` | Three.js i Trystero z licencjami |
+| `narzedzia/` | wydania i liczenie szans |
+| `testy/` | testy w przeglądarce |
+
+## Świat gry (`js/gra/`)
+
+`game.js` to klasa `Game`: teren, siatka i krok gry. Reszta dokłada do niej metody z osobnych plików.
+
+| Plik | Temat |
+| --- | --- |
+| `polecenia.js` | wszystko, o co prosi gracz (`c_*`); wykonuje tylko gospodarz |
+| `gracz.js` | ruch, praca rękami i podpowiedź na dużym przycisku |
+| `zwierzeta.js`, `farm.js`, `shelter.js`, `herd.js` | ruch zwierząt; potrzeby, zagrody, rozmnażanie i pojazdy; budynki na noc; rysowanie stada |
+| `mechanizmy.js` | taśmy, ramiona, młyn, statek handlowy |
+| `budowanie.js`, `zadania.js` | tryb budowania; zadania |
+| `dock.js` | wyspy graczy, cumowanie, role |
+| `wild.js` | wyprawy |
+| `time.js` | doba i pory roku |
+| `zapis.js` | zapis i zmiany od gospodarza |
+| `wspolne.js` | małe funkcje wspólne |
+
+## Wydanie
+
+```
+python3 narzedzia/wydanie.py 0.13.0
+```
+
+Ustawia numer wersji wszędzie i losuje **nowy klucz testowy**, ważny tylko w tej wersji. Klucz wypisuje się na ekranie i nie może trafić do repo: tu leży tylko jego skrót.
+
+### Wersja komercyjna
+
+```
+python3 narzedzia/wydanie.py 1.0.0 --komercyjne
+```
+
+Przed takim wydaniem sprawdź:
+
+- [ ] wydanie zrobione z `--komercyjne`, więc `SKROT` w `js/testowe/klucz.js` jest pusty i w menu nie ma przycisku **Klucz testowy**
+- [ ] żaden nowy klucz nie został wygenerowany
+- [ ] najlepiej usuń cały folder `js/testowe/` i jego użycia w `js/main.js` (szukaj `TEST.`)
+
+## Testy
+
+`testy/uruchom.sh` uruchamia wszystkie, `testy/uruchom.sh lapanie` jeden. Wypisują przebieg do przeczytania; błąd gry widać jako `ERR`.
+
+Formatowanie kodu: `npx prettier --write "js/**/*.js"`.

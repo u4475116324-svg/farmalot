@@ -1,0 +1,4 @@
+// miniaturowy przekaźnik Nostr do testów
+const {WebSocketServer}=require('ws');const w=new WebSocketServer({port:7777});const keep=[];let n=0;
+w.on('connection',s=>{s.subs=new Map();s.on('message',m=>{let d;try{d=JSON.parse(m)}catch(e){return}const [t,a,...r]=d;const ok=(f,e)=>(!f.kinds||f.kinds.includes(e.kind))&&(!f['#x']||e.tags.some(q=>q[0]==='x'&&f['#x'].includes(q[1])))&&(!f.since||e.created_at>=f.since);
+if(t==='REQ'){s.subs.set(a,r);for(const e of keep)if(r.some(f=>ok(f,e)))s.send(JSON.stringify(['EVENT',a,e]));s.send(JSON.stringify(['EOSE',a]))}else if(t==='CLOSE')s.subs.delete(a);else if(t==='EVENT'){n++;s.send(JSON.stringify(['OK',a.id,true,'']));for(const c of w.clients)for(const [i,fs] of c.subs||[])if(fs.some(f=>ok(f,a)))c.send(JSON.stringify(['EVENT',i,a]))}})});setInterval(()=>console.log('zdarzeń',n),20000);

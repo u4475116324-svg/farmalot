@@ -34,6 +34,7 @@ button:focus-visible{outline:3px solid var(--corn);outline-offset:2px}
 #bag,#team{pointer-events:auto;min-height:40px}#bag svg,#team svg{width:22px;height:22px;flex:none}#teamN:empty{display:none}
 #quest{padding:7px 14px 6px;font-size:15px;line-height:1.25;max-width:440px;text-align:left;min-height:38px;cursor:pointer;position:relative;padding-right:34px}
 #quest::after{content:"";position:absolute;right:14px;top:12px;width:7px;height:7px;border:solid var(--beet);border-width:0 3px 3px 0;transform:rotate(45deg)}#quest.open::after{transform:translateY(4px) rotate(225deg)}
+#xt{display:flex;align-items:center;gap:7px;min-height:38px;padding:3px 12px 1px;font-size:14px}#xt b{font-size:16px;font-variant-numeric:tabular-nums}#xt div{width:74px;height:11px;border-radius:6px;background:var(--mint);overflow:hidden}#xt i{display:block;height:100%;width:100%;border-radius:6px;background:#3f9a5a}#xt.low i{background:#d98a1a}#xt.hot b{color:var(--beet)}
 #clk{display:flex;align-items:center;gap:6px;min-height:38px;padding:3px 12px 1px 9px;font-size:15px;white-space:nowrap}#clk[hidden]{display:none}#clk svg{width:20px;height:20px}#clk b{font-weight:800;font-variant-numeric:tabular-nums}
 #quest b{color:var(--beet);font-weight:800;white-space:nowrap}
 #purse{display:flex}
@@ -44,8 +45,8 @@ button:focus-visible{outline:3px solid var(--corn);outline-offset:2px}
 <canvas id="c" tabindex="0" aria-label="Scena 3D z wyspą"></canvas>
 <div id="load">Wynurzam wyspę z morza…</div>
 <header id="top">
-  <button id="menuB" class="plate" aria-haspopup="dialog"><b>Farmalot</b><small>0.11.1, menu</small></button>
-  <div id="row2"><div id="clk" class="plate" hidden><svg id="ckI" viewBox="0 0 24 24" aria-hidden="true"></svg><b id="ckS"></b><span id="ckD"></span></div><button id="quest" class="plate" aria-live="polite" hidden><span id="qt"></span> <b id="qp"></b></button><div id="tip" class="plate" hidden></div></div>
+  <button id="menuB" class="plate" aria-haspopup="dialog"><b>Farmalot</b><small>0.12.0, menu</small></button>
+  <div id="row2"><div id="clk" class="plate" hidden><svg id="ckI" viewBox="0 0 24 24" aria-hidden="true"></svg><b id="ckS"></b><span id="ckD"></span></div><div id="xt" class="plate" hidden><b id="xtT"></b><span>siły</span><div><i id="xtB"></i></div></div><button id="quest" class="plate" aria-live="polite" hidden><span id="qt"></span> <b id="qp"></b></button><div id="tip" class="plate" hidden></div></div>
   <div id="purse">
     <button id="team" class="plate num" aria-label="Graj ze znajomymi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="7" r="4" fill="#b8244f"/><path d="M1 21c0-9 14-9 14 0z" fill="#b8244f"/><circle cx="17" cy="8.5" r="3.2" fill="#3f8f8f"/><path d="M12.5 21c0-7.500 10.500-7.500 10.500 0z" fill="#3f8f8f"/></svg><span id="teamN"></span></button>
     <button id="bag" class="plate num" aria-label="Torba"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10h20l-2.600 11H4.600z" fill="#c98f5a"/><path d="M2 9h20v3.400H2z" fill="#8a5b3b"/><path d="M6 9c0-9 12-9 12 0" fill="none" stroke="#8a5b3b" stroke-width="2"/></svg><span id="bagN">0</span></button>
@@ -136,7 +137,7 @@ button:focus-visible{outline:3px solid var(--corn);outline-offset:2px}
 .sheet.short{height:max-content;max-height:calc(100% - 24px)}
 .sheet header{display:flex;justify-content:space-between;align-items:center;padding:12px 6px 6px 18px}
 .sheet h2{margin:0;font-size:26px;line-height:1;font-weight:800}
-.sheet .x{min-height:44px;padding:0 14px;background:none;font-weight:700;text-decoration:underline}
+.sheet .x{flex:none;width:48px;height:48px;margin-right:4px;padding:0;display:grid;place-items:center;border-radius:50%;background:var(--mint)}.sheet .x svg{width:24px;height:24px;fill:none;stroke:var(--ink);stroke-width:3.4;stroke-linecap:round}
 .list{overflow-y:auto;padding:2px 18px 14px;touch-action:pan-y;overscroll-behavior:contain}
 .list h3{margin:14px 0 2px;font-size:18px;font-weight:800;color:var(--beet)}
 .list p{margin:0;font-size:15px;line-height:1.3}
@@ -181,26 +182,26 @@ label{font-weight:700;font-size:15px}input{width:100%;height:46px;padding:4px 14
 </style>
 <div id="veil" hidden></div>
 <section id="shop" class="sheet plate" role="dialog" aria-labelledby="shH" hidden>
-  <header><h2 id="shH">Zamówienie na statek</h2><button class="x" data-close>Zamknij</button></header>
+  <header><h2 id="shH">Zamówienie na statek</h2><button class="x" data-close aria-label="Zamknij"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>
   <div class="cats" id="shC"></div>
   <div class="list" id="shL"></div>
   <footer><div id="shS" aria-live="polite"></div><button class="go" id="shGo">Zamów</button></footer>
 </section>
 <section id="sell" class="sheet plate" role="dialog" aria-labelledby="seH" hidden>
-  <header><h2 id="seH">Skup</h2><button class="x" data-close>Zamknij</button></header>
+  <header><h2 id="seH">Skup</h2><button class="x" data-close aria-label="Zamknij"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>
   <div class="list" id="seL"></div>
   <footer><div><span id="seS"></span><button id="seA"></button></div><button class="go" id="seGo">Sprzedaj</button></footer>
 </section>
 <section id="craft" class="sheet plate" role="dialog" aria-labelledby="crH" hidden>
-  <header><h2 id="crH">Warsztat</h2><button class="x" data-close>Zamknij</button></header>
+  <header><h2 id="crH">Warsztat</h2><button class="x" data-close aria-label="Zamknij"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>
   <div class="list" id="crL"></div><span></span>
 </section>
 <section id="bags" class="sheet plate" role="dialog" aria-labelledby="baH" hidden>
-  <header><h2 id="baH">Torba i magazyn</h2><button class="x" data-close>Zamknij</button></header>
+  <header><h2 id="baH">Torba i magazyn</h2><button class="x" data-close aria-label="Zamknij"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>
   <div class="list" id="baL"></div><span></span>
 </section>
 <section id="crew" class="sheet plate short" role="dialog" aria-labelledby="ceH" hidden>
-  <header><h2 id="ceH">Graj ze znajomymi</h2><button class="x" data-close>Zamknij</button></header>
+  <header><h2 id="ceH">Graj ze znajomymi</h2><button class="x" data-close aria-label="Zamknij"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>
   <div class="list">
     <label for="nick">Twoje imię w grze</label><input id="nick" maxlength="14" autocomplete="off" placeholder="np. Kuba">
     <div class="dots" id="cols" role="group" aria-label="Kolor koszuli"></div>
@@ -221,21 +222,25 @@ label{font-weight:700;font-size:15px}input{width:100%;height:46px;padding:4px 14
     <p id="ceT">Każdy potrzebuje konta Claude i otwartej tej strony. Zaprosić możesz przyciskiem udostępniania. Do próby wystarczysz sam: otwórz grę na telefonie i na komputerze.</p>
   </div><span></span>
 </section>
+<section id="klucz" class="sheet plate short" role="dialog" aria-labelledby="tkH" hidden>
+  <header><h2 id="tkH">Klucz testowy</h2><button class="x" data-close aria-label="Zamknij"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>
+  <div class="list"><p id="tkS" aria-live="polite"></p><input id="tkI" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Klucz" placeholder="XXXX-XXXX-XXXX-XXXX"><button class="go wide" id="tkG">Włącz</button></div><span></span>
+</section>
 <section id="exp" class="sheet plate" role="dialog" aria-labelledby="exH" hidden>
-  <header><h2 id="exH">Wyprawa</h2><button class="x" data-close>Zamknij</button></header>
+  <header><h2 id="exH">Wyprawa</h2><button class="x" data-close aria-label="Zamknij"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>
   <div class="list" id="exL"></div><span></span>
 </section>
 <section id="flock" class="sheet plate" role="dialog" aria-labelledby="flT" hidden>
-  <header><h2 id="flT">Stado</h2><button class="x" data-close>Zamknij</button></header>
+  <header><h2 id="flT">Stado</h2><button class="x" data-close aria-label="Zamknij"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>
   <div class="list" id="flL"></div><span></span>
 </section>
 <section id="isl" class="sheet plate short" role="dialog" aria-labelledby="isH" hidden>
-  <header><h2 id="isH">Moje wyspy</h2><button class="x" data-close>Zamknij</button></header>
+  <header><h2 id="isH">Moje wyspy</h2><button class="x" data-close aria-label="Zamknij"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>
   <div class="list"><p>Każda wyspa to osobne gospodarstwo z własnymi monetami. Zapisują się w tej przeglądarce. Do znajomego zabierasz tę, na której teraz grasz.</p><div id="isL"></div></div>
   <footer><span></span><button class="go" id="isN">Załóż nową wyspę</button></footer>
 </section>
 <section id="save" class="sheet plate short" role="dialog" aria-labelledby="svH" hidden>
-  <header><h2 id="svH">Przenieś zapis</h2><button class="x" data-close>Zamknij</button></header>
+  <header><h2 id="svH">Przenieś zapis</h2><button class="x" data-close aria-label="Zamknij"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>
   <div class="list">
     <p>Skopiuj ten tekst i wklej go w tym samym miejscu na innym urządzeniu albo na własnym serwerze, potem naciśnij Wczytaj.</p>
     <textarea id="svT" aria-label="Tekst zapisu" spellcheck="false"></textarea>
@@ -243,19 +248,19 @@ label{font-weight:700;font-size:15px}input{width:100%;height:46px;padding:4px 14
   </div><span></span>
 </section>
 <section id="menu" class="sheet plate short" role="dialog" aria-labelledby="meH" hidden>
-  <header><h2 id="meH">Farmalot, prototyp 0.11.1</h2><button class="x" data-close>Zamknij</button></header>
+  <header><h2 id="meH">Farmalot, prototyp 0.12.0</h2><button class="x" data-close aria-label="Zamknij"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>
   <div class="list">
     <p>Lewy kciuk chodzi, prawy pracuje. Dotknij przycisku akcji i stój, aż pierścień się zapełni. Przytrzymaj, żeby robić kolejne pola po kolei. Lekko wychylona gałka to cichy krok, dzikie zwierzęta się go nie boją.</p>
     <p>Na komputerze: WSAD, E akcja, F druga akcja, B budowanie, R obrót, X zabranie, Shift cichy krok.</p>
-    <div class="opts"><button id="hour">Pora: dzień</button><button id="gfx">Grafika: ulepszona</button><button id="turn">Obróć kamerę</button><button id="again">Zacznij od nowa</button><button id="fps">Licznik klatek: wyłączony</button><button id="sv">Zapis: przenieś</button><button id="myI">Moje wyspy</button><button id="flB">Stado</button><button id="exB" hidden>Wróć z wyprawy do portu</button></div>
+    <div class="opts"><button id="hour">Pora: dzień</button><button id="gfx">Grafika: ulepszona</button><button id="turn">Obróć kamerę</button><button id="again">Zacznij od nowa</button><button id="fps">Licznik klatek: wyłączony</button><button id="sv">Zapis: przenieś</button><button id="myI">Moje wyspy</button><button id="flB">Stado</button><button id="tkB" hidden>Klucz testowy</button><button id="exB" hidden>Wróć z wyprawy do portu</button></div>
     <h3 id="mk">Co pokazać</h3>
     <div class="opts"><button id="t-gra" aria-pressed="true">Gra</button><button id="t-maszyny" aria-pressed="false">Makieta: maszyny</button><button id="t-archipelag" aria-pressed="false">Makieta: archipelag</button></div>
     <claude-comment hidden><button class="one1 wide">Komentarze do strony</button></claude-comment>
     <p id="saT">Gospodarstwo zapisuje się samo w tej przeglądarce.</p>
   </div><span></span>
 </section>
-<script src="config.js?v=0.11.1"></script>
-<script type="importmap">{"imports":{"three":"./lib/three.module.min.js?v=170","./lib/trystero.js":"./lib/trystero.js?v=0.11.1","./js/buildings.js":"./js/buildings.js?v=0.11.1","./js/cert.js":"./js/cert.js?v=0.11.1","./js/data.js":"./js/data.js?v=0.11.1","./js/dock.js":"./js/dock.js?v=0.11.1","./js/engine.js":"./js/engine.js?v=0.11.1","./js/farm.js":"./js/farm.js?v=0.11.1","./js/fauna.js":"./js/fauna.js?v=0.11.1","./js/game.js":"./js/game.js?v=0.11.1","./js/genes.js":"./js/genes.js?v=0.11.1","./js/herd.js":"./js/herd.js?v=0.11.1","./js/models.js":"./js/models.js?v=0.11.1","./js/net.js":"./js/net.js?v=0.11.1","./js/odds.js":"./js/odds.js?v=0.11.1","./js/parts.js":"./js/parts.js?v=0.11.1","./js/plants.js":"./js/plants.js?v=0.11.1","./js/room-p2p.js":"./js/room-p2p.js?v=0.11.1","./js/room-ws.js":"./js/room-ws.js?v=0.11.1","./js/scenes.js":"./js/scenes.js?v=0.11.1","./js/shelter.js":"./js/shelter.js?v=0.11.1","./js/time.js":"./js/time.js?v=0.11.1","./js/vehicles.js":"./js/vehicles.js?v=0.11.1","./js/wild.js":"./js/wild.js?v=0.11.1"}}</script>
-<script type="module" src="js/main.js?v=0.11.1"></script>
+<script src="config.js?v=0.12.0"></script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js?v=170","./lib/trystero.js":"./lib/trystero.js?v=0.12.0","./js/dane/data.js":"./js/dane/data.js?v=0.12.0","./js/dane/parts.js":"./js/dane/parts.js?v=0.12.0","./js/genetyka/cert.js":"./js/genetyka/cert.js?v=0.12.0","./js/genetyka/genes.js":"./js/genetyka/genes.js?v=0.12.0","./js/genetyka/odds.js":"./js/genetyka/odds.js?v=0.12.0","./js/genetyka/plants.js":"./js/genetyka/plants.js?v=0.12.0","./js/gra/budowanie.js":"./js/gra/budowanie.js?v=0.12.0","./js/gra/dock.js":"./js/gra/dock.js?v=0.12.0","./js/gra/farm.js":"./js/gra/farm.js?v=0.12.0","./js/gra/game.js":"./js/gra/game.js?v=0.12.0","./js/gra/gracz.js":"./js/gra/gracz.js?v=0.12.0","./js/gra/herd.js":"./js/gra/herd.js?v=0.12.0","./js/gra/mechanizmy.js":"./js/gra/mechanizmy.js?v=0.12.0","./js/gra/polecenia.js":"./js/gra/polecenia.js?v=0.12.0","./js/gra/shelter.js":"./js/gra/shelter.js?v=0.12.0","./js/gra/time.js":"./js/gra/time.js?v=0.12.0","./js/gra/wild.js":"./js/gra/wild.js?v=0.12.0","./js/gra/wspolne.js":"./js/gra/wspolne.js?v=0.12.0","./js/gra/zadania.js":"./js/gra/zadania.js?v=0.12.0","./js/gra/zapis.js":"./js/gra/zapis.js?v=0.12.0","./js/gra/zwierzeta.js":"./js/gra/zwierzeta.js?v=0.12.0","./js/grafika/buildings.js":"./js/grafika/buildings.js?v=0.12.0","./js/grafika/engine.js":"./js/grafika/engine.js?v=0.12.0","./js/grafika/fauna.js":"./js/grafika/fauna.js?v=0.12.0","./js/grafika/models.js":"./js/grafika/models.js?v=0.12.0","./js/grafika/scenes.js":"./js/grafika/scenes.js?v=0.12.0","./js/grafika/vehicles.js":"./js/grafika/vehicles.js?v=0.12.0","./js/siec/net.js":"./js/siec/net.js?v=0.12.0","./js/siec/room-p2p.js":"./js/siec/room-p2p.js?v=0.12.0","./js/siec/room-ws.js":"./js/siec/room-ws.js?v=0.12.0","./js/testowe/klucz.js":"./js/testowe/klucz.js?v=0.12.0"}}</script>
+<script type="module" src="js/main.js?v=0.12.0"></script>
 </body>
 </html>

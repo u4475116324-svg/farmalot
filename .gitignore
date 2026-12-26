@@ -1,3 +1,6 @@
 zapis*.json
 zapis*.tmp
 node_modules/
+testy/obrazy/
+__pycache__/
+klucz*.txt

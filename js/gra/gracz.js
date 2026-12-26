@@ -1,0 +1,916 @@
+// Gracz: ruch, skok, praca rękami i podpowiedź, co można teraz zrobić.
+// Metody trafiają do klasy Game (patrz game.js).
+// Świat gry. Gospodarz (albo gra solo) liczy wszystko; goście wysyłają polecenia i dostają wyniki.
+import * as THREE from 'three';
+import * as K from '../grafika/models.js';
+import { clamp, lerp, turnTo } from '../grafika/engine.js';
+import { PARTS, SHOP } from '../dane/parts.js';
+import { N, TOOLS, CROPS, GOODS, MATS, KINDS, BUILDS, STAGES, LANDS, COLORS, aniName, best } from '../dane/data.js';
+import * as BL from '../grafika/buildings.js';
+import { XB } from './wild.js';
+import { VEH } from '../grafika/vehicles.js';
+import { seatY } from '../grafika/fauna.js';
+import { plant, seedName } from '../genetyka/plants.js';
+import { look } from '../genetyka/genes.js';
+import { PORT } from './dock.js';
+import { R, key, FL, H, SPOTS, small, tree, xz, HOUSE } from './wspolne.js';
+
+export class Player {
+  /* ================= ludzie ================= */
+  makePerson(c, n) {
+    const G = K.person({
+      shirt: COLORS[c] || COLORS[0],
+      pants: ['#35557d', '#4a5257', '#7a4a6b', '#3d5a48', '#35557d', '#5a4a3a'][c] || '#35557d',
+      hat: ['straw', 'cap', null, 'wool', 'straw', 'cap'][c],
+      hc: COLORS[(c + 2) % 6],
+      hair: ['#5a3620', '#2c211c', '#d98a3a', '#33241c', '#6b3f22', '#8a5b3b'][c],
+      long: c === 2 || c === 3 ? 1 : 0,
+      skin: ['#f0bf94', '#d9a075', '#f0bf94', '#c98d63', '#8d5f42', '#f0bf94'][c],
+    });
+    this.root.add(G);
+    return {
+      G,
+      n,
+      c,
+      y: 1.42,
+      tool: null,
+      setTool(t) {
+        if (t === this.tool) return;
+        this.tool = t;
+        G.hold.clear();
+        if (t && TOOLS[t]) {
+          const m = K.tool(t);
+          m.rotation.x = Math.PI / 2;
+          m.position.z = 0.04;
+          G.hold.add(m);
+        }
+      },
+    };
+  }
+  initMe(opt) {
+    const q = this.auth ? this.s.me || [4.5, 0.6] : [PORT[0] + R() * 1.2, PORT[1]];
+    const me = (this.me = this.makePerson(opt.color || 0, ''));
+    this.people.push(me);
+    if (!this.free(q[0], q[1], 0.24) && !(this.auth === false)) {
+      q[0] = 4.5;
+      q[1] = 0.6;
+    }
+    me.G.position.set(q[0], 0, q[1]);
+    me.G.rotation.y = this.look = -1.6;
+    const xr = (this.xr = new THREE.MeshBasicMaterial({ color: '#ffc2d3', depthFunc: THREE.GreaterDepth, depthWrite: false })),
+      ms = [];
+    me.G.traverse((o) => o.isMesh && ms.push(o));
+    for (const o of ms) {
+      o.renderOrder = 2;
+      const x = new THREE.Mesh(o.geometry, xr);
+      x.renderOrder = 1;
+      o.add(x);
+    } // sylwetka gracza widoczna zza drzew i ścian
+    this.ropeM = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: '#e0c078' }), 160);
+    this.ropeM.frustumCulled = false;
+    this.ropeM.castShadow = true;
+    this.root.add(this.ropeM);
+    this.ropeO = new THREE.Object3D();
+  }
+  setColor(c) {
+    const o = this.me,
+      p = o.G.position.clone(),
+      r = o.G.rotation.y;
+    this.root.remove(o.G);
+    this.people.splice(this.people.indexOf(o), 1);
+    this.root.remove(this.ropeM);
+    this.s.me = [p.x, p.z];
+    const a = this.auth;
+    this.auth = true;
+    this.initMe({ color: c });
+    this.auth = a;
+    this.look = r;
+  }
+  held() {
+    return this.s.ani.find((a) => a.held === this.myId);
+  }
+  led() {
+    return this.s.ani.find((a) => a.rope && a.rope.p === this.myId);
+  }
+  runMe(dt, t) {
+    const car = this.drv();
+    if (car) {
+      this.dvh = car.h;
+      this.jy = this.jv = 0;
+      this.me.G.position.y = 0;
+      return this.runDrive(dt, t, car);
+    }
+    if (this.dvi) this.getOff();
+    const horse = this.mount();
+    this.me.sit = horse ? this.saddle(horse) : null;
+    if (horse && this.ri !== horse.i) {
+      this.ri = horse.i;
+      const g = this.AV.get(horse.i)?.G.position;
+      if (g) {
+        this.me.G.position.x = g.x;
+        this.me.G.position.z = g.z;
+      }
+    }
+    if (!horse) this.ri = 0;
+    const me = this.me,
+      G = me.G,
+      q = G.position;
+    if (this.tpq) {
+      me.v = 0;
+      if (this.build) this.setBuild(false);
+      return;
+    }
+    let vx = this.vx || 0,
+      vz = this.vz || 0,
+      v = Math.hypot(vx, vz);
+    if (v > 0.05) this.sel1 = null;
+    else if (this.sel1) {
+      const g = this.walkTo(dt, q);
+      if (g) {
+        [vx, vz] = g;
+        v = Math.hypot(vx, vz);
+      }
+    }
+    const L = this.led();
+    if (L) {
+      const g = this.AV.get(L.i)?.G.position;
+      if (g) {
+        const d = Math.hypot(g.x - q.x, g.z - q.z),
+          away = (vx * (q.x - g.x) + vz * (q.z - g.z)) / (d * v || 1),
+          k = away > 0 ? (d > 3.2 ? 0.2 : d > 2.4 ? 0.5 : 1) : 1;
+        vx *= k;
+        vz *= k;
+        v *= k;
+      }
+    }
+    {
+      const k = horse
+        ? (horse.k === 'pony' ? 0.82 : 1) *
+          (0.86 + 0.14 * look(horse.k, horse.d).leg) *
+          (1.25 + 0.6 * (horse.tr || 0)) *
+          (q.x > XB ? (0.94 + 0.2 * this.boost(this.myId).run) * ((horse.sn ?? 1) < 0.05 ? 0.62 : 1) : 1) *
+          (horse.n1 < 0.1 || horse.n2 < 0.1 ? 0.7 : 1)
+        : this.held()
+          ? 0.85
+          : this.s.bags.some((b) => b.on === 'p' + this.myId)
+            ? 0.72
+            : 1;
+      vx *= k;
+      vz *= k;
+      v *= k;
+    }
+    const face = v > 0.05 ? Math.atan2(vx, vz) : null,
+      pull = this.drag(q);
+    if (this.spent && !horse) {
+      vx *= 0.58;
+      vz *= 0.58;
+      v *= 0.58;
+    }
+    this.effort(dt, v, pull, horse);
+    if (pull) {
+      vx += pull[0];
+      vz += pull[1];
+      v = Math.hypot(vx, vz);
+    }
+    if (v > 0.05) {
+      if (this.job) this.stop();
+      const jy = this.jy,
+        st = !this.free(q.x, q.z, 0.24, 0, jy),
+        x = q.x + vx * dt,
+        z = q.z + vz * dt;
+      if (st || this.free(x, q.z, 0.24, 0, jy)) {
+        if (this.isLand(FL(x), FL(q.z))) q.x = x;
+      }
+      if (st || this.free(q.x, z, 0.24, 0, jy)) {
+        if (this.isLand(FL(q.x), FL(z))) q.z = z;
+      }
+      if (face !== null) this.look = face;
+      else if (pull) this.look = Math.atan2(pull[0], pull[1]);
+      else this.look = Math.atan2(vx, vz);
+    }
+    me.v = v;
+    G.rotation.y = turnTo(G.rotation.y, this.look, dt * 14);
+    const b = this.bAt(q.x, q.z, 0);
+    this.fy = lerp(this.fy, b && b.s >= 1 && BL.DEF[b.t].floor ? 0.065 : 0, Math.min(1, dt * 12));
+    this.air(dt, q, b, horse);
+    q.y = this.fy + this.jy;
+    const act = this.runJob(dt, t);
+    me.act = horse ? 3 : this.held() || this.s.bags.some((b) => b.on === 'p' + this.myId) ? 2 : act;
+    this.sit(me, dt, t, me.act);
+  }
+  runJob(dt, t) {
+    const q = this.me.G.position,
+      j = this.job;
+    if (this.me.sit && j) {
+      if (Math.hypot(this.vx || 0, this.vz || 0) > 0.7) this.stop();
+      else this.vs *= Math.max(0, 1 - dt * 9);
+    }
+    let act = 0;
+    if (this.job) {
+      j.t += dt * (this.mood > t ? 1.35 : 1);
+      this.prog = clamp(j.t / j.d.time);
+      act = j.d.act || 1;
+      if (j.d.ai) {
+        const g = this.AV.get(j.d.ai)?.G.position;
+        if (!g || Math.hypot(g.x - q.x, g.z - q.z) > 3.4) {
+          this.app.toast('Zwierzę odeszło.');
+          this.stop();
+        }
+      }
+      if (this.job && j.t >= j.d.time) {
+        const d = j.d;
+        this.stop();
+        if (d.key && !this.auth) this.pend.set(d.key, t + 0.9);
+        if (d.run) d.run();
+        if (d.cmd) this.send(...d.cmd);
+        this.cool = 0.1;
+      }
+    } else {
+      this.prog = 0;
+      if (this.cool > 0) this.cool -= dt;
+      else if (this.hold && this.act && !this.act.once && !this.act.miss && !this.build && this.act.time > 0) this.begin(this.act);
+    }
+    return act;
+  }
+  jump() {
+    if (this.drv() || this.build || this.jy > this.gy + 0.02 || this.jv > 0) return;
+    if (this.job) this.stop();
+    this.jv = 5.1;
+    this.hop = 0;
+  }
+  air(dt, q, b, horse) {
+    // skok i lądowanie; przez płot się przeskakuje, na murku można stanąć
+    let [g, thin] = this.sup(q.x, q.z, this.jy);
+    this.gy = g;
+    if (this.jv > 0 || this.jy > g + 0.001) {
+      this.jv -= 13.5 * dt;
+      this.jy += this.jv * dt;
+      if (
+        horse &&
+        b &&
+        b.t === 'arena' &&
+        !this.hop &&
+        this.RR.some((r) => r[5] && q.x > r[0] - 0.2 && q.x < r[2] + 0.2 && q.z > r[1] - 0.2 && q.z < r[3] + 0.2)
+      )
+        this.hop = 1;
+      if (this.jv <= 0 && this.jy <= g) {
+        this.jy = g;
+        this.jv = 0;
+        this.app.fx.burst(q.x, g + 0.05, q.z, 4, '#efe6d3', 0.8, 0.08);
+        if (this.hop) {
+          this.hop = 0;
+          this.send('hop', horse.i);
+        }
+      }
+    } else {
+      this.jy = g;
+      this.jv = 0;
+      if (thin) {
+        const a = this.look,
+          x = q.x + Math.sin(a) * dt * 2.6,
+          z = q.z + Math.cos(a) * dt * 2.6;
+        if (this.free(x, z, 0.24, 0, g) && this.isLand(FL(x), FL(z))) {
+          q.x = x;
+          q.z = z;
+        }
+      }
+    }
+    if (
+      this.jv === 0 &&
+      g === 0 &&
+      this.RR.some((r) => r[5] && q.x > r[0] - 0.24 && q.x < r[2] + 0.24 && q.z > r[1] - 0.24 && q.z < r[3] + 0.24)
+    ) {
+      q.x += Math.sin(this.look) * dt * 3;
+      q.z += Math.cos(this.look) * dt * 3;
+    } // zeskok z przeszkody
+  }
+  saddle(a) {
+    return [0, seatY(a.k, look(a.k, a.d)), -0.06];
+  }
+  getOff() {
+    // wysiadanie: obok pojazdu, po wolnej stronie
+    const g = this.me.G.position,
+      r = this.vr,
+      x = g.x,
+      z = g.z;
+    this.dvi = this.dvh = 0;
+    this.me.sit = null;
+    this.low = false;
+    this.stop();
+    for (const [s, f] of [
+      [1, 0],
+      [-1, 0],
+      [1, -1],
+      [-1, -1],
+      [0, -1.6],
+      [0, 1.6],
+    ])
+      for (const d of [1.25, 1.7]) {
+        const u = x + Math.cos(r) * s * d + Math.sin(r) * f,
+          w = z - Math.sin(r) * s * d + Math.cos(r) * f;
+        if (this.free(u, w, 0.24)) {
+          g.x = u;
+          g.z = w;
+          return;
+        }
+      }
+  }
+  begin(d) {
+    if (d && d.cmd && d.cmd[0] === 'exback') this.sel1 = null;
+    if (!d || this.job || (this.sel1 && this.sel1.go)) return;
+    if (d.cmd) {
+      const no = this.no(d.cmd[0], d.cmd.slice(1));
+      if (no) {
+        this.app.toast(no);
+        return;
+      }
+    }
+    if (d.miss) {
+      this.app.toast(d.miss);
+      return;
+    }
+    if (!d.time) {
+      if (d.run) d.run();
+      if (d.cmd) this.send(...d.cmd);
+      return;
+    }
+    const m = this.me.G.position;
+    if (!this.me.sit && d.x !== undefined && Math.hypot(d.x - m.x, d.z - m.z) > 0.2) this.look = Math.atan2(d.x - m.x, d.z - m.z);
+    this.job = { d, t: 0 };
+    this.me.setTool(d.tool || null);
+    if (d.ai) this.send('calm', d.ai, d.time + 0.7);
+  }
+  stop() {
+    this.job = null;
+    this.prog = 0;
+    this.me.setTool(null);
+  }
+  others(list) {
+    // inni gracze: [{id,n,c,P}]
+    const seen = new Set();
+    for (const o of list) {
+      seen.add(o.id);
+      let p = this.O.get(o.id);
+      if (p && p.c !== o.c) {
+        this.root.remove(p.G);
+        this.people.splice(this.people.indexOf(p), 1);
+        p = null;
+      }
+      if (!p) {
+        p = this.makePerson(o.c, o.n);
+        this.O.set(o.id, p);
+        this.people.push(p);
+        p.G.position.set(o.P[0], 0, o.P[1]);
+        this.app.relabel();
+      }
+      if (p.n !== o.n) {
+        p.n = o.n;
+        this.app.relabel();
+      }
+      [p.tx, p.tz, p.tr, p.v, p.act, p.prog] = o.P;
+      p.ty = o.P[7] || 0;
+      p.setTool(o.P[6] || null);
+    }
+    for (const [id, p] of this.O)
+      if (!seen.has(id)) {
+        this.root.remove(p.G);
+        this.people.splice(this.people.indexOf(p), 1);
+        this.O.delete(id);
+        if (this.auth)
+          for (const a of this.s.ani) {
+            if (a.held === id) a.held = null;
+            if (a.rope && a.rope.p === id) a.rope = null;
+          }
+        this.app.relabel();
+      }
+  }
+  /* ================= co można teraz zrobić ================= */
+  mk(kind, label, cmd, o = {}) {
+    const b = best(kind, this.s.tools);
+    return {
+      label,
+      cmd,
+      time: b.time || 0,
+      tool: b.tool,
+      miss: b.miss ? `Potrzebne: ${b.miss}.` : null,
+      sub: b.miss ? 'brak narzędzia' : '',
+      ...o,
+    };
+  }
+  scan() {
+    const m = this.me.G.position,
+      fx = Math.sin(this.look),
+      fz = Math.cos(this.look),
+      P = this.pickNow(m),
+      px = P ? P.x : m.x + fx * 0.7,
+      pz = P ? P.z : m.z + fz * 0.7,
+      t = this.t,
+      S = this.s;
+    let cur = null,
+      B = null,
+      bs = 1.5,
+      B2 = null;
+    const car = this.drv();
+    if (car) return this.scanDrive(car);
+    for (const [k, v] of this.pend) if (v < t) this.pend.delete(k);
+    const c = (x, z, bias, a, r = 0, sec) => {
+      if (a.key && this.pend.has(a.key)) return;
+      if (P && (cur || xz(x, z)) !== P.key) return;
+      const d = Math.max(0, Math.hypot(x - px, z - pz) - r) - bias;
+      if (d < bs) {
+        bs = d;
+        B = { x, z, ...a };
+        B2 = sec ? { x, z, ...sec } : null;
+      }
+    };
+    const h = this.held(),
+      led = this.led();
+    if (h) {
+      const q = this.scanEx(m);
+      if (q) return q;
+    }
+    if (h) {
+      const X = m.x + fx * 0.75,
+        Z = m.z + fz * 0.75;
+      return [
+        { x: X, z: Z, label: 'Postaw', sub: aniName(h).split(' ')[0].toLowerCase(), time: 0, cmd: ['drop', X, Z], once: 1 },
+        this.atSale() ? { x: X, z: Z, ...this.mk('sellani', 'Sprzedaj', ['sellani', h.i], { sub: 'za ' + this.value(h), once: 1 }) } : null,
+      ];
+    }
+    const ex = this.scanEx(m);
+    if (ex) return ex;
+    const hs = this.mount();
+    if (hs)
+      return [
+        {
+          x: m.x,
+          z: m.z,
+          label: 'Koń',
+          sub:
+            this.bAt(m.x, m.z)?.t === 'arena'
+              ? `szkolenie ${Math.round((hs.tr || 0) * 100)}%`
+              : 'wyszkolenie ' + Math.round((hs.tr || 0) * 100) + '%',
+          time: 0,
+          once: 1,
+        },
+        null,
+      ];
+    const bg = S.bags.find((b) => b.on === 'p' + this.myId);
+    if (bg) {
+      const X = m.x + fx * 1.05,
+        Z = m.z + fz * 1.05,
+        tr = S.veh.find((u) => {
+          const g = u.t === 'trailer' && this.VV?.get(u.i)?.G.position;
+          return g && Math.hypot(g.x - X, g.z - Z) < 1.9;
+        }),
+        dn = { x: X, z: Z, label: 'Odłóż', sub: 'big bag', time: 0.4, cmd: ['bagdown', bg.i, X, Z], once: 1 };
+      if (this.atSale())
+        return [{ x: X, z: Z, label: 'Sprzedaj', sub: 'big bag', time: 1.4, cmd: ['sellbags', 'p' + this.myId], once: 1 }, dn];
+      if (tr) return [{ x: X, z: Z, label: 'Na przyczepę', time: 1.6, cmd: ['bagon', bg.i, tr.i], once: 1 }, dn];
+      return [dn, null];
+    }
+    const treat = (a) => {
+      const g = KINDS[a.k].like.find((q) => S.goods[q] > 0);
+      return g ? this.mk('treat', 'Poczęstuj', ['treat', a.i, g], { sub: GOODS[g].n, ai: a.i, act: 2 }) : null;
+    };
+    for (const p of S.pal)
+      c(
+        SPOTS[p.i][0] + 0.5,
+        SPOTS[p.i][1] + 0.5,
+        0.35,
+        this.mk('unpack', p.t[0] === 'A' ? 'Wypuść' : 'Rozpakuj', ['unpack', p.i], {
+          key: 'p' + p.i,
+          sub: p.f ? 'dla: ' + (this.docks.get(p.f)?.n || 'gościa') : '',
+        }),
+        0.35,
+      );
+    const [bx, bz] = this.boardAt,
+      [sx, sz] = this.saleAt;
+    if (Math.hypot(bx - px, bz - pz) < 2.4) c(bx, bz, 0.3, { label: 'Zamów', time: 0, run: () => this.app.open('shop'), once: 1 }, 1);
+    if (Math.hypot(sx - px, sz - pz) < 2.6) c(sx, sz, 0.3, { label: 'Sprzedaj', time: 0, run: () => this.app.open('sell'), once: 1 }, 1.2);
+    if (S.tools.can)
+      for (const [x, z, r] of this.wet)
+        if (this.can < 8)
+          c(
+            x,
+            z,
+            0.2,
+            this.mk('refill', 'Nabierz wody', null, {
+              sub: `konewka ${this.can} z 8`,
+              run: () => {
+                this.can = 8;
+                this.st.fill = 1;
+              },
+              act: 2,
+            }),
+            r,
+          );
+    for (let i = -2; i <= 2; i++)
+      for (let j = -2; j <= 2; j++) {
+        const x = FL(px) + i,
+          z = FL(pz) + j,
+          p = this.at(x, z);
+        if (!p || p.t === 'mown' || p.t === 'bramb') continue;
+        const X = x + 0.5,
+          Z = z + 0.5,
+          k = key(x, z);
+        if (p.t === 'plot') {
+          const w = this.hot(x, z),
+            fert =
+              S.goods.dung > 0 && p.q < 0.8
+                ? this.mk('fert', 'Nawieź', ['fert', x, z], { sub: Math.round(p.q * 100) + '%', key: 'f' + k })
+                : null;
+          if (!p.c) {
+            if (!(S.seeds[this.seed] > 0)) {
+              const q = this.seed.split('#')[0];
+              if (S.seeds[q] > 0) this.seed = q;
+            }
+            const n = S.seeds[this.seed] || 0;
+            c(
+              X,
+              Z,
+              0.05,
+              this.mk('sow', 'Zasiej', ['sow', x, z, this.seed], {
+                sub: n ? seedName(this.seed) + ' ' + n : 'brak nasion',
+                miss: n ? null : 'Nie masz tych nasion. Zmień rodzaj albo zamów przy tablicy.',
+                key: k,
+                seed: 1,
+              }),
+              0,
+              fert,
+            );
+          } else if (p.g >= 1)
+            c(X, Z, 0.3, this.mk('harvest', 'Zbierz', ['harv', x, z], { sub: S.tools.sickle ? '' : 'rękami', key: k }), 0, fert);
+          else if (p.w <= 0 && !w && !this.ck.winter)
+            c(
+              X,
+              Z,
+              -0.1,
+              this.can > 0 || !S.tools.can
+                ? this.mk('water', 'Podlej', ['water', x, z], {
+                    sub: S.tools.can ? `konewka ${this.can} z 8` : 'brak konewki',
+                    run: () => this.can--,
+                    key: k,
+                    act: 2,
+                  })
+                : { label: 'Podlej', sub: 'pusta konewka', miss: 'Konewka jest pusta. Napełnij ją przy studni.', time: 1 },
+              0,
+              fert,
+            );
+          else
+            c(
+              X,
+              Z,
+              -0.5,
+              {
+                label: !w && this.ck.winter ? 'Zima' : 'Rośnie',
+                sub: !w && this.ck.winter ? 'czeka do wiosny' : Math.round(p.g * 100) + '%',
+                time: 0,
+                once: 1,
+              },
+              0,
+              fert,
+            );
+        } else if (p.t === 't_apple') {
+          if ((p.g ?? 1) >= 1) c(X, Z, 0, this.mk('apple', 'Zerwij', ['apple', x, z], { sub: 'jabłka', key: k }), 0.3);
+        } else if (tree(p.t)) c(X, Z, 0, this.mk('chop', 'Zetnij', ['chop', x, z], { key: k }), 0.3);
+        else if (p.t === 'rock') c(X, Z, 0, this.mk('mine', 'Rozbij', ['mine', x, z], { key: k }), 0.3);
+        else if (p.t === 'stump') c(X, Z, -0.25, this.mk('stump', 'Wykarcz', ['stump', x, z], { key: k }), 0.1);
+        else if (this.cellFarm(c, p, x, z, X, Z)) continue;
+        else if (led && PARTS[p.t].solid && PARTS[p.t].link)
+          c(X, Z, 0.45, { label: 'Przywiąż', time: 1, cmd: ['tie', led.i, x, z], once: 1 }, 0.2, treat(led));
+        else if (p.t === 'belt' && !p.i) {
+          const g = Object.keys(S.goods).find((q) => q !== 'dung');
+          if (g) c(X, Z, -0.2, { label: 'Połóż', sub: 'na taśmę', time: 0.4, cmd: ['belt', x, z, g], key: k });
+        } else if (PARTS[p.t].mech) c(X, Z, -0.4, { label: 'Sprawdź', time: 0, run: () => this.check(p, x, z), once: 1 }, 0.2);
+      }
+    for (const e of S.items)
+      c(
+        e.x,
+        e.z,
+        0.25,
+        this.mk(e.k === 'egg' ? 'egg' : 'dung', 'Podnieś', ['item', e.i], {
+          sub: e.k === 'dung' ? `obornik ${e.n || 1}` : GOODS[e.k].n,
+          key: (e.n || 1) > (S.tools.fork ? 5 : 1) ? null : 'i' + e.i,
+          ...(e.k === 'egg' && !S.tools.basket
+            ? { sub: 'brak koszyka', miss: 'Na jajka potrzebujesz koszyka. Zamów go przy tablicy.' }
+            : {}),
+        }),
+      );
+    this.scanFarm(c, px, pz, m);
+    for (const a of S.ani) {
+      if (a.held || a.ride) continue;
+      const v = this.AV.get(a.i);
+      if (!v) continue;
+      const g = v.G.position,
+        D = KINDS[a.k],
+        tr = treat(a);
+      if (Math.hypot(g.x - px, g.z - pz) > 3) continue;
+      const ex = ((cur = 'a' + a.i), { ai: a.i }),
+        mine = a.rope && a.rope.p === this.myId;
+      if (D.pet) {
+        c(g.x, g.z, 0, this.mk('pet', 'Pogłaskaj', ['pet', a.i], { ...ex, act: 2, once: 1 }), 0.15, {
+          label: a.fo === this.myId ? 'Zostań' : 'Do nogi',
+          time: 0,
+          cmd: ['call', a.i],
+          once: 1,
+        });
+        continue;
+      }
+      if (small(a.k)) {
+        c(g.x, g.z, 0.15, this.mk('carry', 'Weź na ręce', ['carry', a.i], { ...ex, act: 2, once: 1 }), 0.15, tr);
+        continue;
+      }
+      const ride =
+        D.ride && this.adult(a) && a.T >= 0.5 && !a.wild
+          ? { label: 'Dosiądź', sub: 'wyszkolenie ' + Math.round((a.tr || 0) * 100) + '%', time: 0.7, cmd: ['ride', a.i], once: 1, ...ex }
+          : null;
+      if (mine) {
+        const fr = { label: 'Puść linę', time: 0.5, cmd: ['free', a.i], once: 1 };
+        if (this.atSale())
+          c(g.x, g.z, 0.6, this.mk('sellani', 'Sprzedaj', ['sellani', a.i], { sub: 'za ' + this.value(a), once: 1 }), 1.2, fr);
+        else c(g.x, g.z, -0.4, fr, 0.2, ride || tr);
+        continue;
+      }
+      if (a.rope) {
+        c(g.x, g.z, 0.1, { label: 'Odwiąż', time: 0.8, cmd: ['free', a.i], once: 1, ...ex }, 0.3, tr);
+      }
+      if (!a.wild && this.adult(a) && (a.mk ?? 25) <= 0 && ((D.milk && a.sx !== 'm') || D.wool)) {
+        c(g.x, g.z, 0.3, this.mk(D.milk ? 'milk' : 'shear', D.milk ? 'Wydój' : 'Ostrzyż', [D.milk ? 'milk' : 'shear', a.i], ex), 0.35, tr);
+        continue;
+      }
+      if (!a.wild && S.tools.brush && a.n3 < 0.6) {
+        c(g.x, g.z, 0.25, this.mk('brush', 'Wyczyść', ['brush', a.i], { ...ex, once: 1 }), 0.35, ride || tr);
+        continue;
+      }
+      if (a.rope) continue;
+      if (a.T < 0.25)
+        c(
+          g.x,
+          g.z,
+          0.1,
+          tr || {
+            label: 'Oswój',
+            sub: 'brak przysmaku',
+            miss: `Ufa ci za mało. Poczęstuj: ${D.like
+              .slice(0, 3)
+              .map((q) => GOODS[q].n)
+              .join(', ')}.`,
+            time: 1,
+          },
+          tr ? 1.2 : 0.4,
+        );
+      else {
+        const rp = this.mk('rope', 'Załóż linę', ['rope', a.i], {
+          ...ex,
+          once: 1,
+          ...(S.tools.rope && this.ropes() < 1 ? { miss: 'Wszystkie liny są zajęte. Zamów kolejną.', sub: 'brak wolnej liny' } : {}),
+        });
+        c(g.x, g.z, 0.05, ride || rp, 0.35, ride ? rp : tr);
+      }
+    }
+    cur = null;
+    for (const b of S.bld)
+      if (b.s < 4) {
+        cur = 's' + b.i;
+        const [w, d] = BL.size(b.t, b.r),
+          x = clamp(px, b.x, b.x + w),
+          z = clamp(pz, b.z, b.z + d),
+          L = this.lack(b),
+          has = Object.keys(L).filter((q) => S.mat[q] > 0),
+          ls = Object.entries(L)
+            .map(([q, n]) => MATS[q].n + ' ' + n)
+            .join(', ');
+        if (Object.keys(L).length)
+          c(
+            x,
+            z,
+            0.2,
+            has.length
+              ? this.mk('deliver', 'Donieś', ['deliver', b.i], { sub: ls })
+              : { label: 'Donieś', sub: 'brak: ' + ls, miss: `Na ${STAGES[b.s]} brakuje: ${ls}.`, time: 1 },
+          );
+        else c(x, z, 0.2, this.mk('build', 'Buduj', ['work', b.i], { sub: STAGES[b.s] + ' ' + Math.round(b.w * 100) + '%' }));
+      } else if (b.t === 'workshop') {
+        const [x, z] = BL.toWorld(b, -0.7, -1.9);
+        c(x, z, 0.3, { label: 'Warsztat', time: 0, run: () => this.app.open('craft'), once: 1 }, 0.9);
+      }
+    cur = null;
+    const hb = this.bAt(m.x, m.z);
+    if (!P && hb && hb.s >= 4 && { coop: 1, barn: 1, stable: 1 }[hb.t]) {
+      const f = hb.f || 0,
+        q = this.feedKind(),
+        e = { x: m.x + fx * 0.7, z: m.z + fz * 0.7 },
+        gt = { label: hb.cl ? 'Otwórz' : 'Zamknij', sub: 'wrota', time: 0.5, cmd: ['doors', hb.i], once: 1 };
+      if (f < 55)
+        c(
+          e.x,
+          e.z,
+          f < 20 && q ? 0.2 : -0.9,
+          q
+            ? this.mk('feed', 'Zadaj karmę', ['feedb', hb.i, q], { sub: `${GOODS[q].n}, ${Math.ceil(f)} z 60`, feed: 1 })
+            : {
+                label: 'Zadaj karmę',
+                sub: `żłób ${Math.ceil(f)} z 60`,
+                miss: 'Nie masz karmy. Skoś trawę kosą, weź zboże i warzywa albo zamów paszę.',
+                time: 1,
+              },
+          0,
+          hb.t !== 'coop' ? gt : null,
+        );
+      else if (hb.t !== 'coop') c(e.x, e.z, -0.9, gt);
+    }
+    {
+      const [x, z] = BL.toWorld(HOUSE, -2.45, -1.7);
+      c(
+        x,
+        z,
+        0.2,
+        this.ck.h >= 18 || this.ck.h < 6
+          ? this.mk('sleep', 'Śpij', ['nap'], { sub: 'do rana', once: 1 })
+          : { label: 'Łóżko', sub: 'od 18:00', time: 0, once: 1 },
+        0.8,
+      );
+    }
+    const e = P ? null : this.edge();
+    if (e && this.s.coins >= e.L.price && (!B || bs > 0.2)) {
+      B = { x: e.sx, z: e.sz, label: 'Kup wyspę', sub: String(e.L.price), time: 0, cmd: ['buy', e.L.id], once: 1 };
+      B2 = null;
+    }
+    if (led && !B2) B2 = treat(led);
+    if (led && !B && !P) B = { x: m.x, z: m.z, label: 'Puść linę', time: 0.5, cmd: ['free', led.i], once: 1 };
+    if (!B) {
+      const x = FL(P ? P.x : m.x + fx * 0.95),
+        z = FL(P ? P.z : m.z + fz * 0.95);
+      if (
+        (!P || P.cell) &&
+        this.okCell(x, z, 'plot') &&
+        !this.pend.has(key(x, z)) &&
+        !this.s.veh.some((v) => Math.hypot(v.x - x - 0.5, v.z - z - 0.5) < 1.2)
+      )
+        B = {
+          x: x + 0.5,
+          z: z + 0.5,
+          ...this.mk('till', 'Zaoraj', ['till', x, z], { sub: S.tools.hoe ? '' : 'rękami', key: key(x, z), low: 1 }),
+        };
+      if (B && !B2 && S.tools.scythe && !this.at(x, z) && this.ck.snow < 0.4)
+        B2 = { x: x + 0.5, z: z + 0.5, ...this.mk('mow', 'Skoś', ['mow', x, z], { sub: 'na siano' }) };
+    }
+    if (m.x > XB) {
+      if (B && (B.label === 'Sprawdź' || !B.label)) B = null;
+      if (!B && !P) B = this.trapAct(m);
+    }
+    if (P && !B && !this.pend.size) {
+      this.sel1 = null;
+      return this.scan();
+    }
+    return [B, B2];
+  }
+  // cel wybrany dotknięciem: trzyma się go, dopóki gracz nie ruszy gałką
+  pickNow(m) {
+    const P = this.sel1;
+    if (!P) return null;
+    if (P.key[0] === 'a') {
+      const g = this.AV.get(+P.key.slice(1))?.G.position;
+      if (!g) return (this.sel1 = null);
+      P.x = g.x;
+      P.z = g.z;
+    }
+    if (P.key[0] === 's') {
+      const b = this.s.bld.find((q) => 's' + q.i === P.key && q.s < 4);
+      if (!b) return (this.sel1 = null);
+      const [w, d] = BL.size(b.t, b.r);
+      P.x = clamp(m.x, b.x, b.x + w);
+      P.z = clamp(m.z, b.z, b.z + d);
+    }
+    return Math.hypot(P.x - m.x, P.z - m.z) < 2.3 ? P : null;
+  }
+  setPick(e) {
+    this.sel1 = e ? { key: e.key, x: e.x, z: e.z, cell: e.cell, stuck: 0 } : null;
+    if (this.job) this.stop();
+  }
+  walkTo(dt, q) {
+    // idzie prosto do wybranego celu; do dzikich zwierząt powoli
+    const P = this.sel1;
+    if (!P || this.job || this.build) return null;
+    this.pickNow(q);
+    if (!this.sel1) return null;
+    const d = Math.hypot(P.x - q.x, P.z - q.z),
+      stop = P.go ? 1.25 : 2;
+    P.go = d > stop;
+    if (!P.go) return null;
+    if (d > 16) {
+      this.sel1 = null;
+      return null;
+    }
+    if (P.lx !== undefined && Math.hypot(q.x - P.lx, q.z - P.lz) < dt * 0.5) P.stuck += dt;
+    else P.stuck = Math.max(0, P.stuck - dt);
+    P.lx = q.x;
+    P.lz = q.z;
+    if (P.stuck > 0.45) {
+      this.sel1 = null;
+      this.app.toast('Coś stoi na drodze. Podejdź bliżej gałką.');
+      return null;
+    }
+    const a = P.key[0] === 'a' && this.ani(+P.key.slice(1)),
+      v = Math.min(a && (a.wild || a.esc) ? 1.6 : 4.7, 1 + (d - 1.1) * 4);
+    return [((P.x - q.x) / d) * v, ((P.z - q.z) / d) * v];
+  }
+  what(k, p) {
+    return p.t === 'plot'
+      ? p.c
+        ? `Grządka: ${p.v ? plant(p.c, p.v).name : CROPS[p.c].n}`
+        : 'Pusta grządka'
+      : p.t === 't_apple'
+        ? 'Jabłoń'
+        : tree(p.t)
+          ? 'Drzewo'
+          : { rock: 'Skała', stump: 'Pniak', mown: 'Skoszona trawa' }[p.t] || PARTS[p.t].n;
+  }
+  targets(hx, hz, px, x, y) {
+    // co jest pod palcem: lista od najbliższego
+    const m = this.me.G.position,
+      out = [],
+      add = (key, X, Z, h, r, n, o) => {
+        if (Math.hypot(X - m.x, Z - m.z) > 14) return;
+        const [a, b] = px({ x: X, y: h, z: Z }),
+          d = Math.hypot(a - x, b - y);
+        if (d < r) out.push({ key, x: X, z: Z, n, d, ...o });
+      };
+    for (const a of this.s.ani)
+      if (!a.held && !a.ride) {
+        const g = this.AV.get(a.i)?.G.position;
+        if (g) add('a' + a.i, g.x, g.z, KINDS[a.k].big ? 0.6 : 0.25, KINDS[a.k].big ? 34 : 24, aniName(a));
+      }
+    for (const e of this.s.items) add(xz(e.x, e.z), e.x, e.z, 0.15, 24, e.k === 'dung' ? 'Obornik ' + (e.n || 1) : 'Jajko');
+    for (const b of this.s.bags) if (!b.on) add(xz(b.x, b.z), b.x, b.z, 0.4, 28, 'Big bag: ' + GOODS[b.k].n);
+    for (const v of this.s.veh)
+      if (!v.dr) {
+        const g = this.VV.get(v.i)?.G.position;
+        if (g) add(xz(g.x, g.z), g.x, g.z, 0.7, 38, VEH[v.t].n);
+      }
+    for (const p of this.s.pal) {
+      const X = SPOTS[p.i][0] + 0.5,
+        Z = SPOTS[p.i][1] + 0.5;
+      add(xz(X, Z), X, Z, 0.4, 30, 'Paczka: ' + (p.t === 'box' ? 'skrzynia' : SHOP[p.t].n.toLowerCase()));
+    }
+    for (const [b, q] of [[this.board0, this.sale0], ...[...this.docks.values()].map((D) => [D.board, D.sale])]) {
+      add(xz(...b), ...b, 1, 36, 'Zamówienia', b === this.boardAt ? { open: 'shop', near: 3.6 } : null);
+      add(xz(...q), ...q, 1, 44, 'Skup', q === this.saleAt ? { open: 'sell', near: 3.8 } : null);
+    }
+    add('boat', 18, 6.9, 0.5, 44, 'Łódź na wyprawę', { open: 'exp', near: 5 });
+    if (this.v.tools.can)
+      for (const [X, Z, r] of this.wet)
+        if (r < 1.5 && Math.hypot(hx - X, hz - Z) < r + 0.6) out.push({ key: xz(X, Z), x: X, z: Z, n: 'Studnia', d: 3 });
+    const cx = FL(hx),
+      cz = FL(hz);
+    for (let i = -1; i <= 3; i++)
+      for (let j = -1; j <= 3; j++) {
+        const X = cx + i,
+          Z = cz + j,
+          p = this.at(X, Z);
+        if (!p || p.t === 'mown' || p.t === 'bramb') continue;
+        if (!i && !j) out.push({ key: xz(X + 0.5, Z + 0.5), x: X + 0.5, z: Z + 0.5, cell: 1, n: this.what(0, p), d: 9 });
+        else if (tree(p.t) || (PARTS[p.t] && PARTS[p.t].h > 1)) {
+          add(xz(X + 0.5, Z + 0.5), X + 0.5, Z + 0.5, tree(p.t) ? 1.2 : 0.9, 26, this.what(0, p));
+        }
+      }
+    for (const b of this.s.bld)
+      if (b.s < 4 && BL.inside(b, hx, hz, 0)) out.push({ key: 's' + b.i, x: hx, z: hz, n: 'Budowa: ' + BUILDS[b.t].n.toLowerCase(), d: 4 });
+    if (!out.length && this.isLand(cx, cz) && this.okCell(cx, cz, 'plot') && Math.hypot(hx - m.x, hz - m.z) < 14)
+      out.push({ key: xz(cx + 0.5, cz + 0.5), x: cx + 0.5, z: cz + 0.5, cell: 1, n: 'Trawa', d: 0 });
+    const seen = new Set();
+    return out
+      .sort((a, b) => a.d - b.d)
+      .filter((e) => !seen.has(e.key) && seen.add(e.key))
+      .slice(0, 6);
+  }
+  edge() {
+    if (this.here) return null;
+    const m = this.me.G.position,
+      X = FL((m.x + H) / N),
+      Z = FL((m.z + H) / N);
+    let b = null,
+      bd = 1.7;
+    for (const L of LANDS) {
+      if (this.s.own.includes(L.id) || !this.canBuy(L)) continue;
+      const dx = L.x / N - X,
+        dz = L.z / N - Z;
+      if (Math.abs(dx) + Math.abs(dz) !== 1) continue;
+      const d = dx ? Math.abs(X * N + dx * H - m.x) : Math.abs(Z * N + dz * H - m.z);
+      if (d < bd) {
+        bd = d;
+        b = { L, sx: dx ? X * N + dx * (H - 0.5) : m.x, sz: dz ? Z * N + dz * (H - 0.5) : m.z };
+      }
+    }
+    return b;
+  }
+  check(p, x, z) {
+    const d = PARTS[p.t],
+      on = !d.need || this.power(x, z);
+    this.app.info({
+      name: d.n,
+      text: (d.need ? (on ? 'Ma prąd i pracuje. ' : 'Brak prądu: postaw wiatraczek w promieniu 6 kratek. ') : '') + d.d,
+    });
+  }
+}
