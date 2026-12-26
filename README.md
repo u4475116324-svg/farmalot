@@ -46,6 +46,30 @@ Pokój działa, dopóki gospodarz ma grę otwartą i na wierzchu. Gospodarzem na
 - **Konie** szkolisz, jeżdżąc na ujeżdżalni.
 - **Maszyny:** ciągnik ciągnie pług, siewnik i przyczepę; kombajn kosi pszenicę i kukurydzę do big bagów; ładowarka wozi big bagi i zgarnia obornik.
 
+## Geny, umaszczenia i numery zwierząt
+
+- **Każde zwierzę ma własny zestaw 20 genów** (po jednym od matki i ojca): kolor, wzór, grzywa, długość futra, wielkość, budowa, nogi, białe znaczenia, długość życia, płodność, wydajność i odporność. Cechy ukryte nie są widoczne, ale mogą wyjść u młodych. Karta zwierzęcia je wymienia.
+- **Wzory:** łaty, cętki, rozetki, prążki, pas, podpalania, nakrapianie, żyrafie łaty, marmurek i inne. Różowe, miętowe, tęczowe i inne bajkowe kolory mają tylko kucyki i alpaki.
+- **Rzadkość:** zwykłe, ładne, rzadkie, wyjątkowe, legendarne. Rzadsze jest więcej warte. **Stado** (menu albo torba) pokazuje wszystkie twoje zwierzęta.
+- **Wiek:** rok zwierzęcia to 30 minut gry. Każde ma własną długość życia zapisaną w genach, dobra opieka ją wydłuża, zaniedbanie skraca.
+- **Jakość plonu** zależy od podlewania i nawożenia. Lepszy plon jest droższy i lepszy jako karma.
+- **Karma rodziców wpływa na młode.** Przy korycie i w budynku wybierasz, co sypiesz. Mieszanki pół na pół działają najmocniej:
+
+| Mieszanka | Skutek u młodych |
+| --- | --- |
+| pszenica + kukurydza | większy rozmiar |
+| siano + pomidor | mniejszy rozmiar |
+| siano + kapusta | dłuższe futro |
+| jabłko + marchew | dłuższe życie |
+| pszenica + marchew | wyższa wydajność |
+| siano + burak | większa odporność |
+| jabłko + pomidor | większa płodność |
+| kapusta + burak | szansa na nowy wzór |
+| kukurydza + marchew | szansa na złote umaszczenie |
+| burak + pomidor | szansa na bajkowy kolor (kucyki i alpaki) |
+
+- **Numer zwierzęcia** (`FA-…`) to skrót z jego genów, płci, daty urodzenia i numerów rodziców, podpisany kluczem hodowcy z jego przeglądarki. Zmiana genów psuje podpis i gra to pokazuje. Podpis nie wykrywa kopii całego zapisu gry: do tego potrzebny będzie wspólny rejestr.
+
 ## Własny serwer w domu
 
 Pobierz repo (**Code → Download ZIP**), zainstaluj [Node.js](https://nodejs.org) i uruchom `start.bat` (Windows) albo `start.sh` (Linux, Mac). Znajomi w tej samej sieci wpisują adres, który pokaże się w oknie. Wspólna wyspa zapisuje się w `zapis.json`. Serwer nie ma haseł, więc nie wystawiaj go wprost do internetu.
@@ -57,6 +81,9 @@ Pobierz repo (**Code → Download ZIP**), zainstaluj [Node.js](https://nodejs.or
 | `config.js` | ustawienia: limit graczy, TURN, wspólny identyfikator gry |
 | `js/farm.js` | zagrody, potrzeby i rozmnażanie zwierząt, jazda konna, pojazdy, big bagi |
 | `js/dock.js` | własne wyspy graczy, cumowanie, role i osobne magazyny |
+| `js/genes.js` | geny, dziedziczenie, wzory, rzadkość, mieszanki karmy |
+| `js/fauna.js` | modele zwierząt i rysowanie umaszczenia |
+| `js/cert.js` | numery i podpisy zwierząt |
 | `js/herd.js` | rysowanie zwierząt partiami, żeby duże stado nie spowalniało gry |
 | `js/vehicles.js` | modele i parametry maszyn |
 | `js/data.js` | liczby: narzędzia, czasy pracy, rośliny, zwierzęta, budynki |

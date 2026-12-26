@@ -9,7 +9,7 @@ import { N, KINDS, BUILDS, GOODS, LANDS, COLORS } from './data.js';
 import * as BL from './buildings.js';
 
 const H = N / 2, FL = Math.floor, R = Math.random, key = (x, z) => x + ',' + z, un = (k) => k.split(',').map(Number), inc = (o, k, n = 1) => { o[k] = (o[k] || 0) + n; if (o[k] <= 0) delete o[k]; };
-export const PK = ['coins', 'inv', 'mat', 'goods', 'seeds', 'tools', 'plans', 'st'], MAXDOCK = 4, PORT = [17.3, 3.9];
+export const PK = ['coins', 'inv', 'mat', 'goods', 'seeds', 'tools', 'plans', 'st', 'gq'], MAXDOCK = 4, PORT = [17.3, 3.9];
 const nat = (t) => t.startsWith('t_') || t === 'rock' || t === 'stump' || t === 'mown', num = (v, d = 0) => (Number.isFinite(+v) ? +v : d), inHome = (x, z) => x >= -H && x < H && z >= -H && z < H, grid = (v) => FL((v + H) / N);
 const HARD = { order: 1, sell: 1, sells: 1, sellani: 1, sellbags: 1, buy: 1, place: 1, take: 1, site: 1 }, XZ0 = { till: 1, sow: 1, water: 1, fert: 1, harv: 1, chop: 1, stump: 1, mine: 1, apple: 1, take: 1, belt: 1, mow: 1, feed: 1, pour: 1, scoop: 1 };
 
@@ -27,10 +27,10 @@ export const slot = {
 
 /* ================= pakowanie wyspy do podróży ================= */
 export function unbox(s) { // paczki czekające w porcie wypakowują się same przed wypłynięciem
-  let n = 0; const give = (id, q) => { const [t, k, g] = id.split(':'); n++; if (t === 'A') { if (KINDS[k]) s.ani.push({ i: s.nid++, k, x: 8 + R() * 3, z: -2 + R() * 4, r: 0, T: 0.5, wild: 0, sx: g === 'm' ? 'm' : 'f' }); } else if (t === 'V') { if (VEH[k]) s.veh.push({ i: s.nid++, t: k, x: 6 + (s.veh.length % 3) * 3, z: -3 + (s.veh.length % 2) * 4, r: 0 }); } else inc(s[{ T: 'tools', S: 'seeds', P: 'plans', M: 'mat', C: 'inv' }[t]], k, q); };
-  s.veh ||= []; for (const p of [...(s.pal || []), ...(s.order || [])]) if (p.t === 'box') for (const [id, q] of p.l) give(id, q); else if (SHOP[p.t]) give(p.t, p.n); s.pal = []; s.order = null; s.first = 0; return n;
+  let n = 0; const give = (id, q, dna) => { const [t, k, g] = id.split(':'); n++; if (t === 'A') { if (KINDS[k]) s.ani.push({ i: s.nid++, k, x: 8 + R() * 3, z: -2 + R() * 4, r: 0, T: 0.5, wild: 0, sx: g === 'm' ? 'm' : 'f', ...(dna ? { d: dna } : {}) }); } else if (t === 'V') { if (VEH[k]) s.veh.push({ i: s.nid++, t: k, x: 6 + (s.veh.length % 3) * 3, z: -3 + (s.veh.length % 2) * 4, r: 0 }); } else inc(s[{ T: 'tools', S: 'seeds', P: 'plans', M: 'mat', C: 'inv' }[t]], k, q); };
+  s.veh ||= []; for (const p of [...(s.pal || []), ...(s.order || [])]) if (p.t === 'box') for (const [id, q] of p.l) give(id, q); else if (SHOP[p.t]) give(p.t, p.n, p.d); s.pal = []; s.order = null; s.first = 0; return n;
 }
-export const homePart = (s) => ({ cells: s.cells.filter(([x, z]) => inHome(x, z)), bld: (s.bld || []).filter((b) => inHome(b.x, b.z)), ani: (s.ani || []).filter((a) => inHome(a.x, a.z)), items: (s.items || []).filter((a) => inHome(a.x, a.z)), veh: (s.veh || []).filter((a) => inHome(a.x, a.z)), bags: (s.bags || []).filter((a) => inHome(a.x, a.z)), s: Object.fromEntries(PK.map((k) => [k, s[k]])) });
+export const homePart = (s) => ({ cells: s.cells.filter(([x, z]) => inHome(x, z)), bld: (s.bld || []).filter((b) => inHome(b.x, b.z)), ani: (s.ani || []).filter((a) => inHome(a.x, a.z)), items: (s.items || []).filter((a) => inHome(a.x, a.z)), veh: (s.veh || []).filter((a) => inHome(a.x, a.z)), bags: (s.bags || []).filter((a) => inHome(a.x, a.z)), s: Object.fromEntries(PK.map((k) => [k, s[k] ?? {}])) });
 
 const Z0 = [0, 0];
 export const Dock = {
@@ -98,6 +98,6 @@ export const Dock = {
     let nid = Math.max(num(o.nid, 10), 10); const out = (l) => (l || []).filter((q) => !inHome(q.x, q.z)), mine = (q) => q.f === this.myId, id = new Map(), pos = (q) => { if (this.dockAt(q.x, q.z) === D) { q.x = +(q.x - X).toFixed(2); q.z = +(q.z - Z).toFixed(2); } else { q.x = 9 + (nid % 5) * 0.8; q.z = -2 + (nid % 7) * 0.7; } return q; };
     const ani = this.s.ani.filter(mine).map((a) => { const q = pos(this.aniData(a)); q.i = nid++; delete q.f; delete q.held; delete q.ride; delete q.fo; if (q.rope) { if (q.rope.p) delete q.rope; else q.rope = { x: q.rope.x - X, z: q.rope.z - Z }; } if (q.wild) q.L = 'home'; return q; }), bld = this.s.bld.filter(mine).map((b) => { const { f, ...q } = b; return { ...q, i: nid++, x: b.x - X, z: b.z - Z }; }), items = this.s.items.filter((e) => this.dockAt(e.x, e.z) === D).map((e) => ({ ...e, i: nid++, x: +(e.x - X).toFixed(2), z: +(e.z - Z).toFixed(2) }));
     const veh = this.vehData(0).filter(mine).map((v) => { const i = nid++; id.set(v.i, i); const { f, ...q } = pos({ ...v }); return { ...q, i }; }); for (const v of veh) if (v.h) { v.h = id.get(v.h); if (!v.h) delete v.h; } const bags = this.bagData(0).filter(mine).map((b) => { const { f, ...q } = pos({ ...b }); q.i = nid++; if (q.on) { const j = id.get(+q.on.slice(1)); if (j) q.on = 'v' + j; else delete q.on; } return q; }), pal = [...(o.pal || [])], used = new Set(pal.map((p) => p.i)); for (const p of [...this.s.pal, ...(this.ship.st !== 'away' && this.ship.st !== 'out' ? this.s.order || [] : [])]) if (p.f === this.myId) { let i = 0; while (used.has(i)) i++; if (i > 7) break; used.add(i); const { f, ...q } = p; pal.push({ ...q, i }); }
-    const s = { ...o, ...JSON.parse(JSON.stringify(D.s)), nid, cells: [...o.cells.filter(([x, z]) => !inHome(x, z)), ...cells], ani: [...out(o.ani), ...ani], bld: [...out(o.bld), ...bld], items: [...out(o.items), ...items], veh: [...out(o.veh), ...veh], bags: [...out(o.bags), ...bags], pal, me: [12, 0] }; slot.write(s);
+    const s = { ...o, ...JSON.parse(JSON.stringify(D.s)), nid, cells: [...o.cells.filter(([x, z]) => !inHome(x, z)), ...cells], ani: [...out(o.ani), ...ani], bld: [...out(o.bld), ...bld], items: [...out(o.items), ...items], veh: [...out(o.veh), ...veh], bags: [...out(o.bags), ...bags], pal, cert: { ...(o.cert || {}), ...(this.app.certs || {}) }, me: [12, 0] }; slot.write(s);
   },
 };

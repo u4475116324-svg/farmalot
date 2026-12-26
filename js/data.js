@@ -46,21 +46,23 @@ export const MATS = { wood: { n: 'drewno', N: 'Drewno', d: 'Belki i deski na bud
 // g: gatunek przy rozmnażaniu, m: samiec, b: młode, br: sekundy do narodzin, pet: zwierzę domowe
 export const KINDS = {
   hen2: { n: 'Kura zielononóżka', m: 'Kogut zielononóżka', b: 'Kurczak', g: 'kury', br: 90, sp: 1.1, like: ['corn', 'wheat', 'cabbage', 'carrot'], price: 25, egg: 60, d: 'Niesie mniej, ale sama szuka karmy.' },
-  hen: { n: 'Kura leghorn', m: 'Kogut leghorn', b: 'Kurczak', g: 'kury', br: 90, sp: 1.1, like: ['corn', 'wheat', 'cabbage', 'carrot'], price: 32, egg: 42, d: 'Dużo białych jaj.' },
+  hen: { n: 'Kura nioska', m: 'Kogut', b: 'Kurczak', g: 'kury', br: 90, sp: 1.1, like: ['corn', 'wheat', 'cabbage', 'carrot'], price: 32, egg: 42, d: 'Znosi dużo jaj.' },
   duck: { n: 'Kaczka', m: 'Kaczor', b: 'Kaczątko', g: 'kaczki', br: 100, sp: 1, like: ['cabbage', 'corn', 'wheat'], price: 28, egg: 65, d: 'Znosi jajka i nie rusza grządek.' },
   sheep: { n: 'Owca', m: 'Baran', b: 'Jagnię', g: 'owce', br: 150, big: 1, sp: 0.6, like: ['cabbage', 'hay', 'carrot', 'apple'], stub: 0.6, price: 110, wool: 90, d: 'Wełna co półtorej minuty.' },
   goat: { n: 'Koza', m: 'Kozioł', b: 'Koźlę', g: 'kozy', br: 150, big: 1, sp: 0.8, like: ['cabbage', 'apple', 'hay', 'carrot', 'corn', 'beet'], stub: 1, price: 120, milk: 80, d: 'Mleko i charakterek. Najbardziej uparta.' },
   pig: { n: 'Świnia', m: 'Knur', b: 'Prosię', g: 'świnie', br: 140, big: 1, sp: 0.6, like: ['apple', 'beet', 'corn', 'wheat', 'carrot', 'cabbage', 'tomato'], stub: 0.7, price: 130, d: 'Zostawia najwięcej obornika.' },
-  cowred: { n: 'Krowa polska czerwona', m: 'Byk polski czerwony', b: 'Cielę', g: 'krowy', br: 200, big: 1, sp: 0.5, like: ['apple', 'hay', 'carrot', 'beet'], stub: 0.75, price: 190, milk: 75, d: 'Spokojna i odporna.' },
-  cow: { n: 'Krowa czarno-biała', m: 'Byk czarno-biały', b: 'Cielę', g: 'krowy', br: 200, big: 1, sp: 0.5, like: ['apple', 'hay', 'carrot', 'beet'], stub: 0.8, price: 215, milk: 55, d: 'Rekordzistka mleka.' },
+  cowred: { n: 'Krowa polska', m: 'Byk polski', b: 'Cielę', g: 'krowy', br: 200, big: 1, sp: 0.5, like: ['apple', 'hay', 'carrot', 'beet'], stub: 0.75, price: 190, milk: 75, d: 'Spokojna i odporna.' },
+  cow: { n: 'Krowa mleczna', m: 'Byk mleczny', b: 'Cielę', g: 'krowy', br: 200, big: 1, sp: 0.5, like: ['apple', 'hay', 'carrot', 'beet'], stub: 0.8, price: 215, milk: 55, d: 'Rekordzistka mleka.' },
   horse: { n: 'Klacz', m: 'Ogier', b: 'Źrebię', g: 'konie', br: 240, big: 1, sp: 0.8, like: ['apple', 'carrot', 'hay'], stub: 0.5, price: 320, ride: 1, d: 'Gdy ci zaufa, dosiądziesz jej i pojedziesz.' },
+  pony: { n: 'Kucyk', m: 'Ogier kucyka', b: 'Źrebię kucyka', g: 'kucyki', br: 220, big: 1, sp: 0.9, like: ['apple', 'carrot', 'hay'], stub: 0.45, price: 260, ride: 1, d: 'Mniejszy i wolniejszy od konia, ale trafia się w bajkowych kolorach.' },
+  alpaca: { n: 'Alpaka', m: 'Samiec alpaki', b: 'Mała alpaka', g: 'alpaki', br: 180, big: 1, sp: 0.6, like: ['hay', 'carrot', 'apple', 'cabbage'], stub: 0.4, price: 280, wool: 110, d: 'Miękka wełna. Kolory bajkowe są u niej rzadkie i ukryte w genach.' },
   dog: { n: 'Pies', m: 'Pies', pet: 1, sp: 1.4, like: ['egg', 'milk'], price: 90, d: 'Chodzi za tobą. Kury trzymają się od niego z daleka, a krowy przy nim mniej się upierają.' },
   cat: { n: 'Kot', m: 'Kot', pet: 1, sp: 0.9, like: ['milk', 'egg'], price: 60, d: 'Pogłaskany poprawia humor: przez półtorej minuty pracujesz szybciej.' },
 };
 export const aniName = (a) => { const K = KINDS[a.k]; return a.ag !== undefined && K.b ? K.b : a.sx === 'm' ? K.m : K.n; };
 // waga dorosłego zwierzęcia w kilogramach
-export const KG = { hen2: 2.1, hen: 1.9, duck: 3, sheep: 68, goat: 54, pig: 190, cowred: 560, cow: 650, horse: 520, dog: 21, cat: 4 };
-export const FEED = ['hay', 'wheat', 'corn', 'cabbage', 'beet', 'carrot'];
+export const KG = { hen2: 2.1, hen: 1.9, duck: 3, sheep: 68, goat: 54, pig: 190, cowred: 560, cow: 650, horse: 520, pony: 210, alpaca: 72, dog: 21, cat: 4 };
+export const FEED = ['hay', 'wheat', 'corn', 'cabbage', 'beet', 'carrot', 'tomato', 'apple'];
 
 // etapy: materiały na fundament, szkielet, ściany i dach; work: ile razy trzeba popracować na etap
 export const STAGES = ['fundament', 'szkielet', 'ściany', 'dach'];

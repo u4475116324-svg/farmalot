@@ -2,7 +2,7 @@
 import { wsRoom } from './room-ws.js';
 import { canP2p, p2pRoom, lobby } from './room-p2p.js';
 
-const ST = ['coins', 'inv', 'mat', 'goods', 'seeds', 'tools', 'plans', 'own', 'q', 'st', 'order'], PART = 2300;
+const ST = ['coins', 'inv', 'mat', 'goods', 'seeds', 'tools', 'plans', 'own', 'q', 'st', 'order', 'gq'], PART = 2300;
 const num = (v, d = 0) => (Number.isFinite(+v) ? +v : d);
 
 export class Net {
@@ -96,8 +96,11 @@ export class Net {
     if (!this.guests().length) { W.dc.clear(); W.ch = {}; W.out.length = 0; return; }
     const now = W.t, d = {}, ks = [...W.dc]; W.dc.clear(); if (ks.length) this.again.push([now + 1.5, ks]); while (this.again.length && this.again[0][0] < now) ks.push(...this.again.shift()[1]); // każda zmiana leci dwa razy
     this.roll += 0.16; if (this.roll > 0.6 && ks.length < 20) { this.roll = 0; const all = [...W.C.keys()]; this.ri = (this.ri || 0) % Math.max(1, all.length); ks.push(...all.slice(this.ri, this.ri + 24)); this.ri += 24; }
-    const full = now - this.ts > 4; if (full) this.ts = now; const c = W.ch; W.ch = {}; if (c.s || full) { d.s = {}; for (const k of ST) d.s[k] = W.s[k]; } if (c.b || full) d.b = W.s.bld; if (c.i || full) d.i = W.s.items.map((e) => ({ i: e.i, k: e.k, ...(e.n > 1 ? { n: e.n } : {}), x: +e.x.toFixed(2), z: +e.z.toFixed(2) })); if (c.p || full) d.p = W.s.pal; if (c.a || full) d.a = W.s.ani.map((a) => W.aniData(a)); if (c.v || full) d.v = W.vehData(1); if (c.g || full) d.g = W.bagData(1); if (c.h) d.h = [W.ship.st, +W.ship.t.toFixed(3), W.ship.q]; if (W.out.length) d.f = W.out.splice(0, 12);
+    const full = now - this.ts > 4; if (full) this.ts = now; const c = W.ch; W.ch = {}; if (c.s || full) { d.s = {}; for (const k of ST) d.s[k] = W.s[k]; } if (c.b || full) d.b = W.s.bld; if (c.i || full) d.i = W.s.items.map((e) => ({ i: e.i, k: e.k, ...(e.n > 1 ? { n: e.n } : {}), x: +e.x.toFixed(2), z: +e.z.toFixed(2) })); if (c.p || full) d.p = W.s.pal; if (c.a || full) d.a = W.s.ani.map((a) => W.aniData(a, 1)); if (c.v || full) d.v = W.vehData(1); if (c.g || full) d.g = W.bagData(1); if (c.h) d.h = [W.ship.st, +W.ship.t.toFixed(3), W.ship.q]; if (W.out.length) d.f = W.out.splice(0, 12);
     if (c.p) W.syncPals();
+    { // geny i numery się nie zmieniają: idą raz, a potem po kilka na zapas
+      const G = (this.gs ||= new Map()), l = W.s.ani, e = []; if (this.gw !== W) { this.gw = W; G.clear(); } for (const a of l) if (a.d && G.get(a.i) !== (a.u || '-') && e.length < 24) { G.set(a.i, a.u || '-'); e.push([a.i, a.d, a.u]); } if (full && l.length) for (let i = 0; i < 6; i++) { const a = l[(this.gi = ((this.gi || 0) + 1) % l.length)]; if (a.d) e.push([a.i, a.d, a.u]); } if (e.length) this.emit('w', { e });
+    }
     const uni = [...new Set(ks)].map((k) => { const [x, z] = k.split(',').map(Number); return [x, z, W.cell(x, z)]; }); let cur = [], len = 0; const send = (o) => { if (Object.keys(o).length) this.emit('w', o); }; if (c.d || full) send({ d: W.dockData(), ro: W.ro });
     for (const e of uni) { const l = JSON.stringify(e).length + 1; if (len + l > 3000) { send({ c: cur }); cur = []; len = 0; } cur.push(e); len += l; } if (cur.length) send({ c: cur });
     let o = {}, L = 0; for (const k of ['s', 'b', 'i', 'p', 'h', 'f', 'v', 'g', 'a']) if (d[k]) { const l = JSON.stringify(d[k]).length; if (k === 'a' && l > 3000) { this.big(d.a); continue; } if (L + l > 3000) { send(o); o = {}; L = 0; } o[k] = d[k]; L += l; } send(o);
