@@ -9,7 +9,7 @@ import { Net } from './net.js';
 import { slot, unbox, homePart, MAXSLOT } from './dock.js';
 import { slug, lobby } from './room-p2p.js';
 
-const VER = '0.7.0', $ = (id) => document.getElementById(id), cv = $('c'), show = (id, on) => ($(id).hidden = !on), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+const VER = '0.7.1', $ = (id) => document.getElementById(id), cv = $('c'), show = (id, on) => ($(id).hidden = !on), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const SCENES = { gra: null, maszyny: machines, archipelag: islands };
 let r;
 try { r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); } catch (e) { $('load').textContent = 'Ta przeglądarka nie włączyła grafiki 3D (WebGL). Otwórz stronę w Chrome albo w aplikacji na telefonie.'; throw e; }
