@@ -41,7 +41,7 @@ button:focus-visible{outline:3px solid var(--corn);outline-offset:2px}
 <canvas id="c" tabindex="0" aria-label="Scena 3D z wyspą"></canvas>
 <div id="load">Wynurzam wyspę z morza…</div>
 <header id="top">
-  <button id="menuB" class="plate" aria-haspopup="dialog"><b>Farmalot</b><small>0.6.3, menu</small></button>
+  <button id="menuB" class="plate" aria-haspopup="dialog"><b>Farmalot</b><small>0.6.4, menu</small></button>
   <button id="quest" class="plate" aria-live="polite" hidden><span id="qt"></span> <b id="qp"></b></button>
   <div id="purse">
     <button id="team" class="plate num" aria-label="Graj ze znajomymi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="7" r="4" fill="#b8244f"/><path d="M1 21c0-9 14-9 14 0z" fill="#b8244f"/><circle cx="17" cy="8.5" r="3.2" fill="#3f8f8f"/><path d="M12.5 21c0-7.500 10.500-7.500 10.500 0z" fill="#3f8f8f"/></svg><span id="teamN"></span></button>
@@ -146,6 +146,9 @@ button:focus-visible{outline:3px solid var(--corn);outline-offset:2px}
 .row strong{font-weight:800;font-size:17px;line-height:1.15}
 .row em{font-style:normal;font-weight:700;display:flex;align-items:center;gap:5px;margin-top:2px;font-size:15px}
 .row em .coin{width:15px;height:15px}
+#seA{display:block;margin:4px 0 0;padding:6px 0;background:none;font-size:14px;font-weight:700;text-align:left;text-decoration:underline;color:var(--beet)}#seA[hidden]{display:none}
+.pickn{display:grid;gap:6px;justify-items:stretch}.pickn .all{min-height:36px;border-radius:9px;background:var(--mint);font-size:14px;font-weight:700}.pickn .all[aria-pressed=true]{background:var(--beet);color:#fff}
+.row.sel{background:#fdf1e4}.bill{margin:6px 0 10px!important;padding:10px 14px;border-radius:12px;background:#dff3d8;font-weight:700}.sheet.fresh{pointer-events:none}
 #shop{grid-template-rows:auto auto minmax(0,1fr) auto}
 .cats{display:flex;gap:7px;overflow-x:auto;padding:4px 18px 10px;scrollbar-width:none;touch-action:pan-x}.cats::-webkit-scrollbar{display:none}
 .cats button{flex:none;min-height:44px;padding:4px 14px 2px;border-radius:11px;background:var(--mint);font-weight:700;box-shadow:0 3px 0 var(--edge)}
@@ -183,7 +186,7 @@ label{font-weight:700;font-size:15px}input{width:100%;height:46px;padding:4px 14
 <section id="sell" class="sheet plate" role="dialog" aria-labelledby="seH" hidden>
   <header><h2 id="seH">Skup</h2><button class="x" data-close>Zamknij</button></header>
   <div class="list" id="seL"></div>
-  <footer><div>Nawóz zostaje u ciebie. Zostaw też przysmaki dla zwierząt.</div><button class="go" id="seGo">Sprzedaj wszystko</button></footer>
+  <footer><div><span id="seS"></span><button id="seA"></button></div><button class="go" id="seGo">Sprzedaj</button></footer>
 </section>
 <section id="craft" class="sheet plate" role="dialog" aria-labelledby="crH" hidden>
   <header><h2 id="crH">Warsztat</h2><button class="x" data-close>Zamknij</button></header>
@@ -223,7 +226,7 @@ label{font-weight:700;font-size:15px}input{width:100%;height:46px;padding:4px 14
   </div><span></span>
 </section>
 <section id="menu" class="sheet plate short" role="dialog" aria-labelledby="meH" hidden>
-  <header><h2 id="meH">Farmalot, prototyp 0.6.3</h2><button class="x" data-close>Zamknij</button></header>
+  <header><h2 id="meH">Farmalot, prototyp 0.6.4</h2><button class="x" data-close>Zamknij</button></header>
   <div class="list">
     <p>Lewy kciuk chodzi, prawy pracuje. Dotknij przycisku akcji i stój, aż pierścień się zapełni. Przytrzymaj, żeby robić kolejne pola po kolei. Lekko wychylona gałka to cichy krok, dzikie zwierzęta się go nie boją.</p>
     <p>Na komputerze: WSAD, E akcja, F druga akcja, B budowanie, R obrót, X zabranie, Shift cichy krok.</p>
@@ -234,8 +237,8 @@ label{font-weight:700;font-size:15px}input{width:100%;height:46px;padding:4px 14
     <p id="saT">Gospodarstwo zapisuje się samo w tej przeglądarce.</p>
   </div><span></span>
 </section>
-<script src="config.js?v=0.6.3"></script>
-<script type="importmap">{"imports":{"three":"./lib/three.module.min.js?v=170","./lib/trystero.js":"./lib/trystero.js?v=0.6.3","./js/buildings.js":"./js/buildings.js?v=0.6.3","./js/data.js":"./js/data.js?v=0.6.3","./js/engine.js":"./js/engine.js?v=0.6.3","./js/farm.js":"./js/farm.js?v=0.6.3","./js/game.js":"./js/game.js?v=0.6.3","./js/models.js":"./js/models.js?v=0.6.3","./js/net.js":"./js/net.js?v=0.6.3","./js/parts.js":"./js/parts.js?v=0.6.3","./js/room-p2p.js":"./js/room-p2p.js?v=0.6.3","./js/room-ws.js":"./js/room-ws.js?v=0.6.3","./js/scenes.js":"./js/scenes.js?v=0.6.3","./js/vehicles.js":"./js/vehicles.js?v=0.6.3"}}</script>
-<script type="module" src="js/main.js?v=0.6.3"></script>
+<script src="config.js?v=0.6.4"></script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js?v=170","./lib/trystero.js":"./lib/trystero.js?v=0.6.4","./js/buildings.js":"./js/buildings.js?v=0.6.4","./js/data.js":"./js/data.js?v=0.6.4","./js/engine.js":"./js/engine.js?v=0.6.4","./js/farm.js":"./js/farm.js?v=0.6.4","./js/game.js":"./js/game.js?v=0.6.4","./js/models.js":"./js/models.js?v=0.6.4","./js/net.js":"./js/net.js?v=0.6.4","./js/parts.js":"./js/parts.js?v=0.6.4","./js/room-p2p.js":"./js/room-p2p.js?v=0.6.4","./js/room-ws.js":"./js/room-ws.js?v=0.6.4","./js/scenes.js":"./js/scenes.js?v=0.6.4","./js/vehicles.js":"./js/vehicles.js?v=0.6.4"}}</script>
+<script type="module" src="js/main.js?v=0.6.4"></script>
 </body>
 </html>
