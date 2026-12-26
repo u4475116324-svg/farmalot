@@ -18,7 +18,7 @@ import { offers, THEMES, WAY, XB, SNACK } from './gra/wild.js';
 import { slot, unbox, homePart, MAXSLOT } from './gra/dock.js';
 import { slug, lobby } from './siec/room-p2p.js';
 
-const VER = '0.14.2',
+const VER = '0.15.0',
   $ = (id) => document.getElementById(id),
   cv = $('c'),
   show = (id, on) => ($(id).hidden = !on),
@@ -504,7 +504,7 @@ const put = (e, v) => {
 let tipT = 0;
 const caught = () => {
   let b = null;
-  for (const a of W.s.ani) if (a.fr && (a.held === W.myId || (a.rope && a.rope.p === W.myId)) && (!b || (a.sn ?? 0) > (b.sn ?? 0))) b = a;
+  for (const a of W.s.ani) if (a.fr && (a.held === W.myId || W.boss(a) === W.myId) && (!b || (a.sn ?? 0) > (b.sn ?? 0))) b = a;
   return b;
 };
 function tips() {

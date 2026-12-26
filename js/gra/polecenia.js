@@ -359,6 +359,11 @@ export class Commands {
   c_rope(pl, i) {
     const a = this.ani(i);
     if (!a || small(a.k) || a.rope || a.ride || a.T < 0.25 || this.ropes() < 1) return;
+    if (this.handFull(pl.id, a)) {
+      this.say('to', pl.id, 'W ręce utrzymasz jedną krowę albo konia, albo trzy owce. Przypnij resztę do siodła.');
+      return;
+    }
+    a.fo = null;
     a.rope = { p: pl.id };
     a.mt = 3;
     a.mul = 0;

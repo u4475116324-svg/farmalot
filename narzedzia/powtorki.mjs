@@ -1,0 +1,4 @@
+// Szuka metod o tej samej nazwie w dwóch plikach js/gra: późniejsza po cichu nadpisałaby wcześniejszą. Wymaga: npm i acorn
+import {readFileSync as r,readdirSync as l} from 'node:fs'; import {parse} from 'acorn'; const S={};
+for(const f of l('js/gra')){const a=parse(r('js/gra/'+f,'utf8'),{ecmaVersion:2022,sourceType:'module'});for(const n of a.body){const d=n.declaration||n;let m=[];if(d.type==='ClassDeclaration')m=d.body.body;else if(d.type==='VariableDeclaration')for(const q of d.declarations)if(q.init?.type==='ObjectExpression'&&/^(Farm|Dock|Shelter|Wild)$/.test(q.id.name))m=q.init.properties;for(const q of m)if(q.key&&q.key.name!=='constructor')(S[q.key.name]||=new Set()).add(f)}}
+for(const k in S)if(S[k].size>1&&!([...S[k]].includes('herd.js')))console.log('PODWÓJNA METODA',k,[...S[k]].join(' '));

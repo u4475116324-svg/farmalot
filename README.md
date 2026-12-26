@@ -77,6 +77,9 @@ Pokój działa, dopóki gospodarz ma grę otwartą i na wierzchu. Gospodarzem na
 - **Złapane zwierzę zbiera siły.** Najszybciej ptaki i konie, najwolniej owce i krowy. Potem szarpie się i może uciec. Uspokaja je przysmak, a w klatce nie ucieknie.
 - Na wyprawie nie buduje się i nie orze.
 - **Powrót:** przy łodzi albo z każdego miejsca przez menu, **Wróć z wyprawy do portu**. Świeżo złapane zwierzęta z liny i z rąk zabierzesz tylko od łodzi.
+- **Lasso i koń:** z zarzuconym lassem możesz wsiąść na konia i trzymać dalej. Na wyprawie koń, z którego zejdziesz, chodzi za tobą. Linę zakładasz stojąc na ziemi, a potem wsiadasz z liną w ręce.
+- **Ile poprowadzisz:** krowa i koń liczą się za 3, kucyk, alpaka i świnia za 2, owca, koza i młode za 1. W ręce utrzymasz 3.
+- **Siodło** (zwykłe albo robocze, dział Wyprawy) zakładasz na konia, kucyka, krowę albo alpakę i przypinasz do niego liny. Zwykłe na koniu daje 4–5, robocze 7–10, krowa ciągnie trochę mocniej, kucyk i alpaka dużo słabiej. Dokładną liczbę dają geny siły, widać ją na karcie zwierzęcia. Obciążone zwierzę idzie wolniej. Większe stado prowadźcie w kilka osób.
 - **Klatki juczne** wkładasz na grzbiet konia, kucyka, krowy, alpaki albo kozy. W porcie wypuszczasz zwierzęta z klatek.
 - **Geny wierzchowca** dają siłę, szybkość, wytrzymałość i ciepło, a rzadkie wzory dodatkowe cechy, np. prążki kamuflaż, a złote umaszczenie szczęście do rzutów. Opis jest na karcie zwierzęcia.
 - Zapis gry nie pamięta trwającej wyprawy: po odświeżeniu strony gospodarza twoje zwierzęta wracają do portu, a dzikie przepadają.

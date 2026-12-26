@@ -17,6 +17,20 @@ export const TOOLS = {
   scythe: { n: 'Kosa', d: 'Kosisz nią trawę na siano, czyli karmę dla zwierząt.', price: 32, craft: { wood: 3, stone: 2 } },
   brush: { n: 'Szczotka', d: 'Czyste zwierzę ma lepszą kondycję, więcej daje i jest więcej warte.', price: 14, craft: { wood: 2 } },
   barrow: { n: 'Taczka', d: 'Przewieziesz nią big baga bez ładowarki, tylko wolniej.', price: 45, craft: { wood: 6, stone: 2 } },
+  saddle: {
+    n: 'Siodło',
+    d: 'Na konia, kucyka, krowę albo alpakę. Przypniesz do niego liny i poprowadzisz kilka zwierząt naraz.',
+    price: 80,
+    cat: 'Wyprawy',
+    many: 1,
+  },
+  saddle2: {
+    n: 'Siodło robocze',
+    d: 'Mocne okucia i pasy. Silny koń albo krowa pociągnie z nim dwa razy tyle co ze zwykłym.',
+    price: 240,
+    cat: 'Wyprawy',
+    many: 1,
+  },
   lasso: {
     n: 'Lasso',
     d: 'Na duże dzikie zwierzęta. Trzymaj napiętą linę, aż opadną z sił. Silne ciągną, więc rzucajcie we dwoje albo z siodła.',

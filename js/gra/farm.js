@@ -93,7 +93,7 @@ export const Farm = {
       o.L = a.L;
     }
     if (a.rope) o.rope = a.rope;
-    for (const k of ['held', 'esc', 'ride', 'fo', 'f']) if (a[k]) o[k] = a[k];
+    for (const k of ['held', 'esc', 'ride', 'fo', 'f', 'sd']) if (a[k]) o[k] = a[k];
     return o;
   },
   unpackAni(a) {
@@ -277,7 +277,7 @@ export const Farm = {
       sl = slotsOf(a),
       ex =
         D.ride || sl
-          ? ` Na wyprawie: siła ${five(gr.pow)}, ${D.ride ? `szybkość ${five(gr.run)}, ` : ''}wytrzymałość ${five(gr.stam)}, ciepło ${five(gr.warm)} na 5${sl ? `, klatki ${sl}` : ''}.${D.ride && gr.perk ? ` ${gr.perk}.` : ''}`
+          ? ` Na wyprawie: siła ${five(gr.pow)}, ${D.ride ? `szybkość ${five(gr.run)}, ` : ''}wytrzymałość ${five(gr.stam)}, ciepło ${five(gr.warm)} na 5${sl ? `, klatki ${sl}` : ''}.${a.sd ? ` ${a.sd > 1 ? 'Siodło robocze' : 'Siodło'}: uciągnie ${this.pull(a)}, przypięte ${this.pulled(a)}.` : ''}${D.ride && gr.perk ? ` ${gr.perk}.` : ''}`
           : '',
       V = this.appraise(a),
       life = this.lifeOf(a),
@@ -410,7 +410,7 @@ export const Farm = {
     return P.b ? { coop: 10, barn: 8, stable: 6, arena: 2 }[P.b.t] || 6 : Math.max(2, FL(P.n / 5));
   },
   inPen(P) {
-    return this.s.ani.filter((a) => !a.wild && !a.held && !a.ride && !(a.rope && a.rope.p) && this.penOf(a.x, a.z) === P);
+    return this.s.ani.filter((a) => !a.wild && !a.held && !a.ride && !(a.rope && (a.rope.p || a.rope.h)) && this.penOf(a.x, a.z) === P);
   },
   chill(a) {
     return !a.wild && !KINDS[a.k].pet && this.ck.snow > 0.5 && !cosy(this, a);
@@ -587,6 +587,7 @@ export const Farm = {
     }
     for (const a of new Set(dead)) {
       if (a.cg) this.unload(a);
+      this.unsaddle(a);
       this.s.ani.splice(this.s.ani.indexOf(a), 1);
       inc(this.st, 'died');
       this.tx('a', 's');
@@ -769,7 +770,7 @@ export const Farm = {
     if (
       !a ||
       a.wild ||
-      !(a.held === pl.id || (a.rope && a.rope.p === pl.id)) ||
+      !(a.held === pl.id || (a.rope && (a.rope.p === pl.id || a.rope.h))) ||
       Math.hypot(pl.x - this.saleAt[0], pl.z - this.saleAt[1]) > 5.5
     )
       return;
@@ -778,6 +779,7 @@ export const Farm = {
       return;
     }
     if (a.cg) this.unload(a);
+    this.unsaddle(a);
     const v = this.value(a);
     this.s.coins += v;
     this.s.ani.splice(this.s.ani.indexOf(a), 1);
@@ -787,11 +789,16 @@ export const Farm = {
     this.say('pop', this.saleAt[0], 2.6, this.saleAt[1], '+' + v);
     this.say('toast', `Sprzedane: ${aniName(a).toLowerCase()} za ${v} monet.`);
   },
+  canRide(a) {
+    return !!KINDS[a.k].ride && this.adult(a) && !a.ride && !a.wild && a.T >= 0.5;
+  },
   c_ride(pl, i) {
+    // lasso i liny w ręce zostają, gdy wsiadasz
     const a = this.ani(i);
-    if (!a || !KINDS[a.k].ride || !this.adult(a) || a.ride || a.wild || a.T < 0.5 || Math.hypot(a.x - pl.x, a.z - pl.z) > 3.5) return;
+    if (!a || !this.canRide(a) || Math.hypot(a.x - pl.x, a.z - pl.z) > 3.5) return;
     a.ride = pl.id;
     a.rope = null;
+    a.fo = null;
     this.tx('a');
     inc(this.st, 'ride');
   },
@@ -810,7 +817,8 @@ export const Farm = {
     a.ride = null;
     a.x = pl.x;
     a.z = pl.z;
-    a.w = 2;
+    a.w = 60; // czeka na ciebie, a na wyprawie chodzi za tobą
+    if (pl.x > 250) a.fo = pl.id;
     a.tx = a.x;
     a.tz = a.z;
     this.tx('a');

@@ -443,9 +443,7 @@ export const Wild = {
     a.hm = undefined;
   },
   crew(pl) {
-    return this.s.ani.filter(
-      (a) => !a.wild && dist(a, pl) < 12 && (a.ride === pl.id || a.held === pl.id || a.fo === pl.id || (a.rope && a.rope.p === pl.id)),
-    );
+    return this.s.ani.filter((a) => !a.wild && dist(a, pl) < 14 && (a.held === pl.id || this.boss(a) === pl.id));
   },
   hop(pl, x, z, far) {
     // far: z daleka od łodzi świeżo złapane zwierzęta z liny i z rąk nie zdążą wsiąść
@@ -460,10 +458,11 @@ export const Wild = {
       if (x < XB) {
         a.fr = 0;
         a.sn = 1;
+        if (KINDS[a.k].big) a.fo = null;
       }
       this.bring(a, x, z);
     }
-    if (lost) this.say('to', pl.id, `Zostały na brzegu: ${lost}. Zwierzęta z liny i z rąk wracają tylko łodzią, klatki zawsze.`);
+    if (lost) this.say('to', pl.id, `Zostały na brzegu: ${lost}. Zwierzęta z lin i z rąk wracają tylko łodzią, klatki zawsze.`);
     this.say('tp', pl.id, x, z);
     this.tx('a');
   },
@@ -545,6 +544,12 @@ export const Wild = {
     if (!a || !this.easy(a) || dist(a, pl) > 3.6) return;
     if (small(a.k)) {
       if (!KINDS[a.k].pet && this.s.ani.some((q) => q.held === pl.id)) return;
+    } else if (this.s.ani.some((q) => q.ride === pl.id)) {
+      this.say('to', pl.id, 'Zsiądź, żeby założyć linę.');
+      return;
+    } else if (this.handFull(pl.id, a)) {
+      this.say('to', pl.id, 'Masz pełne ręce. Przypnij zwierzę do siodła albo poproś drugą osobę.');
+      return;
     } else if (this.ropes() < 1) {
       this.say('to', pl.id, 'Brakuje wolnej liny.');
       return;
@@ -605,7 +610,8 @@ export const Wild = {
       );
     }
     this.say('pop', a.x, small(a.k) ? 1.2 : 1.7, a.z, 'szarpie się');
-    if (R() > (a.sn - 0.5) * 0.8 * (1 - 0.7 * a.T)) {
+    if (R() > (a.sn - 0.5) * 0.8 * (1 - 0.7 * a.T) * (p.l ? 0.65 - 0.35 * gear(look(p.l.k, p.l.d)).pow : 1)) {
+      // silny wierzchowiec trzyma mocniej niż człowiek
       a.x += (R() - 0.5) * 0.3;
       a.z += (R() - 0.5) * 0.3;
       return false;
@@ -1131,9 +1137,7 @@ export const Wild = {
       h = this.mount(),
       cargo = this.s.ani.some(
         (a) =>
-          a.held === this.myId ||
-          (a.rope && a.rope.p === this.myId && !slotsOf(a)) ||
-          ((a.ride === this.myId || (a.rope && a.rope.p === this.myId)) && a.cg),
+          a.held === this.myId || (a.rope && this.boss(a) === this.myId && !slotsOf(a)) || (this.boss(a) === this.myId && (a.cg || a.fr)),
       );
     let b = null;
     if (!cargo) for (const a of this.s.ani) if (a.star && a.wild && a.x > XB && (!b || dist(a, m) < dist(b, m))) b = a;
@@ -1170,15 +1174,17 @@ export const Wild = {
       h = this.held(),
       at = (x, z, o) => ({ x, z, once: 1, ...o });
     const pack = (a) =>
-      S.ani.find(
-        (q) =>
-          q !== a &&
-          !q.wild &&
-          slotsOf(q) &&
-          dist(q, m) < 3.6 &&
-          (q.cg || []).reduce((s, c) => s + boxOf(c), 0) + boxOf(a) <= slotsOf(q) &&
-          ((q.rope && q.rope.p === this.myId) || q.ride === this.myId),
-      );
+        S.ani.find(
+          (q) =>
+            q !== a &&
+            !q.wild &&
+            slotsOf(q) &&
+            dist(q, m) < 3.6 &&
+            (q.cg || []).reduce((s, c) => s + boxOf(c), 0) + boxOf(a) <= slotsOf(q) &&
+            this.boss(q) === this.myId,
+        ),
+      hs = this.mount(),
+      cap = hs && hs.sd && this.inHand(this.myId).length && this.tackAct(hs);
     if (this.tg)
       return [
         at(m.x + this.tg.x, m.z + this.tg.z, { label: 'Rzuć', sub: RZUT[this.tg.k].n, time: 0, run: () => this.throwNow() }),
@@ -1218,6 +1224,7 @@ export const Wild = {
         return [at(18, 4.6, { label: 'Wyprawa', sub: S.ex ? 'trwa, dołącz' : 'łódź', time: 0, run: () => this.app.open('exp') }), null];
       return null;
     }
+    if (cap && !cap.miss) return [at(m.x, m.z, cap), null];
     const mine = S.ani.find((a) => a.ls && a.ls.includes(this.myId));
     let w = this.sel1 && this.sel1.key[0] === 'a' ? this.ani(+this.sel1.key.slice(1)) : null;
     if (w && !w.wild) return null;
@@ -1247,6 +1254,24 @@ export const Wild = {
         e = this.easy(w),
         o = { ai0: w.i },
         un = w.ls && w.ls.includes(this.myId) ? at(g.x, g.z, { ...o, label: 'Puść lasso', time: 0, cmd: ['unlasso', w.i] }) : null;
+      const near = !hs && !this.held() && this.mountNear(m),
+        up =
+          near &&
+          at(near.x, near.z, { ...o, label: 'Dosiądź', sub: un ? 'trzymasz lasso' : '', time: un ? 0 : 0.5, cmd: ['ride', near.i] }),
+        tie = hs ? null : this.tackNear(m);
+      if (e && big && hs) return [at(g.x, g.z, { ...o, label: 'Zsiądź', sub: 'i załóż linę', time: 0, cmd: ['unride', hs.i] }), un];
+      if (tie && !un) return [tie, up];
+      if (e && big && d < 3 && this.handFull(this.myId, w))
+        return [
+          at(g.x, g.z, {
+            ...o,
+            label: 'Załóż linę',
+            sub: 'pełne ręce',
+            miss: 'Masz pełne ręce. Przypnij zwierzę do siodła albo poproś drugą osobę.',
+            time: 1,
+          }),
+          up || un,
+        ];
       if (e)
         return d < 3
           ? [
@@ -1259,6 +1284,7 @@ export const Wild = {
               un,
             ]
           : [at(g.x, g.z, { ...o, label: 'Podejdź', sub: 'jest twoje', time: 0 }), un];
+      if (un && up) return [up, un];
       if (un)
         return [
           at(g.x, g.z, { ...o, label: 'Trzymaj', sub: `siły ${Math.round((w.sn ?? 1) * 100)}%`, time: 0 }),
@@ -1283,7 +1309,7 @@ export const Wild = {
           run: () => this.prep('net', w),
           time: 0,
         });
-      return ls ? [ls, nt] : [nt, null];
+      return ls ? [ls, up || nt] : [nt, up || null];
     }
     if (this.mount()) return null;
     for (const t of (S.ex && S.ex.tr) || [])

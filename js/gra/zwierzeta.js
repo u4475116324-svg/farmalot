@@ -4,7 +4,7 @@
 import { TEMPO } from './time.js';
 import { Geo, M, clamp, lerp, turnTo } from '../grafika/engine.js';
 import { PARTS, Batch } from '../dane/parts.js';
-import { KINDS, best } from '../dane/data.js';
+import { KINDS, aniName } from '../dane/data.js';
 import { XB } from './wild.js';
 import { Herd } from './herd.js';
 import { rig } from '../grafika/fauna.js';
@@ -66,8 +66,9 @@ export class Animals {
         a.r = p.r + 1.2;
         continue;
       }
-      if (a.rope && a.rope.p) {
-        const p = P.find((q) => q.id === a.rope.p);
+      if (a.rope && (a.rope.p || a.rope.h)) {
+        const p = this.leader(a, P),
+          near = 1.5 + (p && p.l ? 0.3 + 0.8 * (p.n >> 1) : 0); // przypięte do siodła idą parami, jedna za drugą
         if (!p) {
           a.rope = null;
           this.tx('a');
@@ -83,7 +84,8 @@ export class Animals {
           a.mt = 2.5 + R() * 4;
           if (
             a.eag <= 0 &&
-            R() < ((1 - a.T) * (D.stub || 0.6) + 0.06) * (dogs.some((q) => Math.hypot(q.x - a.x, q.z - a.z) < 9) ? 0.35 : 1)
+            R() <
+              (p.l ? 0.3 : 1) * ((1 - a.T) * (D.stub || 0.6) + 0.06) * (dogs.some((q) => Math.hypot(q.x - a.x, q.z - a.z) < 9) ? 0.35 : 1)
           ) {
             a.mul = 1.2 + R() * 2.2;
             a.side = R() * 6.28;
@@ -98,19 +100,19 @@ export class Animals {
             go = [a.x + Math.cos(a.side), a.z + Math.sin(a.side)];
             sp = D.sp * 1.4;
           } else a.eat = 1;
-        } else if (d > 1.5) {
+        } else if (d > near) {
           go = [p.x, p.z];
-          sp = Math.min(a.eag > 0 ? 4.6 : 3.4, 0.6 + (d - 1.4) * 3);
+          sp = Math.min(p.l ? Math.max(3.4, p.v * 1.15) : a.eag > 0 ? 4.6 : 3.4, 0.6 + (d - near + 0.1) * 3);
         }
         a.T = Math.min(1, a.T + dt * 0.004);
-        if (d > 5) {
+        if (d > (p.l ? 7.5 : 5)) {
           a.snap = (a.snap || 0) + dt;
-          if (a.snap > 1) {
+          if (a.snap > (p.l ? 2.5 : 1)) {
             a.rope = null;
             a.snap = 0;
             a.w = 1;
             this.tx('a');
-            this.say('to', p.id, 'Lina wyślizgnęła się z ręki.');
+            this.say('to', p.id, p.l ? `${aniName(a)}: lina odpięła się od siodła.` : 'Lina wyślizgnęła się z ręki.');
           }
         } else a.snap = 0;
       } else if (a.fo && P.some((q) => q.id === a.fo)) {
@@ -118,7 +120,7 @@ export class Animals {
         const p = P.find((q) => q.id === a.fo),
           n = this.s.ani.filter((q) => q.fo === a.fo && q.i < a.i).length,
           an = p.r + Math.PI + (n % 2 ? -1 : 1) * (0.62 + 0.4 * (n >> 1)),
-          rd = 1.3 + 0.45 * (n >> 1),
+          rd = (D.big ? 1.9 : 1.3) + 0.45 * (n >> 1),
           tx = p.x + Math.sin(an) * rd,
           tz = p.z + Math.cos(an) * rd,
           d = Math.hypot(tx - a.x, tz - a.z),
@@ -261,7 +263,7 @@ export class Animals {
         if (who === 1) a.tg = (a.tg || 0) + dt;
         if (d < (who === 1 && a.tg > 4 ? 0.45 : 0.12) || (who === 1 && a.tg > 3 + 12 / D.sp)) {
           a.tg = 0;
-          /* cel zajęty przez inne zwierzę albo nieosiągalny: nie krąż wokół niego bez końca */ if (!(a.rope && a.rope.p)) {
+          /* cel zajęty przez inne zwierzę albo nieosiągalny: nie krąż wokół niego bez końca */ if (!(a.rope && (a.rope.p || a.rope.h))) {
             a.w = sm ? 0.8 + R() * 3.4 : 2.5 + R() * 7;
             a.g = R() < 0.7;
             if (a.wt) {
@@ -501,7 +503,7 @@ export class Animals {
       }
       if (v.G.visible) {
         v.o.sit = pet && v.idle > (a.k === 'cat' ? 1.2 : 2.2);
-        v.o.ride = !!a.ride;
+        v.o.ride = !!a.ride || !!a.sd;
         v.o.lie = (!!a.zz || a.zt > 0 || a.nt > 0) && !a.ride && !a.held;
         if (a.zz && pet) v.o.sit = 1;
         if (a.zz && R() < dt * 0.02 && (g.x - this.cx) ** 2 + (g.z - this.cz) ** 2 < 120)
@@ -544,6 +546,13 @@ export class Animals {
               p.position.y + 0.45,
               p.position.z + Math.cos(q) * 0.2 + Math.sin(q) * 0.27,
             );
+          }
+        } else if (a.rope.h) {
+          const l = this.ani(a.rope.h),
+            q = l && this.AV.get(a.rope.h)?.G;
+          if (q) {
+            const u = q.rotation.y;
+            B = V3(q.position.x - Math.sin(u) * 0.3, this.saddle(l)[1] + 0.1, q.position.z - Math.cos(u) * 0.3);
           }
         } else B = V3(a.rope.x, 0.5, a.rope.z);
         if (B) rp.push([A, B]);

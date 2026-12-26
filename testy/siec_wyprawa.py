@@ -42,7 +42,7 @@ with sync_playwright() as p:
     B.evaluate(G); C.evaluate(G); B.evaluate(HOLD,{'i':zi,'dx':3,'dz':1}); C.evaluate("()=>{const W=__k.W}"); q(A,"__k.W.O.size"); 
     C.evaluate(HOLD,{'i':zi,'dx':2,'dz':-2.5}); A.wait_for_timeout(5000); B.evaluate(SN,1.4); B.screenshot(path='obrazy/x7.png')
     print('u gospodarza lassa',q(A,"JSON.stringify([__k.W.ani(window.Z).ls,__k.W.ani(window.Z).sn])"),'u B siły',q(B,"__k.W.ani(%d).sn"%zi)); print('zmęczone po',until(A,"!(__k.W.ani(window.Z))||__k.W.ani(window.Z).zt>0",60),[q(g,"JSON.stringify(window.LG)") for g in (B,C)])
-    q(B,"(()=>{const W=__k.W,a=W.ani(%d),p=W.me.G.position;p.x=a.x+1;p.z=a.z;V=[0,0]})()"%zi); B.wait_for_timeout(500); q(B,"__k.W.send('grab',%d)"%zi); B.wait_for_timeout(900); print('złapane przez B',q(A,"JSON.stringify((a=>[a.wild,a.f,a.rope,a.k])(__k.W.ani(window.Z)))"),'B id',q(B,"__k.W.myId"))
+    q(B,"(()=>{const W=__k.W,a=W.ani(%d),p=W.me.G.position;p.x=a.x+1;p.z=a.z;V=[0,0]})()"%zi); B.wait_for_timeout(500); q(B,"(()=>{const h=__k.W.mount();if(h)__k.W.send('unride',h.i)})()"); B.wait_for_timeout(700); q(B,"__k.W.send('grab',%d)"%zi); B.wait_for_timeout(900); print('złapane przez B',q(A,"JSON.stringify((a=>[a.wild,a.f,a.rope,a.k])(__k.W.ani(window.Z)))"),'B id',q(B,"__k.W.myId"))
     for g in (A,B,C): q(g,"(()=>{const p=__k.W.me.G.position,W=__k.W;p.x=W.xP.isl[0].x-9;p.z=0})()"); 
     A.wait_for_timeout(700); q(A,"(()=>{const a=__k.W.ani(window.Z);a.x=312;a.z=1;const h=__k.W.s.ani.find(q=>q.ride);if(h){}})()"); A.wait_for_timeout(300)
     for g in (B,C,A): q(g,"__k.W.send('exback')"); g.wait_for_timeout(600)

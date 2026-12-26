@@ -661,7 +661,7 @@ export const Dock = {
         delete q.ride;
         delete q.fo;
         if (q.rope) {
-          if (q.rope.p) delete q.rope;
+          if (q.rope.p || q.rope.h) delete q.rope;
           else q.rope = { x: q.rope.x - X, z: q.rope.z - Z };
         }
         if (q.wild) q.L = 'home';

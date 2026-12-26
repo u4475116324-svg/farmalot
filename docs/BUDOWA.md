@@ -28,6 +28,7 @@ Gra to zwykłe moduły JavaScript i Three.js. Nie ma kroku budowania: to, co le�
 | `gracz.js` | ruch, praca rękami i podpowiedź na dużym przycisku |
 | `zwierzeta.js`, `farm.js`, `shelter.js`, `herd.js` | ruch zwierząt; potrzeby, zagrody, rozmnażanie i pojazdy; budynki na noc; rysowanie stada |
 | `magazyn.js` | skrzynie, magazyn, ciężar torby i przekładanie rzeczy |
+| `lina.js` | prowadzenie na linie, siodła, przypinanie zwierząt |
 | `mechanizmy.js` | taśmy, ramiona, młyn, statek handlowy |
 | `budowanie.js`, `zadania.js` | tryb budowania; zadania |
 | `dock.js` | wyspy graczy, cumowanie, role |

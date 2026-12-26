@@ -156,7 +156,8 @@ export class Player {
           (0.86 + 0.14 * look(horse.k, horse.d).leg) *
           (1.25 + 0.6 * (horse.tr || 0)) *
           (q.x > XB ? (0.94 + 0.2 * this.boost(this.myId).run) * ((horse.sn ?? 1) < 0.05 ? 0.62 : 1) : 1) *
-          (horse.n1 < 0.1 || horse.n2 < 0.1 ? 0.7 : 1)
+          (horse.n1 < 0.1 || horse.n2 < 0.1 ? 0.7 : 1) *
+          this.towSlow(horse)
         : this.held()
           ? 0.85
           : this.s.bags.some((b) => b.on === 'p' + this.myId)
@@ -447,7 +448,9 @@ export class Player {
     }
     const ex = this.scanEx(m);
     if (ex) return ex;
-    const hs = this.mount();
+    const hs = this.mount(),
+      tack = hs && this.tackAct(hs);
+    if (hs && tack && tack.label === 'Przypnij') return [{ ...tack, x: m.x, z: m.z }, null];
     if (hs)
       return [
         {
@@ -461,7 +464,7 @@ export class Player {
           time: 0,
           once: 1,
         },
-        null,
+        tack && tack.label === 'Odepnij' ? { ...tack, x: m.x, z: m.z } : null,
       ];
     const bg = S.bags.find((b) => b.on === 'p' + this.myId);
     if (bg) {
@@ -606,6 +609,8 @@ export class Player {
         }),
       );
     this.scanFarm(c, px, pz, m);
+    const tn = this.tackNear(m),
+      mn = this.inHand(this.myId).length ? this.mountNear(m, 2.2) : null;
     for (const a of S.ani) {
       if (a.held || a.ride) continue;
       const v = this.AV.get(a.i);
@@ -615,7 +620,8 @@ export class Player {
         tr = treat(a);
       if (Math.hypot(g.x - px, g.z - pz) > 3) continue;
       const ex = ((cur = 'a' + a.i), { ai: a.i }),
-        mine = a.rope && a.rope.p === this.myId;
+        mine = a.rope && (a.rope.p === this.myId || a.rope.h),
+        tk = this.tackAct(a);
       if (D.pet) {
         c(g.x, g.z, 0, this.mk('pet', 'Pogłaskaj', ['pet', a.i], { ...ex, act: 2, once: 1 }), 0.15, {
           label: a.fo === this.myId ? 'Zostań' : 'Do nogi',
@@ -634,9 +640,19 @@ export class Player {
           ? { label: 'Dosiądź', sub: 'wyszkolenie ' + Math.round((a.tr || 0) * 100) + '%', time: 0.7, cmd: ['ride', a.i], once: 1, ...ex }
           : null;
       if (mine) {
-        const fr = { label: 'Puść linę', time: 0.5, cmd: ['free', a.i], once: 1 };
+        const fr = { label: a.rope.h ? 'Odepnij' : 'Puść linę', time: 0.5, cmd: ['free', a.i], once: 1 };
         if (this.atSale())
           c(g.x, g.z, 0.6, this.mk('sellani', 'Sprzedaj', ['sellani', a.i], { sub: 'za ' + this.value(a), once: 1 }), 1.2, fr);
+        else if (a.rope.p && (tn || mn))
+          c(
+            g.x,
+            g.z,
+            0.6,
+            tn || { label: 'Dosiądź', sub: 'z liną w ręce', time: 0.7, cmd: ['ride', mn.i], once: 1 },
+            1.2,
+            tn && mn ? { label: 'Dosiądź', sub: 'z liną w ręce', time: 0.7, cmd: ['ride', mn.i], once: 1 } : fr,
+          );
+        else if (tk && !tk.miss) c(g.x, g.z, tk.label === 'Przypnij' ? 0.5 : 0, tk, 0.3, fr);
         else c(g.x, g.z, -0.4, fr, 0.2, ride || tr);
         continue;
       }
@@ -674,7 +690,7 @@ export class Player {
           once: 1,
           ...(S.tools.rope && this.ropes() < 1 ? { miss: 'Wszystkie liny są zajęte. Zamów kolejną.', sub: 'brak wolnej liny' } : {}),
         });
-        c(g.x, g.z, 0.05, ride || rp, 0.35, ride ? rp : tr);
+        c(g.x, g.z, tk && tk.label === 'Przypnij' ? 0.5 : 0.05, ride || tk || rp, 0.35, ride ? tk || rp : tk ? rp : tr);
       }
     }
     cur = null;
