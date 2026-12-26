@@ -10,6 +10,7 @@ Prototyp gry o uprawie, hodowli i budowaniu gospodarstwa na wyspach. Widok izome
 2. Gospodarz wybiera **Załóż pokój**, podaje nazwę, hasło (może być puste) i liczbę miejsc.
 3. **Skopiuj zaproszenie** daje link do pokoju. Hasło wyślij osobno.
 4. Pozostali otwierają link, wpisują hasło i klikają **Dołącz**.
+5. Po odświeżeniu strony gospodarz sam otwiera pokój ponownie, a goście sami do niego wracają (czekają do 15 minut). Wyłączysz to w oknie pokoju. Nazwa i hasło pokoju są wtedy zapamiętane w tej przeglądarce.
 
 Pokój działa, dopóki gospodarz ma grę otwartą i na wierzchu. Gospodarzem najlepiej niech będzie ktoś na komputerze, bo telefon usypia grę po zgaszeniu ekranu.
 

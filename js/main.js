@@ -8,7 +8,7 @@ import { SHOP, shopModel } from './parts.js';
 import { Net } from './net.js';
 import { slug, lobby } from './room-p2p.js';
 
-const VER = '0.6.5', $ = (id) => document.getElementById(id), cv = $('c'), show = (id, on) => ($(id).hidden = !on), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+const VER = '0.6.6', $ = (id) => document.getElementById(id), cv = $('c'), show = (id, on) => ($(id).hidden = !on), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const SCENES = { gra: null, maszyny: machines, archipelag: islands };
 let r;
 try { r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); } catch (e) { $('load').textContent = 'Ta przeglądarka nie włączyła grafiki 3D (WebGL). Otwórz stronę w Chrome albo w aplikacji na telefonie.'; throw e; }
@@ -73,19 +73,16 @@ function label() {
   }
 }
 
-/* ---------- podpisy zagrody i zwierzęcia: stałe miejsce na ekranie i linia do celu ---------- */
-const tip = { a: null, p: null, t: -9, av: new THREE.Vector3(), pv: new THREE.Vector3() };
-{ const T = $('tips'); tip.ae = el('div', 'tip'); tip.an = el('b'); tip.ad = Array.from({ length: 5 }, () => el('i')); tip.ae.append(tip.an, ...tip.ad); tip.pe = el('div', 'tip pen'); tip.pb = el('b'); tip.pi = el('span'); tip.pe.append(tip.pb, tip.pi); tip.le = el('div', 'tip pen'); tip.lb = el('b'); tip.li = el('span'); tip.le.append(tip.lb, tip.li); tip.lv = new THREE.Vector3(); T.append(tip.ae, tip.pe, tip.le); }
-const put = (e, v) => { if (e.textContent !== v) e.textContent = v; };
+/* ---------- jeden podpis naraz, obok zadania: to, czym się właśnie zajmujesz ---------- */
+const TB = el('b'), TS = el('span'), TD = Array.from({ length: 5 }, () => el('i')); $('tip').append(TB, ...TD, TS);
+const put = (e, v) => { if (e.textContent !== v) e.textContent = v; }; let tipT = 0;
 function tips() {
-  const on = W.isGame && !W.build && !W.me.sit && !openN && $('card').hidden; let a = null, m = W.me.G.position; if (on) { let d0 = 3.4; const L = W.led(); for (const q of W.s.ani) { const g = W.AV.get(q.i)?.G.position; if (!g || q.held || q.ride) continue; const d = Math.hypot(g.x - m.x, g.z - m.z) - (q === L ? 3 : 0) - (W.sel1 && W.sel1.key === 'a' + q.i ? 20 : 0) - (q === tip.a ? 0.5 : 0); if (d < d0) { d0 = d; a = q; } } }
-  tip.a = a; tip.ae.hidden = !a; if (a) { const g = W.AV.get(a.i).G.position; tip.av.set(g.x, (a.k === 'horse' ? 1.3 : KINDS[a.k].big ? 0.9 : 0.4) * (a.ag === undefined ? 1 : 0.6), g.z); put(tip.an, a.wild ? aniName(a) + ', dzikie' : aniName(a) + (a.hl < 0.6 ? ', słabnie!' : a.n2 < 0.3 ? ', chce pić' : a.n1 < 0.3 ? ', chce jeść' : KINDS[a.k].big && a.n3 < 0.25 ? ', brudne' : '')); const h = Math.round(a.T * 5); if (tip.h !== h) { tip.h = h; tip.ad.forEach((q, i) => (q.className = i < h ? 'on' : '')); } }
-  if (!on) tip.p = null; else if (Math.abs(W.t - tip.t) > 0.5) { tip.t = W.t; let bd = 3.5, bp = null; for (const P of W.pens) { const d = P === W.penOf(m.x, m.z) ? 0 : Math.hypot(P.x - m.x, P.z - m.z) - Math.sqrt(P.n) / 2; if (d < bd) { const x = W.penText(P); if (x) { bd = d; bp = [P, x]; } } } tip.p = bp; if (bp) { put(tip.pb, bp[1][0]); put(tip.pi, bp[1][1]); tip.pv.set(bp[0].x, 0.1, bp[0].z); } }
-  let L = null; if (on) { let bd = 4.5; const h = N / 2; for (const q of LANDS) { if (W.s.own.includes(q.id) || !W.canBuy(q)) continue; const dx = Math.abs(q.x - m.x) - h, dz = Math.abs(q.z - m.z) - h, d = Math.hypot(Math.max(0, dx), Math.max(0, dz)); if (d < bd) { bd = d; L = q; } } if (L) { const c = W.s.coins; put(tip.lb, L.name); put(tip.li, c >= L.price ? `cena ${L.price}, możesz kupić` : `cena ${L.price}, brakuje ${L.price - c}`); tip.lv.set(clamp(m.x, L.x - h + 1, L.x + h - 1), 0, clamp(m.z, L.z - h + 1, L.z + h - 1)); } } tip.le.hidden = !L;
-  tip.pe.hidden = !tip.p; if (tip.a || tip.p || L) $('tips').style.top = Math.round($('quest').hidden ? topB() : $('quest').getBoundingClientRect().bottom + 9) + 'px';
-  for (const [i, e, v, ok] of [['l1', tip.ae, tip.av, tip.a], ['l2', tip.pe, tip.pv, tip.p], ['l3', tip.le, tip.lv, L]]) { const l = $(i); l.style.display = ok ? '' : 'none'; if (!ok) continue; const r = e.getBoundingClientRect(), [x, y] = px(v), sx = clamp(x, r.left + 14, r.right - 14), sy = r.bottom; l.setAttribute('d', `M${sx.toFixed(1)} ${sy.toFixed(1)}L${x.toFixed(1)} ${y.toFixed(1)}`); }
+  const t = performance.now(); if (t - tipT < 150) return; tipT = t; let n = '', d = '', dots = -1; if (W.isGame && !W.build && !W.me.sit && !openN && $('card').hidden) {
+    const m = W.me.G.position, S = W.sel1, A = W.act, a = S && S.key[0] === 'a' ? W.ani(+S.key.slice(1)) : W.led() || (A && A.ai && W.ani(A.ai)), P = W.penOf(m.x, m.z), pt = !a && (P || (A && A.x !== undefined && W.penOf(A.x, A.z))), x = pt && W.penText(pt);
+    if (a) { n = aniName(a); dots = Math.round(a.T * 5); d = a.wild ? 'dzikie' : a.hl < 0.6 ? 'słabnie!' : a.n2 < 0.3 ? 'chce pić' : a.n1 < 0.3 ? 'chce jeść' : KINDS[a.k].big && a.n3 < 0.25 ? 'brudne' : ''; } else if (x && x[1] !== 'pusta') [n, d] = x;
+    else { const e = W.edge(); if (e) { const c = W.s.coins, L = e.L; n = L.name.split(':')[0]; d = c >= L.price ? `wyspa za ${L.price}` : `wyspa za ${L.price}, brakuje ${L.price - c}`; } }
+  } $('tip').hidden = !n; if (!n) return; put(TB, n); put(TS, d); TD.forEach((q, i) => { q.className = i < dots ? 'on' : ''; q.hidden = dots < 0; });
 }
-const topB = () => $('menuB').getBoundingClientRect().bottom + 8;
 
 /* ---------- światło ---------- */
 const NAMES = Object.keys(HOURS), sv = new THREE.Vector3(), sr = new THREE.Vector3(), su = new THREE.Vector3(), sc = new THREE.Vector3();
@@ -172,7 +169,7 @@ function hud() {
 }
 let qSeen = null, qOpen = false, qT = 0; // zadanie pokazuje się na chwilę, potem zostaje mała pastylka; stuknięcie rozwija je z powrotem
 function quest(g, n) {
-  const now = performance.now(); if (g.t !== qSeen) { qSeen = g.t; qOpen = true; qT = now + 7000; } if (qOpen && qT && now > qT) qOpen = false; const end = !g.p && !g.at && g.t.startsWith('Gospodarstwo'); show('quest', !(end && !qOpen)); txt('qt', qOpen ? g.t : 'Zadanie' + (g.p ? ':' : '')); txt('qp', g.p); if (last.qo !== qOpen) { last.qo = qOpen; $('quest').className = 'plate' + (qOpen ? ' open' : ''); $('quest').setAttribute('aria-expanded', qOpen); }
+  const now = performance.now(); if (g.t !== qSeen) { qSeen = g.t; qOpen = true; qT = now + 7000; } if (qOpen && qT && now > qT) qOpen = false; const end = !g.p && !g.at && g.t.startsWith('Gospodarstwo'); show('quest', !(end && !qOpen)); txt('qt', qOpen ? g.t : 'Cel'); txt('qp', g.p); if (last.qo !== qOpen) { last.qo = qOpen; $('quest').className = 'plate' + (qOpen ? ' open' : ''); $('quest').setAttribute('aria-expanded', qOpen); }
 }
 $('quest').onclick = () => { qOpen = !qOpen; qT = 0; };
 function guide(g) { // strzałka do celu, gdy jest poza ekranem
@@ -216,8 +213,8 @@ $('svL').onclick = () => { let s = null; try { s = JSON.parse($('svT').value); }
 /* ---------- wspólna gra ---------- */
 $('nick').oninput = () => { who.n = $('nick').value.slice(0, 14); keepMe(); }; $('cols').replaceChildren(...COLORS.map((c, i) => { const b = el('button'); b.style.background = c; b.ariaLabel = 'Kolor ' + (i + 1); b.onclick = () => { who.c = i; keepMe(); if (W.isGame) W.setColor(i); crewKey = ''; crew(); }; return b; }));
 function crew() {
-  const open = net.open(), cr = net.crew(), k = [net.state, net.mode, app.joining, who.c, open.map((p) => p.peer + net.label(p)), cr.map((p) => p.peer + net.label(p)), OWN && net.room && net.room.connected()].join(); if (k === crewKey) return; crewKey = k; [...$('cols').children].forEach((b, i) => b.setAttribute('aria-pressed', i === who.c));
-  show('p2p', net.state === 'rooms' && !net.mode); show('inR', !!(net.mode && net.room && net.room.p2p)); show('ceGo', !OWN && (net.state !== 'rooms' || !!net.mode)); if (net.state === 'rooms' && !net.mode) { $('rGo').textContent = net.trying ? 'Przerwij' : pH ? 'Otwórz pokój' : 'Dołącz'; roomList(); } if (net.info && net.mode) $('inT').textContent = `Pokój: ${net.info.n}${net.mode === 'h' ? (net.info.pass ? ', hasło: ' + net.info.pass : ', bez hasła') + `, miejsc: ${net.info.max}` : ''}`;
+  const open = net.open(), cr = net.crew(), k = [net.auto, !!net.keep, net.msg, net.state, net.mode, app.joining, who.c, open.map((p) => p.peer + net.label(p)), cr.map((p) => p.peer + net.label(p)), OWN && net.room && net.room.connected()].join(); if (k === crewKey) return; crewKey = k; [...$('cols').children].forEach((b, i) => b.setAttribute('aria-pressed', i === who.c));
+  show('p2p', net.state === 'rooms' && !net.mode); show('inR', !!(net.mode && net.room && net.room.p2p)); $('inK').textContent = 'Po odświeżeniu ' + (net.mode === 'h' ? 'otwórz pokój ponownie' : 'dołącz ponownie') + ': ' + (net.keep ? 'tak' : 'nie'); show('ceGo', !OWN && (net.state !== 'rooms' || !!net.mode)); if (net.state === 'rooms' && !net.mode) { $('rGo').textContent = net.trying || net.auto ? 'Przerwij' : pH ? 'Otwórz pokój' : 'Dołącz'; roomList(); } if (net.info && net.mode) $('inT').textContent = `Pokój: ${net.info.n}${net.mode === 'h' ? (net.info.pass ? ', hasło: ' + net.info.pass : ', bez hasła') + `, miejsc: ${net.info.max}` : ''}`;
   const line = (p, t, b) => { const e = el('div', 'peer'), u = el('u'); u.style.background = COLORS[clamp(p.presence.c | 0, 0, 5)]; e.append(u, el('span', '', t)); if (b) e.append(b); return e; }; const L = $('ceL'); L.replaceChildren(); const go = $('ceGo'); go.disabled = !net.mode && (net.state !== 'ok' || app.joining);
   if (OWN) { const a = net.room ? net.room.addr() : []; $('ceS').textContent = !net.room || !net.room.connected() ? 'Łączę z serwerem…' : (cr.length ? 'Razem z tobą są na wyspie:' : 'Na razie nikogo więcej tu nie ma.'); $('ceT').textContent = a.length ? 'Znajomi w tej samej sieci wpisują w przeglądarce: ' + a.join(' albo ') : ''; for (const p of cr) L.append(line(p, net.label(p))); return; }
   if (net.state === 'rooms') { $('ceT').textContent = 'Gra łączy przeglądarki bezpośrednio, więc gracze w pokoju widzą nawzajem swoje adresy IP. Pokój działa, dopóki gospodarz ma grę na wierzchu.'; if (!net.mode) { $('ceS').textContent = net.msg || ''; return; } }
@@ -230,11 +227,12 @@ let pH = false, rMax = 4, listed = false, lob = null, rooms = [];
 function invite() { const h = location.hash.slice(1); if (!h.startsWith('pokoj=')) return ''; try { return decodeURIComponent(h.slice(6)).slice(0, 24); } catch (e) { return ''; } }
 const p2pUi = () => { $('pJ').setAttribute('aria-pressed', !pH); $('pH').setAttribute('aria-pressed', pH); show('pX', pH); $('rPl').textContent = pH ? 'Hasło (podasz je znajomym)' : 'Hasło, jeśli pokój je ma'; $('rM').textContent = rMax; $('rL').textContent = 'Pokaż na liście pokoi: ' + (listed ? 'tak' : 'nie'); $('rGo').textContent = pH ? 'Otwórz pokój' : 'Dołącz'; crewKey = ''; };
 $('pJ').onclick = () => { pH = false; p2pUi(); }; $('pH').onclick = () => { pH = true; p2pUi(); }; $('rMm').onclick = () => { rMax = Math.max(2, rMax - 1); p2pUi(); }; $('rMp').onclick = () => { rMax = Math.min((window.FARMALOT || {}).maksGraczy || 8, rMax + 1); p2pUi(); }; $('rL').onclick = () => { listed = !listed; p2pUi(); };
-$('rGo').onclick = () => { const n = $('rN').value.trim(), p = $('rP').value; if (net.trying) return net.quit(''); if (slug(n).length < 3) return app.toast('Nazwa pokoju musi mieć co najmniej trzy litery.'); if (!who.n) { app.toast('Najpierw wpisz swoje imię w grze.'); $('nick').focus(); return; } if (pH) { if (id !== 'gra') load('gra'); net.openRoom(n, p, rMax, listed); } else net.joinRoom(n, p); };
+$('rGo').onclick = () => { const n = $('rN').value.trim(), p = $('rP').value; if (net.trying || net.auto) { net.forget(); return net.quit(''); } if (slug(n).length < 3) return app.toast('Nazwa pokoju musi mieć co najmniej trzy litery.'); if (!who.n) { app.toast('Najpierw wpisz swoje imię w grze.'); $('nick').focus(); return; } if (pH) { if (id !== 'gra') load('gra'); net.openRoom(n, p, rMax, listed); } else net.joinRoom(n, p); };
+$('inK').onclick = () => { net.stay(!net.keep); crewKey = ''; crew(); };
 $('inC').onclick = async () => { const i = net.info || {}, t = location.href.split('#')[0] + '#pokoj=' + encodeURIComponent(i.n || ''); try { await navigator.clipboard.writeText(t); app.toast(i.pass ? 'Link skopiowany. Hasło wyślij osobno.' : 'Link skopiowany.'); } catch (e) { app.toast(t); } };
 function roomList() { const L = $('pL'); L.replaceChildren(); if (pH) return; if (!lob) { const b = el('button', 'one1 wide', 'Pokaż listę otwartych pokoi'); b.onclick = async () => { b.disabled = true; b.textContent = 'Szukam pokoi…'; lob = await lobby((l) => { rooms = l; crewKey = ''; }).catch(() => null); crewKey = ''; }; L.append(b); return; } L.append(el('p', '', rooms.length ? 'Otwarte pokoje:' : 'Szukam. Na razie nikt nie ogłosił pokoju.')); for (const r of rooms) { const e = el('div', 'peer'), b = el('button', 'one1', 'Wybierz'), u = el('u'); u.style.background = r.lock ? '#b8244f' : '#5aa548'; b.onclick = () => { $('rN').value = r.n; if (r.lock) $('rP').focus(); else $('rGo').click(); }; e.append(u, el('span', '', `${r.n}, ${r.now} z ${r.max}${r.lock ? ', na hasło' : ''}`), b); L.append(e); } }
 
-$('ceGo').onclick = () => { if (net.mode) net.leave(net.mode === 'h' ? 'Wyspa zamknięta dla innych.' : 'Wracasz na swoją wyspę.'); else { if (id !== 'gra') load('gra'); net.start(W); } crewKey = ''; crew(); };
+$('ceGo').onclick = () => { if (net.mode) net.forget(); if (net.mode) net.leave(net.mode === 'h' ? 'Wyspa zamknięta dla innych.' : 'Wracasz na swoją wyspę.'); else { if (id !== 'gra') load('gra'); net.start(W); } crewKey = ''; crew(); };
 
 const turn = (s) => { goal.yaw = Math.round((goal.yaw - Math.PI / 4) / (Math.PI / 2)) * (Math.PI / 2) + Math.PI / 4 + (s * Math.PI) / 2; };
 $('turn').onclick = () => turn(-1); $('hour').onclick = nextHour;
@@ -277,7 +275,7 @@ function loop(t) {
 setDpr(); if (OWN) for (const n of ['t-gra', 't-maszyny', 't-archipelag', 'ceGo', 'mk']) show(n, false); if (OWN) $('saT').textContent = 'Wspólna wyspa zapisuje się sama na serwerze.';
 async function boot() {
   const first = location.hash.slice(1); let s = null; if (OWN) try { const q = await fetch('/zapis.json', { cache: 'no-store' }); if (q.ok) s = await q.json(); } catch (e) { /* świeży świat */ }
-  load(!OWN && first in SCENES ? first : 'gra', s && s.v === 3 ? { s } : {}); step(0.016); draw(); $('load').remove(); net.init().then(() => { const n = invite(); if (n && net.state === 'rooms') { $('rN').value = n; openSheet('crew'); app.toast('Zaproszenie do pokoju „' + n + '”. Wpisz imię i hasło, jeśli jest.'); } }); if (OWN && !who.n) openSheet('crew');
+  load(!OWN && first in SCENES ? first : 'gra', s && s.v === 3 ? { s } : {}); step(0.016); draw(); $('load').remove(); net.init().then(() => { const n = invite(); if (net.state === 'rooms' && net.keep && (!n || slug(n) === slug(net.keep.n))) return net.resume(); if (n && net.state === 'rooms') { $('rN').value = n; openSheet('crew'); app.toast('Zaproszenie do pokoju „' + n + '”. Wpisz imię i hasło, jeśli jest.'); } }); if (OWN && !who.n) openSheet('crew');
 if (window.__manual) window.__k = { step, draw, load, tap, app, net, S, r, scene, setLv: (n) => { lv = n; setDpr(); }, get lv() { return lv; }, px, hud, press, release, second, openSheet, icons, ICON, goal: () => goal, get W() { return W; }, setHour: (n) => { hour = n; setHour(true); } }; else requestAnimationFrame((t) => { lt = t; requestAnimationFrame(loop); });
 }
 /* ---------- nowa wersja na stronie: przeglądarka trzyma stare pliki do 10 minut, więc pytam o numer z pominięciem pamięci ---------- */
@@ -287,5 +285,5 @@ async function fresh(start) {
   if (!/^\d+(\.\d+)+$/.test(v) || v === VER) return; const go = () => { if (W && W.isGame) W.save(); location.replace(location.pathname + '?v=' + v + location.hash); }, tried = new URLSearchParams(location.search).get('v') === v;
   if (start && !tried) return go(); if (told === v || tried) return; told = v; app.toast(net.mode ? `Jest nowa wersja ${v}. Po grze odśwież stronę.` : `Jest nowa wersja ${v}. Odśwież stronę, zapis zostanie.`);
 }
-fresh(true); setInterval(() => !document.hidden && fresh(), 300000); document.addEventListener('visibilitychange', () => !document.hidden && fresh());
+fresh(true); setInterval(() => !document.hidden && fresh(), 300000); let hidAt = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) { hidAt = Date.now(); return; } fresh(); if (hidAt && Date.now() - hidAt > 25000) net.wake(); });
 boot();
