@@ -70,6 +70,7 @@ export const Farm = {
   c_call(pl, i) { const a = this.ani(i); if (!a || !KINDS[a.k].pet) return; a.fo = a.fo === pl.id ? null : pl.id; a.w = 0.2; this.tx('a'); },
   c_sellani(pl, i) { const a = this.ani(i); if (!a || a.wild || !(a.held === pl.id || (a.rope && a.rope.p === pl.id)) || Math.hypot(pl.x - this.saleAt[0], pl.z - this.saleAt[1]) > 5.5) return; const v = this.value(a); this.s.coins += v; this.s.ani.splice(this.s.ani.indexOf(a), 1); inc(this.st, 'sold'); inc(this.st, 'soldani'); this.tx('a', 's'); this.say('pop', this.saleAt[0], 2.6, this.saleAt[1], '+' + v); this.say('toast', `Sprzedane: ${aniName(a).toLowerCase()} za ${v} monet.`); },
   c_ride(pl, i) { const a = this.ani(i); if (!a || !KINDS[a.k].ride || !this.adult(a) || a.ride || a.wild || a.T < 0.5 || Math.hypot(a.x - pl.x, a.z - pl.z) > 3.5) return; a.ride = pl.id; a.rope = null; this.tx('a'); inc(this.st, 'ride'); },
+  c_hop(pl, i) { const a = this.ani(i); if (!a || a.ride !== pl.id || (a.hp || 0) > this.t) return; a.hp = this.t + 0.8; a.tr = Math.min(1, (a.tr || 0) + 0.03); inc(this.st, 'hop'); this.tx('a', 's'); this.say('pop', pl.x, 2.6, pl.z, `skok! wyszkolenie ${Math.round(a.tr * 100)}%`); },
   c_unride(pl, i) { const a = this.ani(i); if (!a || a.ride !== pl.id) return; a.ride = null; a.x = pl.x; a.z = pl.z; a.w = 2; a.tx = a.x; a.tz = a.z; this.tx('a'); },
   /* pojazdy */
   veh(i) { return this.s.veh.find((v) => v.i === i); },

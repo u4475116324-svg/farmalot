@@ -58,10 +58,10 @@ export class Net {
       const h = this.peers().find((p) => p.peer === this.host); if (!h || h.presence.m !== 'h') { this.gone = (this.gone || 0) + dt; if (this.gone > (this.app.joining ? 12 : this.room.own ? 1.5 : this.room.p2p ? 2 : 5)) { this.gone = 0; if (this.room.own) { this.mode = null; this.live = false; this.host = null; this.app.joining = false; this.ow = 0; this.heir = 1; this.room.presence({ m: null, g: null, need: null, q: null, w: W.auth ? null : 1 }); return; } this.leave('Gospodarz zamknął wyspę. Wracasz na swoją.'); } return; } this.gone = 0; if (this.app.joining) return;
       const a = h.presence.k && num(h.presence.k[this.me]); if (a) this.q = this.q.filter((e) => e[0] > a); if (h !== this.lastH) { this.lastH = h; if (Array.isArray(h.presence.a)) W.moves(h.presence.a); }
     }
-    if (W && !W.auth === (this.mode === 'g')) W.others(this.crew().filter((p) => Array.isArray(p.presence.P)).map((p) => { const P = p.presence.P; return { id: p.peer, n: this.label(p), c: Math.min(5, Math.max(0, num(p.presence.c) | 0)), P: [num(P[0]) / 20, num(P[1]) / 20, num(P[2]) / 20, num(P[3]) / 10, num(P[4]), num(P[5]) / 100, P[6]] }; }));
+    if (W && !W.auth === (this.mode === 'g')) W.others(this.crew().filter((p) => Array.isArray(p.presence.P)).map((p) => { const P = p.presence.P; return { id: p.peer, n: this.label(p), c: Math.min(5, Math.max(0, num(p.presence.c) | 0)), P: [num(P[0]) / 20, num(P[1]) / 20, num(P[2]) / 20, num(P[3]) / 10, num(P[4]), num(P[5]) / 100, P[6], Math.min(3, Math.max(0, num(P[7]) / 50))] }; }));
     if (this.mode === 'h') this.serve(W);
     if (this.ad && (this.adT = (this.adT || 0) + dt) > 4) { this.adT = 0; this.ad(); }
-    if (this.t <= 0 && conn) { this.t = this.mode === 'h' && this.guests().length > 4 ? 0.12 : 0.09; const m = W.me, g = m.G.position, o = { P: [Math.round(g.x * 20), Math.round(g.z * 20), Math.round(m.G.rotation.y * 20), Math.round((m.v || 0) * 10), m.act | 0, Math.round(W.prog * 100), m.tool] };
+    if (this.t <= 0 && conn) { this.t = this.mode === 'h' && this.guests().length > 4 ? 0.12 : 0.09; const m = W.me, g = m.G.position, o = { P: [Math.round(g.x * 20), Math.round(g.z * 20), Math.round(m.G.rotation.y * 20), Math.round((m.v || 0) * 10), m.act | 0, Math.round(W.prog * 100), m.tool, Math.round(g.y * 50)] };
       if (this.mode === 'h') { o.a = this.moved(W); o.k = this.ack; } else o.q = this.q; this.room.presence(o).catch(() => {}); }
     if (this.mode === 'h' && this.tw <= 0 && conn) { this.tw = 0.16; this.flush(W); }
   }

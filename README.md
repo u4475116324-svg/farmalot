@@ -20,12 +20,18 @@ Pokój działa, dopóki gospodarz ma grę otwartą i na wierzchu. Gospodarzem na
 - Gracze w jednym pokoju widzą nawzajem swoje adresy IP.
 - W części sieci komórkowych bezpośrednie połączenie się nie uda. Pomaga Wi-Fi albo serwer TURN wpisany w `config.js`.
 
+## Sterowanie
+
+- Gałka po lewej chodzi, duży przycisk po prawej wykonuje to, co ma napisane. **Skok** przenosi przez płot, można też stanąć na murku.
+- **Dotknij** grządki, przedmiotu, zwierzęcia albo maszyny, żeby ją wybrać: postać sama podejdzie. Gdy w miejscu jest kilka rzeczy, pokaże się lista. Drugie dotknięcie zwierzęcia otwiera jego kartę.
+- Na komputerze: WASD, E działanie, F drugie działanie, spacja skok, B budowanie.
+
 ## Zwierzęta i maszyny w skrócie
 
 - **Zagroda** powstaje sama, gdy zamkniesz krąg z płotu, murku, żywopłotu, furtek i bram. Podpis nad nią mówi, czego brakuje.
 - **Młode** pojawiają się, gdy w zagrodzie, kurniku, oborze albo stajni jest dorosła para, karma, woda i miejsce.
 - **Karma:** kosą kosisz siano, nadaje się też zboże i część warzyw. Wodę lejesz konewką do poidła.
-- **Stan zwierzęcia** (stuknij je): najedzenie, napojenie, pielęgnacja, zaufanie, waga i szacowana wartość. Zadbane daje więcej mleka i wełny i drożej się sprzedaje.
+- **Stan zwierzęcia** (dotknij je dwa razy): najedzenie, napojenie, pielęgnacja, zaufanie, waga i szacowana wartość. Zadbane daje więcej mleka i wełny i drożej się sprzedaje.
 - **Sprzedaż zwierzęcia:** przyprowadź je na linie albo przynieś do Skupu.
 - **Konie** szkolisz, jeżdżąc na ujeżdżalni.
 - **Maszyny:** ciągnik ciągnie pług, siewnik i przyczepę; kombajn kosi pszenicę i kukurydzę do big bagów; ładowarka wozi big bagi i zgarnia obornik.
