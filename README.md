@@ -14,6 +14,14 @@ Prototyp gry o uprawie, hodowli i budowaniu gospodarstwa na wyspach. Widok izome
 
 Pokój działa, dopóki gospodarz ma grę otwartą i na wierzchu. Gospodarzem najlepiej niech będzie ktoś na komputerze, bo telefon usypia grę po zgaszeniu ekranu.
 
+### Role i wyspy graczy
+
+- **Pomocnik** pracuje w gospodarstwie, ale nie sprzedaje, nie zamawia i nie buduje.
+- **Partner** ma prawa gospodarza. Gospodarz musi się zgodzić, może też cofnąć zgodę w oknie znajomych.
+- **Z moją wyspą:** główny kawałek wyspy gościa przypływa do brzegu gospodarza (miejsca są na cztery wyspy). Gość ma na niej własne monety, magazyn, zwierzęta i Skup. Zasada: na czyjej wyspie stoisz, tego magazynu używasz. Gdy gość wychodzi, wyspa odpływa, a jej stan zapisuje się w jego przeglądarce.
+- Goście pojawiają się w porcie.
+- Każdy może mieć do pięciu osobnych wysp: menu, **Moje wyspy**.
+
 ### Jak to jest połączone
 
 - Przeglądarki łączą się bezpośrednio (WebRTC, biblioteka [Trystero](https://github.com/dmotz/trystero)). GitHub wysyła tylko pliki gry.
@@ -48,6 +56,7 @@ Pobierz repo (**Code → Download ZIP**), zainstaluj [Node.js](https://nodejs.or
 | --- | --- |
 | `config.js` | ustawienia: limit graczy, TURN, wspólny identyfikator gry |
 | `js/farm.js` | zagrody, potrzeby i rozmnażanie zwierząt, jazda konna, pojazdy, big bagi |
+| `js/dock.js` | własne wyspy graczy, cumowanie, role i osobne magazyny |
 | `js/herd.js` | rysowanie zwierząt partiami, żeby duże stado nie spowalniało gry |
 | `js/vehicles.js` | modele i parametry maszyn |
 | `js/data.js` | liczby: narzędzia, czasy pracy, rośliny, zwierzęta, budynki |
