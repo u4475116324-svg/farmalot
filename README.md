@@ -59,10 +59,12 @@ Pokój działa, dopóki gospodarz ma grę otwartą i na wierzchu. Gospodarzem na
 
 ## Wyprawy
 
-- **Łódź** stoi na końcu portu. Codziennie ma trzy kierunki: łatwy (8 wysp), średni (14) i trudny (20). Kraina jest losowa i znika, gdy wyjdzie z niej ostatnia osoba. Reszta graczy może dołączyć za darmo.
+- **Łódź** stoi na końcu portu. Codziennie ma trzy kierunki: łatwy (8 parceli), średni (14) i trudny (20). Kraina to jeden ląd z losowych, stykających się parceli i znika, gdy wyjdzie z niej ostatnia osoba. Reszta graczy może dołączyć za darmo.
 - **Płynie z tobą** wierzchowiec i zwierzęta, które prowadzisz na linie. Sprzęt zamówisz przy tablicy, w dziale **Wyprawy**.
-- **Każdy gatunek łapie się inaczej.** Konie, kucyki i alpaki męczysz lassem. Owce zagoń w kąt albo do brzegu, wtedy szybko tracą siły. Krowy są silne i lepiej łapać je we dwoje. Na ptaki, koty i psy działa sieć, na większość także pułapka z przynętą. Wabienie i powolne podchodzenie też działa.
+- **Każdy gatunek łapie się inaczej.** Konie, kucyki i alpaki męczysz lassem. Owce zagoń w skalny zakątek albo do brzegu, wtedy szybko tracą siły. Krowy są silne i lepiej łapać je we dwoje. Na ptaki, koty i psy działa sieć, na większość także pułapka z przynętą. Wabienie i powolne podchodzenie też działa.
 - **Lasso** trzymaj napięte, ale nie daj się wyprzedzić, bo się zsunie. Silne zwierzę ciągnie cię za sobą, w siodle mniej. Druga osoba z lassem mocno przyspiesza sprawę.
+- Na wyprawie nie buduje się i nie orze.
+- **Powrót:** przy łodzi albo z każdego miejsca przez menu, **Wróć z wyprawy do portu**. Płyną z tobą zwierzęta z rąk, z siodła i z liny, które są blisko.
 - **Klatki juczne** wkładasz na grzbiet konia, kucyka, krowy, alpaki albo kozy. W porcie wypuszczasz zwierzęta z klatek.
 - **Geny wierzchowca** dają siłę, szybkość, wytrzymałość i ciepło, a rzadkie wzory dodatkowe cechy, np. prążki kamuflaż, a złote umaszczenie szczęście do rzutów. Opis jest na karcie zwierzęcia.
 - Zapis gry nie pamięta trwającej wyprawy: po odświeżeniu strony gospodarza twoje zwierzęta wracają do portu, a dzikie przepadają.
