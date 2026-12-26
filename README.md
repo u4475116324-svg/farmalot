@@ -57,6 +57,16 @@ Pokój działa, dopóki gospodarz ma grę otwartą i na wierzchu. Gospodarzem na
 - **Pasze:** gotowe zamówisz przy tablicy, własne zmieszasz w warsztacie z plonów. Pasza działa na młode tak jak jej składniki.
 - **Łóżko** w domu pozwala od 18:00 przespać noc.
 
+## Wyprawy
+
+- **Łódź** stoi na końcu portu. Codziennie ma trzy kierunki: łatwy (8 wysp), średni (14) i trudny (20). Kraina jest losowa i znika, gdy wyjdzie z niej ostatnia osoba. Reszta graczy może dołączyć za darmo.
+- **Płynie z tobą** wierzchowiec i zwierzęta, które prowadzisz na linie. Sprzęt zamówisz przy tablicy, w dziale **Wyprawy**.
+- **Każdy gatunek łapie się inaczej.** Konie, kucyki i alpaki męczysz lassem. Owce zagoń w kąt albo do brzegu, wtedy szybko tracą siły. Krowy są silne i lepiej łapać je we dwoje. Na ptaki, koty i psy działa sieć, na większość także pułapka z przynętą. Wabienie i powolne podchodzenie też działa.
+- **Lasso** trzymaj napięte, ale nie daj się wyprzedzić, bo się zsunie. Silne zwierzę ciągnie cię za sobą, w siodle mniej. Druga osoba z lassem mocno przyspiesza sprawę.
+- **Klatki juczne** wkładasz na grzbiet konia, kucyka, krowy, alpaki albo kozy. W porcie wypuszczasz zwierzęta z klatek.
+- **Geny wierzchowca** dają siłę, szybkość, wytrzymałość i ciepło, a rzadkie wzory dodatkowe cechy, np. prążki kamuflaż, a złote umaszczenie szczęście do rzutów. Opis jest na karcie zwierzęcia.
+- Zapis gry nie pamięta trwającej wyprawy: po odświeżeniu strony gospodarza twoje zwierzęta wracają do portu, a dzikie przepadają.
+
 ## Geny, umaszczenia i numery zwierząt
 
 - **Każde zwierzę ma własny zestaw 20 genów** (po jednym od matki i ojca): kolor, wzór, grzywa, długość futra, wielkość, budowa, nogi, białe znaczenia, długość życia, płodność, wydajność i odporność. Cechy ukryte nie są widoczne, ale mogą wyjść u młodych. Karta zwierzęcia je wymienia.
@@ -101,6 +111,7 @@ Pobierz repo (**Code → Download ZIP**), zainstaluj [Node.js](https://nodejs.or
 | `js/cert.js` | numery i podpisy zwierząt |
 | `js/time.js` | doba, pory roku i światło |
 | `js/shelter.js` | droga zwierząt do budynków, spanie |
+| `js/wild.js` | wyprawy: losowe krainy, dzikie zwierzęta, lasso, sieci, pułapki, klatki |
 | `js/herd.js` | rysowanie zwierząt partiami, żeby duże stado nie spowalniało gry |
 | `js/vehicles.js` | modele i parametry maszyn |
 | `js/data.js` | liczby: narzędzia, czasy pracy, rośliny, zwierzęta, budynki |

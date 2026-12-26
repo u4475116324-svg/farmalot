@@ -83,7 +83,7 @@ export class Batch {
 
 /* ---------- katalog zamówień: T narzędzia, S nasiona, A zwierzęta, P plany, M materiały, C elementy ---------- */
 export const SHOP = {};
-for (const [k, t] of Object.entries(TOOLS)) SHOP['T:' + k] = { n: t.n, d: t.d, pack: 1, price: t.price, cat: 'Narzędzia', small: 1 };
+for (const [k, t] of Object.entries(TOOLS)) SHOP['T:' + k] = { n: t.n, d: t.d, pack: t.pack || 1, price: t.price, cat: t.cat || 'Narzędzia', small: 1 };
 for (const [k, c] of Object.entries(CROPS)) SHOP['S:' + k] = { n: 'Nasiona: ' + c.n, d: `Rośnie ${c.T} sekund, podlane połowę tego. Sztuka warta ${c.v}.${c.grain ? ' Skosi ją też kombajn.' : ''}`, pack: c.pack || 8, price: c.seed, cat: 'Nasiona', small: 1 };
 for (const [k, b] of Object.entries(BUILDS)) { const q = {}; for (const e of b.need) for (const m in e) q[m] = (q[m] || 0) + e[m]; SHOP['P:' + k] = { n: 'Plan: ' + b.n.toLowerCase(), d: `${b.d} Materiały: ${Object.entries(q).map(([m, n]) => MATS[m].n + ' ' + n).join(', ')}.`, pack: 1, price: b.price, cat: 'Plany budynków', small: 1 }; }
 for (const [k, m] of Object.entries(MATS)) SHOP['M:' + k] = { n: m.N, d: m.d, pack: m.pack, price: m.price, cat: 'Materiały' };

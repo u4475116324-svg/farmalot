@@ -2,7 +2,7 @@
 import { wsRoom } from './room-ws.js';
 import { canP2p, p2pRoom, lobby } from './room-p2p.js';
 
-const ST = ['coins', 'inv', 'mat', 'goods', 'seeds', 'tools', 'plans', 'own', 'q', 'st', 'order', 'gq', 'tm'], PART = 2300;
+const ST = ['coins', 'inv', 'mat', 'goods', 'seeds', 'tools', 'plans', 'own', 'q', 'st', 'order', 'gq', 'tm', 'ex'], PART = 2300;
 const num = (v, d = 0) => (Number.isFinite(+v) ? +v : d);
 
 export class Net {
@@ -83,7 +83,7 @@ export class Net {
     if (this.mode === 'h' && this.tw <= 0 && conn) { this.tw = 0.16; this.flush(W); }
   }
   moved(W) { // wysyłam tylko zwierzęta, które się ruszają, a stojące po kolei, po trzy naraz
-    const S = (this.sent ||= new Map()), l = W.s.ani, out = [], n = l.length; this.rr = ((this.rr || 0) + 3) % Math.max(1, n); l.forEach((a, j) => { const v = [a.i, Math.round(a.x * 20), Math.round(a.z * 20), Math.round(a.r * 20), (a.eat ? 1 : 0) | (a.zz ? 2 : 0)], k = v.join(), o = S.get(a.i); if (!o || o.k !== k) S.set(a.i, { k, n: 5 }); else if (o.n > 0) o.n--; else if ((j - this.rr + n) % n > 2) return; out.push(v); }); if (S.size > n * 2 + 20) S.clear(); return out;
+    const S = (this.sent ||= new Map()), l = W.s.ani, out = [], n = l.length; this.rr = ((this.rr || 0) + 3) % Math.max(1, n); l.forEach((a, j) => { const v = [a.i, Math.round(a.x * 20), Math.round(a.z * 20), Math.round(a.r * 20), (a.eat ? 1 : 0) | (a.zz ? 2 : 0) | (a.nt > 0 ? 4 : 0) | (a.zt > 0 ? 8 : 0) | (a.sn === undefined ? 0 : (1 + Math.round(a.sn * 14)) << 4)], k = v.join(), o = S.get(a.i); if (!o || o.k !== k) S.set(a.i, { k, n: 5 }); else if (o.n > 0) o.n--; else if ((j - this.rr + n) % n > 2) return; out.push(v); }); if (S.size > n * 2 + 20) S.clear(); return out;
   }
   serve(W) { // polecenia gości
     const G = this.guests(); for (const id of W.docks.keys()) if (!G.some((p) => p.peer === id)) W.undock(id); for (const id in W.ro) if (!G.some((p) => p.peer === id)) delete W.ro[id]; for (const p of G) if (p.presence.r === 'p' && !p.presence.need && !this.asked.has(p.peer)) { this.asked.add(p.peer); const u = String(p.presence.u || ''); if (u && (W.s.part || []).includes(u)) W.grant(p.peer, u, 1); else this.app.ask(p.peer, u, this.label(p)); }

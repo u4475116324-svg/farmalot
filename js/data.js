@@ -10,13 +10,17 @@ export const TOOLS = {
   saw: { n: 'Piła', d: 'Ścina drzewo prawie dwa razy szybciej niż siekiera.', price: 80 },
   pick: { n: 'Kilof', d: 'Rozbija skały na kamień do budowy.', price: 38, craft: { wood: 3, stone: 4 } },
   hammer: { n: 'Młotek', d: 'Praca na budowie idzie z nim ponad dwa razy szybciej.', price: 20, craft: { wood: 2, stone: 2 } },
-  rope: { n: 'Lina', d: 'Do pętania i prowadzenia dużych zwierząt.', price: 15 },
+  rope: { n: 'Lina', d: 'Do pętania i prowadzenia dużych zwierząt.', price: 15, many: 1 },
   bucket: { n: 'Wiadro', d: 'Potrzebne do dojenia krów i kóz.', price: 24 },
   shears: { n: 'Nożyce', d: 'Do strzyżenia owiec.', price: 28 },
   fork: { n: 'Widły', d: 'Ładują obornik ponad dwa razy szybciej i po pięć porcji naraz.', price: 26, craft: { wood: 2, stone: 2 } },
   scythe: { n: 'Kosa', d: 'Kosisz nią trawę na siano, czyli karmę dla zwierząt.', price: 32, craft: { wood: 3, stone: 2 } },
   brush: { n: 'Szczotka', d: 'Czyste zwierzę ma lepszą kondycję, więcej daje i jest więcej warte.', price: 14, craft: { wood: 2 } },
   barrow: { n: 'Taczka', d: 'Przewieziesz nią big baga bez ładowarki, tylko wolniej.', price: 45, craft: { wood: 6, stone: 2 } },
+  lasso: { n: 'Lasso', d: 'Na duże dzikie zwierzęta. Trzymaj napiętą linę, aż opadną z sił. Silne ciągną, więc rzucajcie we dwoje albo z siodła.', price: 70, cat: 'Wyprawy' },
+  net: { n: 'Sieć', d: 'Rzucasz ją na zwierzę w biegu. Trzyma je przez chwilę, małe dłużej. Jedyny sposób na dzikie ptaki.', price: 45, pack: 3, cat: 'Wyprawy', many: 1 },
+  trap: { n: 'Pułapka', d: 'Klatka z przynętą. Odejdź i poczekaj, aż coś wejdzie. Wraca do torby po zabraniu zwierzęcia.', price: 60, cat: 'Wyprawy', many: 1 },
+  cage: { n: 'Klatka juczna', d: 'Na grzbiet konia, kucyka, krowy, alpaki albo kozy. Mieści małe zwierzę, a owca, koza i świnia zajmują dwa miejsca.', price: 40, cat: 'Wyprawy', many: 1 },
 };
 // ile sekund trwa czynność: gołymi rękami (hand) albo narzędziem; brak hand = bez narzędzia się nie da
 export const WORK = {

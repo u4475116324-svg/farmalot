@@ -11,7 +11,7 @@ import * as BL from './buildings.js';
 const H = N / 2, FL = Math.floor, R = Math.random, key = (x, z) => x + ',' + z, un = (k) => k.split(',').map(Number), inc = (o, k, n = 1) => { o[k] = (o[k] || 0) + n; if (o[k] <= 0) delete o[k]; };
 export const PK = ['coins', 'inv', 'mat', 'goods', 'seeds', 'tools', 'plans', 'st', 'gq'], MAXDOCK = 4, PORT = [17.3, 3.9];
 const nat = (t) => t.startsWith('t_') || t === 'rock' || t === 'stump' || t === 'mown', num = (v, d = 0) => (Number.isFinite(+v) ? +v : d), inHome = (x, z) => x >= -H && x < H && z >= -H && z < H, grid = (v) => FL((v + H) / N);
-const HARD = { order: 1, sell: 1, sells: 1, sellani: 1, sellbags: 1, buy: 1, nap: 1, place: 1, take: 1, site: 1 }, XZ0 = { till: 1, sow: 1, water: 1, fert: 1, harv: 1, chop: 1, stump: 1, mine: 1, apple: 1, take: 1, belt: 1, mow: 1, feed: 1, pour: 1, scoop: 1 };
+const HARD = { order: 1, sell: 1, sells: 1, sellani: 1, sellbags: 1, buy: 1, nap: 1, exgo: 1, place: 1, take: 1, site: 1 }, XZ0 = { till: 1, sow: 1, water: 1, fert: 1, harv: 1, chop: 1, stump: 1, mine: 1, apple: 1, take: 1, belt: 1, mow: 1, feed: 1, pour: 1, scoop: 1 };
 
 /* ================= własne wyspy: do pięciu zapisów ================= */
 export const MAXSLOT = 5; const META = 'farmalot-wyspy';
@@ -42,6 +42,7 @@ export const Dock = {
   // wykonuje fn tak, jakby magazynem świata był magazyn wyspy f
   withF(f, fn) { const D = f && this.docks.get(f), was = this.cf; if (!D || was === f) return fn(); const s = this.s, o = {}; for (const k of PK) { o[k] = s[k]; s[k] = D.s[k]; } this.st = s.st; this.cf = f; try { return fn(); } finally { for (const k of PK) { D.s[k] = s[k]; s[k] = o[k]; } this.st = s.st; this.cf = was; } },
   farmFor(pl, name, a) {
+    if (pl.x > 250) return this.ownerAt(pl.id, pl.x, pl.z);
     let p = null; if (XZ0[name]) p = [a[0], a[1]]; else if (name === 'place' || name === 'site') p = [a[1], a[2]]; else if ((name === 'vtill' || name === 'vsow') && Array.isArray(a[0]) && a[0][0]) p = a[0][0]; else if (name === 'vharv' && Array.isArray(a[1]) && a[1][0]) p = a[1][0]; else if (name === 'item') { const e = this.s.items.find((q) => q.i === a[0]); if (e) p = [e.x, e.z]; } else if (name === 'unpack') { const e = this.s.pal.find((q) => q.i === a[0]); return (e && e.f) || null; } else if (name === 'bagtake') { const e = this.bag(a[0]); return (e && e.f) || null; }
     return p ? this.farmAt(num(p[0]) + 0.5, num(p[1]) + 0.5) : this.farmAt(pl.x, pl.z);
   },

@@ -96,3 +96,10 @@ export function coat(L) {
 export const furName = (L) => (L.fur > 0.72 ? 'bardzo długie' : L.fur > 0.45 ? 'długie' : L.fur > 0.18 ? 'średnie' : 'krótkie');
 export const kgOf = (L) => Math.pow(L.size, 2.5) * L.build * mix(0.94, 1.05, (L.leg - 0.6) / 0.7);
 export const sizeName = (L) => (L.size > 1.13 ? 'bardzo duże' : L.size > 1.05 ? 'duże' : L.size < 0.87 ? 'maleńkie' : L.size < 0.95 ? 'małe' : 'średnie');
+
+/* ---------- co geny dają na wyprawie: wierzchowiec i zwierzę juczne, wartości 0..1 ---------- */
+const PERK = { 4: ['Kamuflaż', 'dzikie zwierzęta zauważają cię później', 'hide'], 3: ['Kamuflaż', 'dzikie zwierzęta zauważają cię później', 'hide'], 10: ['Kamuflaż', 'dzikie zwierzęta zauważają cię później', 'hide'], 12: ['Urok', 'przynęta wabi z dalsza', 'charm'], 15: ['Urok', 'przynęta wabi z dalsza', 'charm'], 13: ['Zryw', 'wolniej się męczy w galopie', 'dash'], 14: ['Zryw', 'wolniej się męczy w galopie', 'dash'] };
+const PR = { 0: ['Śnieżny', 'zimą nie traci sił', 'ice'], 1: ['Nocny łowca', 'nocą prawie cię nie widać', 'dark'], 2: ['Szczęście', 'lasso i sieć trafiają częściej', 'luck'] };
+export function gear(L) {
+  const c = (v) => cl(v), p = L.rare >= 0 ? PR[L.rare] : L.magic ? PERK[12] : PERK[L.type], o = { pow: c(((L.size - 0.8) / 0.4) * 0.6 + ((L.build - 0.88) / 0.28) * 0.4), run: c(((L.leg - 0.7) / 0.45) * 0.75 + ((1.16 - L.build) / 0.28) * 0.25), stam: c((L.tough - 0.75) / 0.6), warm: c(L.fur), perk: p ? `${p[0]}: ${p[1]}` : '' }; if (p) o[p[2]] = 1; return o;
+}
