@@ -11,6 +11,7 @@ import { Shelter } from './shelter.js';
 import { Wild, XB } from './wild.js';
 import { GROW, TEMPO } from './time.js';
 import { Throwing } from './rzut.js';
+import { Storage } from './magazyn.js';
 import { VEH } from '../grafika/vehicles.js';
 import { flushFauna } from '../grafika/fauna.js';
 import { plant, tintable, MP } from '../genetyka/plants.js';
@@ -950,7 +951,7 @@ export class Game extends World {
   }
 }
 // Metody z osobnych plików. Kolejność ma znaczenie: późniejszy plik może nadpisać wcześniejszy.
-for (const part of [Commands, Machines, Animals, Player, Building, Quests, Saving, Throwing]) {
+for (const part of [Commands, Machines, Animals, Player, Building, Quests, Saving, Throwing, Storage]) {
   const { constructor: _, ...d } = Object.getOwnPropertyDescriptors(part.prototype);
   Object.defineProperties(Game.prototype, d);
 }

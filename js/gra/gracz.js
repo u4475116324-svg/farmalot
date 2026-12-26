@@ -155,7 +155,7 @@ export class Player {
           ? 0.85
           : this.s.bags.some((b) => b.on === 'p' + this.myId)
             ? 0.72
-            : 1;
+            : this.heavy();
       vx *= k;
       vz *= k;
       v *= k;
@@ -693,6 +693,18 @@ export class Player {
               : { label: 'Donieś', sub: 'brak: ' + ls, miss: `Na ${STAGES[b.s]} brakuje: ${ls}.`, time: 1 },
           );
         else c(x, z, 0.2, this.mk('build', 'Buduj', ['work', b.i], { sub: STAGES[b.s] + ' ' + Math.round(b.w * 100) + '%' }));
+      } else if (b.t === 'store') {
+        const d = BL.DEF.store.d / 2;
+        for (const v of [d + 0.6, 0.6, -0.9]) {
+          const [x, z] = BL.toWorld(b, 0, v);
+          c(
+            x,
+            z,
+            0.3,
+            { label: 'Magazyn', sub: 'otwórz', time: 0, run: () => this.app.open('box', BL.centre(b).map(Math.floor)), once: 1 },
+            0.6,
+          );
+        }
       } else if (b.t === 'workshop') {
         const [x, z] = BL.toWorld(b, -0.7, -1.9);
         c(x, z, 0.3, { label: 'Warsztat', time: 0, run: () => this.app.open('craft'), once: 1 }, 0.9);
@@ -872,7 +884,16 @@ export class Player {
           Z = cz + j,
           p = this.at(X, Z);
         if (!p || p.t === 'mown' || p.t === 'bramb') continue;
-        if (!i && !j) out.push({ key: xz(X + 0.5, Z + 0.5), x: X + 0.5, z: Z + 0.5, cell: 1, n: this.what(0, p), d: 9 });
+        if (!i && !j)
+          out.push({
+            key: xz(X + 0.5, Z + 0.5),
+            x: X + 0.5,
+            z: Z + 0.5,
+            cell: 1,
+            n: this.what(0, p),
+            d: 9,
+            ...(p.t === 'chest' ? { open: 'box', near: 3.4, at: [X, Z] } : null),
+          });
         else if (tree(p.t) || (PARTS[p.t] && PARTS[p.t].h > 1)) {
           add(xz(X + 0.5, Z + 0.5), X + 0.5, Z + 0.5, tree(p.t) ? 1.2 : 0.9, 26, this.what(0, p));
         }

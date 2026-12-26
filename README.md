@@ -47,6 +47,13 @@ Pokój działa, dopóki gospodarz ma grę otwartą i na wierzchu. Gospodarzem na
 - **Konie** szkolisz, jeżdżąc na ujeżdżalni.
 - **Maszyny:** ciągnik ciągnie pług, siewnik i przyczepę; kombajn kosi pszenicę i kukurydzę do big bagów; ładowarka wozi big bagi i zgarnia obornik.
 
+## Torba, skrzynie i magazyn
+
+- **Torba** (koszyk u góry) mieści 150 sztuk bez zwalniania. Cięższa spowalnia cię na piechotę. Każda dodatkowa osoba na tej samej wyspie zwiększa limit o połowę. Dziesięć nasion liczy się jak jedna sztuka, narzędzia nic nie ważą.
+- **Skrzynia** (120 sztuk) i **Magazyn** (budynek, 1000 sztuk) są przy tablicy zamówień. Dotknięcie rzeczy przekłada ją w drugą stronę: po 1, po 10 albo całość.
+- **Dołóż do swoich** odkłada to, co już leży w środku. **Odłóż zapasy** zostawia przy tobie kilka smakołyków, 12 nasion i materiały na zaczętą budowę. **Weź na budowę** daje dokładnie to, czego brakuje.
+- **Taśma** wrzuca plony prosto do skrzyni.
+
 ## Dzień, noc i pory roku
 
 - Doba trwa pół godziny, każda pora roku 2 doby. W tym samym tempie rosną rośliny, niosą się kury, wraca mleko i wełna, a zwierzęta głodnieją. Zegar jest u góry ekranu. W menu można ustawić, że zawsze jest jasno. Czas płynie tylko wtedy, gdy gra działa.

@@ -45,7 +45,7 @@ button:focus-visible{outline:3px solid var(--corn);outline-offset:2px}
 <canvas id="c" tabindex="0" aria-label="Scena 3D z wyspą"></canvas>
 <div id="load">Wynurzam wyspę z morza…</div>
 <header id="top">
-  <button id="menuB" class="plate" aria-haspopup="dialog"><b>Farmalot</b><small>0.13.0, menu</small></button>
+  <button id="menuB" class="plate" aria-haspopup="dialog"><b>Farmalot</b><small>0.14.0, menu</small></button>
   <div id="row2"><div id="clk" class="plate" hidden><svg id="ckI" viewBox="0 0 24 24" aria-hidden="true"></svg><b id="ckS"></b><span id="ckD"></span></div><div id="xt" class="plate" hidden><b id="xtT"></b><span>siły</span><div><i id="xtB"></i></div></div><button id="quest" class="plate" aria-live="polite" hidden><span id="qt"></span> <b id="qp"></b></button><div id="tip" class="plate" hidden></div></div>
   <div id="purse">
     <button id="team" class="plate num" aria-label="Graj ze znajomymi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="7" r="4" fill="#b8244f"/><path d="M1 21c0-9 14-9 14 0z" fill="#b8244f"/><circle cx="17" cy="8.5" r="3.2" fill="#3f8f8f"/><path d="M12.5 21c0-7.500 10.500-7.500 10.500 0z" fill="#3f8f8f"/></svg><span id="teamN"></span></button>
@@ -177,6 +177,16 @@ label{font-weight:700;font-size:15px}input{width:100%;height:46px;padding:4px 14
 .opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:8px 0 4px}
 .opts button[hidden]{display:none}.opts button{min-height:50px;padding:5px 8px 3px;border-radius:12px;background:var(--mint);font-weight:700;line-height:1.15;box-shadow:0 4px 0 var(--edge)}
 .opts [aria-pressed=true]{background:var(--beet);color:#fff;box-shadow:0 4px 0 var(--beet2)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;margin:4px 0 6px}
+.tile{position:relative;display:block;width:100%;min-height:96px;padding:4px 4px 6px;border-radius:14px;background:var(--mint);text-align:center;font-weight:700;line-height:1.1;box-shadow:none}
+button.tile{box-shadow:0 4px 0 var(--edge)}button.tile:active{transform:translateY(3px);box-shadow:0 1px 0 var(--edge)}
+.tile img{display:block;width:60px;height:60px;margin:0 auto}.tile span{display:block;font-size:12.5px;overflow-wrap:anywhere}
+.tile b{position:absolute;right:5px;top:44px;min-width:24px;padding:3px 6px 1px;border-radius:9px;background:#fff;color:var(--beet);font-size:15px;line-height:1}
+.tile u{position:absolute;left:5px;top:5px;padding:2px 6px 0;border-radius:7px;color:#fff;font-size:11px;line-height:15px;text-decoration:none}
+.weigh{margin:4px 0 10px;font-weight:700;font-size:15px}.weigh div{height:12px;margin-top:4px;border-radius:6px;background:var(--mint);overflow:hidden}.weigh i{display:block;height:100%;border-radius:6px;background:#3f9a5a}.weigh.hot{color:var(--beet)}.weigh.hot i{background:var(--beet)}
+.half{margin-top:12px;padding-top:12px;border-top:3px solid var(--mint)}.half h2{font-size:21px;margin-bottom:4px}
+#box .opts small{display:block;font-size:12.5px;font-weight:500}#box .opts button:disabled{opacity:.5}
+#bag.heavy{color:var(--beet)}
 #veil{position:fixed;inset:0;background:rgba(14,40,46,.45)}
 @media (max-width:420px){.row{grid-template-columns:54px minmax(0,1fr) auto;gap:4px 10px}.row img{width:54px;height:54px}.step{grid-template-columns:40px 22px 40px}.list{padding-inline:14px}}
 </style>
@@ -197,8 +207,12 @@ label{font-weight:700;font-size:15px}input{width:100%;height:46px;padding:4px 14
   <div class="list" id="crL"></div><span></span>
 </section>
 <section id="bags" class="sheet plate" role="dialog" aria-labelledby="baH" hidden>
-  <header><h2 id="baH">Torba i magazyn</h2><button class="x" data-close aria-label="Zamknij"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>
+  <header><h2 id="baH">Torba</h2><button class="x" data-close aria-label="Zamknij"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>
   <div class="list" id="baL"></div><span></span>
+</section>
+<section id="box" class="sheet plate" role="dialog" aria-labelledby="bxH" hidden>
+  <header><h2 id="bxH">Skrzynia</h2><button class="x" data-close aria-label="Zamknij"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>
+  <div class="list" id="bxL"></div><span></span>
 </section>
 <section id="crew" class="sheet plate short" role="dialog" aria-labelledby="ceH" hidden>
   <header><h2 id="ceH">Graj ze znajomymi</h2><button class="x" data-close aria-label="Zamknij"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>
@@ -248,7 +262,7 @@ label{font-weight:700;font-size:15px}input{width:100%;height:46px;padding:4px 14
   </div><span></span>
 </section>
 <section id="menu" class="sheet plate short" role="dialog" aria-labelledby="meH" hidden>
-  <header><h2 id="meH">Farmalot, prototyp 0.13.0</h2><button class="x" data-close aria-label="Zamknij"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>
+  <header><h2 id="meH">Farmalot, prototyp 0.14.0</h2><button class="x" data-close aria-label="Zamknij"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>
   <div class="list">
     <p>Lewy kciuk chodzi, prawy pracuje. Dotknij przycisku akcji i stój, aż pierścień się zapełni. Przytrzymaj, żeby robić kolejne pola po kolei. Lekko wychylona gałka to cichy krok, dzikie zwierzęta się go nie boją.</p>
     <p>Na komputerze: WSAD, E akcja, F druga akcja, B budowanie, R obrót, X zabranie, Shift cichy krok.</p>
@@ -259,8 +273,8 @@ label{font-weight:700;font-size:15px}input{width:100%;height:46px;padding:4px 14
     <p id="saT">Gospodarstwo zapisuje się samo w tej przeglądarce.</p>
   </div><span></span>
 </section>
-<script src="config.js?v=0.13.0"></script>
-<script type="importmap">{"imports":{"three":"./lib/three.module.min.js?v=170","./lib/trystero.js":"./lib/trystero.js?v=0.13.0","./js/dane/data.js":"./js/dane/data.js?v=0.13.0","./js/dane/parts.js":"./js/dane/parts.js?v=0.13.0","./js/genetyka/cert.js":"./js/genetyka/cert.js?v=0.13.0","./js/genetyka/genes.js":"./js/genetyka/genes.js?v=0.13.0","./js/genetyka/odds.js":"./js/genetyka/odds.js?v=0.13.0","./js/genetyka/plants.js":"./js/genetyka/plants.js?v=0.13.0","./js/gra/budowanie.js":"./js/gra/budowanie.js?v=0.13.0","./js/gra/dock.js":"./js/gra/dock.js?v=0.13.0","./js/gra/farm.js":"./js/gra/farm.js?v=0.13.0","./js/gra/game.js":"./js/gra/game.js?v=0.13.0","./js/gra/gracz.js":"./js/gra/gracz.js?v=0.13.0","./js/gra/herd.js":"./js/gra/herd.js?v=0.13.0","./js/gra/mechanizmy.js":"./js/gra/mechanizmy.js?v=0.13.0","./js/gra/polecenia.js":"./js/gra/polecenia.js?v=0.13.0","./js/gra/rzut.js":"./js/gra/rzut.js?v=0.13.0","./js/gra/shelter.js":"./js/gra/shelter.js?v=0.13.0","./js/gra/time.js":"./js/gra/time.js?v=0.13.0","./js/gra/wild.js":"./js/gra/wild.js?v=0.13.0","./js/gra/wspolne.js":"./js/gra/wspolne.js?v=0.13.0","./js/gra/zadania.js":"./js/gra/zadania.js?v=0.13.0","./js/gra/zapis.js":"./js/gra/zapis.js?v=0.13.0","./js/gra/zwierzeta.js":"./js/gra/zwierzeta.js?v=0.13.0","./js/grafika/buildings.js":"./js/grafika/buildings.js?v=0.13.0","./js/grafika/engine.js":"./js/grafika/engine.js?v=0.13.0","./js/grafika/fauna.js":"./js/grafika/fauna.js?v=0.13.0","./js/grafika/models.js":"./js/grafika/models.js?v=0.13.0","./js/grafika/scenes.js":"./js/grafika/scenes.js?v=0.13.0","./js/grafika/vehicles.js":"./js/grafika/vehicles.js?v=0.13.0","./js/siec/net.js":"./js/siec/net.js?v=0.13.0","./js/siec/room-p2p.js":"./js/siec/room-p2p.js?v=0.13.0","./js/siec/room-ws.js":"./js/siec/room-ws.js?v=0.13.0","./js/testowe/klucz.js":"./js/testowe/klucz.js?v=0.13.0"}}</script>
-<script type="module" src="js/main.js?v=0.13.0"></script>
+<script src="config.js?v=0.14.0"></script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js?v=170","./lib/trystero.js":"./lib/trystero.js?v=0.14.0","./js/dane/data.js":"./js/dane/data.js?v=0.14.0","./js/dane/parts.js":"./js/dane/parts.js?v=0.14.0","./js/genetyka/cert.js":"./js/genetyka/cert.js?v=0.14.0","./js/genetyka/genes.js":"./js/genetyka/genes.js?v=0.14.0","./js/genetyka/odds.js":"./js/genetyka/odds.js?v=0.14.0","./js/genetyka/plants.js":"./js/genetyka/plants.js?v=0.14.0","./js/gra/budowanie.js":"./js/gra/budowanie.js?v=0.14.0","./js/gra/dock.js":"./js/gra/dock.js?v=0.14.0","./js/gra/farm.js":"./js/gra/farm.js?v=0.14.0","./js/gra/game.js":"./js/gra/game.js?v=0.14.0","./js/gra/gracz.js":"./js/gra/gracz.js?v=0.14.0","./js/gra/herd.js":"./js/gra/herd.js?v=0.14.0","./js/gra/magazyn.js":"./js/gra/magazyn.js?v=0.14.0","./js/gra/mechanizmy.js":"./js/gra/mechanizmy.js?v=0.14.0","./js/gra/polecenia.js":"./js/gra/polecenia.js?v=0.14.0","./js/gra/rzut.js":"./js/gra/rzut.js?v=0.14.0","./js/gra/shelter.js":"./js/gra/shelter.js?v=0.14.0","./js/gra/time.js":"./js/gra/time.js?v=0.14.0","./js/gra/wild.js":"./js/gra/wild.js?v=0.14.0","./js/gra/wspolne.js":"./js/gra/wspolne.js?v=0.14.0","./js/gra/zadania.js":"./js/gra/zadania.js?v=0.14.0","./js/gra/zapis.js":"./js/gra/zapis.js?v=0.14.0","./js/gra/zwierzeta.js":"./js/gra/zwierzeta.js?v=0.14.0","./js/grafika/buildings.js":"./js/grafika/buildings.js?v=0.14.0","./js/grafika/engine.js":"./js/grafika/engine.js?v=0.14.0","./js/grafika/fauna.js":"./js/grafika/fauna.js?v=0.14.0","./js/grafika/goods.js":"./js/grafika/goods.js?v=0.14.0","./js/grafika/models.js":"./js/grafika/models.js?v=0.14.0","./js/grafika/scenes.js":"./js/grafika/scenes.js?v=0.14.0","./js/grafika/vehicles.js":"./js/grafika/vehicles.js?v=0.14.0","./js/siec/net.js":"./js/siec/net.js?v=0.14.0","./js/siec/room-p2p.js":"./js/siec/room-p2p.js?v=0.14.0","./js/siec/room-ws.js":"./js/siec/room-ws.js?v=0.14.0","./js/testowe/klucz.js":"./js/testowe/klucz.js?v=0.14.0"}}</script>
+<script type="module" src="js/main.js?v=0.14.0"></script>
 </body>
 </html>

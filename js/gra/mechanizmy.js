@@ -3,6 +3,7 @@
 // Świat gry. Gospodarz (albo gra solo) liczy wszystko; goście wysyłają polecenia i dostają wyniki.
 import * as THREE from 'three';
 import * as K from '../grafika/models.js';
+import { bulk } from './magazyn.js';
 import { Geo, SEA, clamp, lerp, smooth, turnTo } from '../grafika/engine.js';
 import { PARTS, Batch, model, cargo } from '../dane/parts.js';
 import { GOODS, worth } from '../dane/data.js';
@@ -213,6 +214,7 @@ export class Machines {
   }
   accepts(x, z, from) {
     if (this.sale.has(key(x, z))) return true;
+    if (this.find(x, z, 'chest')) return bulk(this.at(x, z).st) < 120;
     const b = this.find(x, z, 'belt');
     if (b) return !b.i && (b.r + 2) % 4 !== from;
     const m = this.find(x, z, 'mill');
@@ -232,6 +234,7 @@ export class Machines {
       }
       return true;
     }
+    if (this.find(x, z, 'chest')) return this.chestPut(x, z, it);
     const b = this.find(x, z, 'belt');
     if (b) {
       b.i = it;

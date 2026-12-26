@@ -455,6 +455,15 @@ export const BUILDS = {
     need: [{ stone: 4 }, { wood: 6 }, { wood: 6 }, { wood: 4 }],
     work: 2,
   },
+  store: {
+    n: 'Magazyn',
+    d: 'Pomieści 1000 sztuk plonów, nasion, materiałów i części. Rzeczy przekładasz w środku albo przy drzwiach.',
+    w: 6,
+    d2: 5,
+    price: 110,
+    need: [{ stone: 6 }, { wood: 10 }, { wood: 8 }, { wood: 6 }],
+    work: 3,
+  },
   workshop: {
     n: 'Warsztat',
     d: 'Przy stole zrobisz narzędzia z drewna i kamienia zamiast je kupować.',

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import * as K from '../grafika/models.js';
 import { Kit, M } from '../grafika/engine.js';
 import { TOOLS, CROPS, MATS, KINDS, BUILDS, GOODS, PASZE } from './data.js';
+import { goodModel } from '../grafika/goods.js';
 import { VEH, vehicle } from '../grafika/vehicles.js';
 import { wholeModel } from '../grafika/buildings.js';
 
@@ -95,6 +96,23 @@ export const PARTS = {
       g.box(0, 0.29, 0, 0.48, 0.28, 0.48, '#b4b0ab', { ch: 0.05 });
       g.box(0, 0.56, 0, 0.58, 0.12, 0.58, '#c9c2bc', { ch: 0.03 });
       if (still) for (const s of [-1, 1]) g.at(0, 0, 0, (s * Math.PI) / 2, (g) => MUR(g));
+    },
+  },
+  chest: {
+    n: 'Skrzynia',
+    d: 'Schowek na 120 sztuk plonów, nasion, materiałów i części. Taśma może wrzucać do niej plony.',
+    cat: 'Zagroda i ogród',
+    pack: 1,
+    price: 30,
+    h: 0.6,
+    solid: 1,
+    face: 1,
+    draw: ({ g }) => {
+      g.box(0, 0.04, 0, 0.86, 0.36, 0.58, WOOD);
+      g.box(0, 0.4, 0, 0.9, 0.2, 0.62, '#d9a066', { ch: 0.08 });
+      for (const s of [-0.3, 0.3]) g.box(s, 0.03, 0, 0.09, 0.59, 0.64, DWOOD, { ch: 0.03 });
+      g.box(0, 0.32, 0.31, 0.16, 0.16, 0.05, '#f2b92c', { ch: 0.02 });
+      for (const a of [-1, 1]) for (const b of [-1, 1]) g.box(a * 0.36, 0, b * 0.22, 0.12, 0.06, 0.12, DWOOD);
     },
   },
   trough: {
@@ -417,6 +435,7 @@ for (const [k, v] of Object.entries(VEH)) SHOP['V:' + k] = { n: v.n, d: v.d, pac
 for (const k of ORDER) SHOP['C:' + k] = { n: PARTS[k].n, d: PARTS[k].d, pack: PARTS[k].pack, price: PARTS[k].price, cat: PARTS[k].cat };
 for (const [k, f] of Object.entries(PASZE)) SHOP['F:' + k] = { n: f.N, d: f.d, pack: f.pack, price: f.price, cat: 'Pasze', small: 1 };
 export function shopModel(id) {
+  if (id[0] === 'G' || id[0] === 'N') return goodModel(id);
   const [t, k, x] = id.split(':'),
     G = new THREE.Group();
   if (t === 'F') {

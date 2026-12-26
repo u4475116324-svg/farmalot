@@ -1,6 +1,7 @@
 // Polecenia graczy (c_*). Wykonuje je tylko gospodarz.
 // Metody trafiają do klasy Game (patrz game.js).
 // Świat gry. Gospodarz (albo gra solo) liczy wszystko; goście wysyłają polecenia i dostają wyniki.
+import { bulk } from './magazyn.js';
 import { clamp } from '../grafika/engine.js';
 import { PARTS, SHOP } from '../dane/parts.js';
 import { TOOLS, CROPS, GOODS, MATS, KINDS, BUILDS, STAGES, LANDS, worth } from '../dane/data.js';
@@ -497,6 +498,10 @@ export class Commands {
         }
         inc(this.s.inv, 'brama');
         this.tx('s');
+        return;
+      }
+      if (p.t === 'chest' && bulk(p.st)) {
+        this.say('to', pl.id, 'Najpierw opróżnij skrzynię.');
         return;
       }
       this.C.delete(key(x, z));

@@ -428,11 +428,18 @@ export const Farm = {
       if (!this.adult(a)) yg++;
     }
     const nm = P.b
-      ? { coop: 'Kurnik', barn: 'Obora', stable: 'Stajnia', arena: 'Ujeżdżalnia', green: 'Szklarnia', dom: 'Dom', workshop: 'Warsztat' }[
-          P.b.t
-        ]
+      ? {
+          coop: 'Kurnik',
+          barn: 'Obora',
+          stable: 'Stajnia',
+          arena: 'Ujeżdżalnia',
+          green: 'Szklarnia',
+          dom: 'Dom',
+          workshop: 'Warsztat',
+          store: 'Magazyn',
+        }[P.b.t]
       : 'Zagroda';
-    if (P.b && ['green', 'dom', 'workshop'].includes(P.b.t)) return null;
+    if (P.b && ['green', 'dom', 'workshop', 'store'].includes(P.b.t)) return null;
     if (!l.length) return [`${nm}, ${P.n} m²`, P.b && P.b.t === 'arena' ? 'tu szkolisz konie' : 'pusta'];
     const F = [...P.cells].map((k) => this.C.get(k)).filter(Boolean),
       f = F.filter((p) => p.t === 'trough').reduce((s, p) => s + (p.f || 0), P.b ? P.b.f || 0 : 0),
@@ -1478,6 +1485,10 @@ export const Farm = {
       }
   },
   cellFarm(c, p, x, z, X, Z) {
+    if (p.t === 'chest') {
+      c(X, Z, 0.2, { label: 'Otwórz', sub: 'skrzynia', time: 0, run: () => this.app.open('box', [x, z]), once: 1 }, 0.3);
+      return true;
+    }
     if (p.t === 'trough') {
       const g = this.feedKind(),
         f = p.f || 0;

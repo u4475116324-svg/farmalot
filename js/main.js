@@ -13,11 +13,12 @@ import { plant, seedKey, seedName, seedClass, qClass } from './genetyka/plants.j
 import { check } from './genetyka/cert.js';
 import { light, paint, smoothKey } from './gra/time.js';
 import * as TEST from './testowe/klucz.js';
+import { KINDS4, bulk } from './gra/magazyn.js';
 import { offers, THEMES, WAY, XB, SNACK } from './gra/wild.js';
 import { slot, unbox, homePart, MAXSLOT } from './gra/dock.js';
 import { slug, lobby } from './siec/room-p2p.js';
 
-const VER = '0.13.0',
+const VER = '0.14.0',
   $ = (id) => document.getElementById(id),
   cv = $('c'),
   show = (id, on) => ($(id).hidden = !on),
@@ -51,7 +52,7 @@ const ICON = {},
   ic.x = ic.k.getContext('2d');
 }
 function icons(ids) {
-  const todo = ids.filter((i) => !ICON[i] && SHOP[i]);
+  const todo = ids.filter((i) => !ICON[i] && (SHOP[i] || i[0] === 'G' || i[0] === 'N'));
   if (!todo.length) return;
   const b = new THREE.Box3(),
     m = new THREE.Vector3(),
@@ -69,7 +70,10 @@ function icons(ids) {
     b.setFromObject(g);
     b.getCenter(m);
     b.getSize(z);
-    const q = Math.max(z.y * 0.6 + (z.x + z.z) * 0.24, (z.x + z.z) * 0.37) * (id[0] === 'T' ? 0.72 : id[0] === 'S' ? 0.85 : 1) + 0.05,
+    const q =
+        Math.max(z.y * 0.6 + (z.x + z.z) * 0.24, (z.x + z.z) * 0.37) *
+          (id[0] === 'T' ? 0.72 : id[0] === 'S' ? 0.85 : id[0] === 'G' || id[0] === 'N' ? 0.84 : 1) +
+        0.05,
       c = ic.c;
     c.left = c.bottom = -q;
     c.right = c.top = q;
@@ -208,7 +212,8 @@ const app = {
   relabel() {
     relabelT = 1;
   },
-  open(n) {
+  open(n, at) {
+    if (n === 'box') boxCell = at;
     if (W.hold) later = n;
     else openSheet(n);
   },
@@ -943,7 +948,7 @@ function choose(e) {
   closePick();
   if (e.open) {
     const m = W.me.G.position;
-    if (Math.hypot(e.x - m.x, e.z - m.z) < e.near) return openSheet(e.open);
+    if (Math.hypot(e.x - m.x, e.z - m.z) < e.near) return app.open(e.open, e.at);
     if (e.open === 'exp') return app.toast('Podejdź bliżej do łodzi.');
   }
   const same = W.sel1 && W.sel1.key === e.key;
@@ -1170,6 +1175,7 @@ addEventListener('blur', () => {
 
 /* ---------- HUD ---------- */
 let kitKey = '',
+  boxT = 0,
   last = {},
   crewKey = '';
 const txt = (k, v) => {
@@ -1193,7 +1199,18 @@ function hud() {
     b = W.build,
     S = W.v,
     st = b ? W.stock() : null;
-  txt('bagN', String(Object.values(S.goods).reduce((x, y) => x + y, 0)));
+  if (performance.now() - boxT > 300) {
+    boxT = performance.now();
+    if (openN === 'box') boxUi();
+    const n = bulk(S),
+      hot = n > W.bagMax();
+    txt('bagN', String(n));
+    if (last.hv !== hot) {
+      last.hv = hot;
+      $('bag').classList.toggle('heavy', hot);
+      if (hot) app.toast('Torba jest za ciężka, idziesz wolniej. Odłóż coś do skrzyni albo magazynu.');
+    }
+  }
   if (W.goal) quest(W.goal, W.s.q);
   if (b) {
     const n = (st.find((q) => q[0] === W.sel) || [0, 0])[1],
@@ -1399,7 +1416,7 @@ function arrows() {
 }
 
 /* ---------- okna ---------- */
-const SHEETS = ['klucz', 'exp', 'flock', 'isl', 'save', 'shop', 'sell', 'craft', 'bags', 'crew', 'menu'];
+const SHEETS = ['box', 'klucz', 'exp', 'flock', 'isl', 'save', 'shop', 'sell', 'craft', 'bags', 'crew', 'menu'];
 let cart = {},
   cat = '',
   openN = null;
@@ -1427,6 +1444,10 @@ function openSheet(n) {
   setTimeout(() => E.classList.remove('fresh'), 450);
   /* okno otwiera się pod palcem, więc chwilę nie reaguje */ if (n === 'craft') craft();
   if (n === 'bags') bags();
+  if (n === 'box') {
+    $('bxL').scrollTop = 0;
+    boxUi(1);
+  }
   if (n === 'save') $('svT').value = W.isGame && W.auth ? JSON.stringify(W.dump(false)) : '';
   if (n === 'klucz') keyUi('');
   if (n === 'menu') show('tkB', TEST.MOZNA);
@@ -1567,7 +1588,7 @@ function sell() {
   const G = W.v.goods,
     g = Object.keys(G);
   for (const k in sale) if (!((sale[k] = Math.min(sale[k], G[k] || 0)) > 0)) delete sale[k];
-  icons(g.filter((k) => CROPS[k]).map((k) => 'S:' + k));
+  icons(g.map((k) => 'G:' + k));
   $('seL').replaceChildren(
     ...(bill ? [el('p', 'bill', bill)] : []),
     ...(g.length
@@ -1592,7 +1613,7 @@ function sell() {
           s.append(m, n, p);
           c.append(s, all);
           const e = row(
-            CROPS[k] ? pic('S:' + k) : dot((GOODS[k.replace('*', '')] || GOODS.egg).c),
+            pic('G:' + k),
             goodName(k),
             `masz ${G[k]}${W.v.gq && W.v.gq[k] !== undefined ? `, klasa ${qClass(W.v.gq[k]) + 1}` : ''}`,
             price(W.price(k) + ' za sztukę'),
@@ -1693,56 +1714,98 @@ function craft() {
     }),
   );
 }
+/* ---------- torba, skrzynia i magazyn: te same kafelki z obrazkami ---------- */
+const TITLE = { goods: 'Zbiory', seeds: 'Nasiona', mat: 'Materiały', inv: 'Do postawienia', tools: 'Narzędzia', plans: 'Plany budynków' },
+  picOf = (t, k) =>
+    t === 'goods'
+      ? 'G:' + k
+      : t === 'seeds'
+        ? 'N:' + seedKey(k)[0]
+        : t === 'mat'
+          ? 'M:' + k
+          : t === 'inv'
+            ? 'C:' + k
+            : t === 'plans'
+              ? 'P:' + k
+              : 'T:' + k,
+  nameOf = (t, k) =>
+    t === 'goods'
+      ? goodName(k)
+      : t === 'seeds'
+        ? seedClass(k) < 0
+          ? CROPS[k].n
+          : plant(...seedKey(k)).name
+        : t === 'mat'
+          ? MATS[k].N
+          : t === 'tools'
+            ? TOOLS[k].n
+            : SHOP[(t === 'inv' ? 'C:' : 'P:') + k].n,
+  known = (t, k) => !!(t === 'goods' ? GOODS[k.replace('*', '')] : t === 'seeds' ? CROPS[seedKey(k)[0]] : SHOP[picOf(t, k)]);
+function tiles(L, S, types, onTap) {
+  // kafelki jednego schowka; zwraca, ile rodzajów rzeczy pokazano
+  let c = 0;
+  for (const t of types) {
+    const ks = (t === 'seeds' ? Object.keys(S[t] || {}).sort((a, b) => seedClass(b) - seedClass(a)) : Object.keys(S[t] || {})).filter(
+      (k) => S[t][k] > 0 && known(t, k),
+    );
+    if (!ks.length) continue;
+    icons(ks.map((k) => picOf(t, k)));
+    const g = el('div', 'tiles');
+    for (const k of ks) {
+      const e = el(onTap ? 'button' : 'div', 'tile'),
+        n = S[t][k],
+        q = t === 'goods' && S.gq && S.gq[k] !== undefined ? qClass(S.gq[k]) : t === 'seeds' ? seedClass(k) : -1;
+      e.append(pic(picOf(t, k)));
+      if (n > 1 || t !== 'tools') e.append(el('b', '', String(n)));
+      if (q >= 0) {
+        const u = el('u', '', 'kl. ' + (q + 1));
+        u.style.background = TIERC[q];
+        e.append(u);
+      }
+      e.append(el('span', '', nameOf(t, k)));
+      if (onTap) {
+        e.onclick = () => onTap(t, k, n);
+        e.ariaLabel = `Przełóż: ${nameOf(t, k)}, ${n}`;
+      }
+      g.append(e);
+      c++;
+    }
+    L.append(el('h3', '', TITLE[t]), g);
+  }
+  return c;
+}
+const weight = () => {
+  // ile niesiesz i czy cię to spowalnia
+  const n = bulk(W.v),
+    m = W.bagMax(),
+    e = el('div', 'weigh' + (n > m ? ' hot' : '')),
+    b = el('i');
+  b.style.width = Math.min(100, (n / m) * 100) + '%';
+  const w = el('div');
+  w.append(b);
+  e.append(el('span', '', `Niesiesz ${n} z ${m}${n > m ? '. Za ciężko, idziesz wolniej. Odłóż coś do skrzyni.' : ''}`), w);
+  return e;
+};
 function bags() {
   const S = W.v,
-    L = $('baL'),
-    sec = (t, l) => {
-      if (!l.length) return;
-      const g = el('div', 'grid');
-      for (const [p, n, c] of l) {
-        const d = el('div');
-        d.append(p, n);
-        if (c) d.append(el('b', '', c));
-        g.append(d);
-      }
-      L.append(el('h3', '', t), g);
-    };
-  const ids = [
-    ...Object.keys(S.tools).map((k) => 'T:' + k),
-    ...Object.keys(S.seeds).map((k) => 'S:' + seedKey(k)[0]),
-    ...Object.keys(S.goods)
-      .filter((k) => CROPS[k])
-      .map((k) => 'S:' + k),
-    ...Object.keys(S.mat).map((k) => 'M:' + k),
-    ...W.stock().map((q) => q[0]),
-  ];
-  icons(ids);
-  L.replaceChildren();
+    L = $('baL');
+  L.replaceChildren(weight());
   {
     const b = el('button', 'one1 wide', `Stado: ${flock().length}`);
     b.onclick = () => openSheet('flock');
     L.append(b);
   }
-  sec(
-    'Narzędzia',
-    Object.keys(S.tools).map((k) => [pic('T:' + k), TOOLS[k].n, S.tools[k] > 1 ? S.tools[k] : '']),
-  );
-  sec(
-    'Zbiory',
-    Object.keys(S.goods).map((k) => [
-      CROPS[k] ? pic('S:' + k) : dot((GOODS[k.replace('*', '')] || GOODS.egg).c),
-      goodName(k) + (S.gq && S.gq[k] !== undefined ? `, klasa ${qClass(S.gq[k]) + 1}` : ''),
-      S.goods[k],
-    ]),
-  );
-  sec(
-    'Nasiona',
-    seedList()
-      .filter((k) => seedClass(k) < 0)
-      .map((k) => [pic('S:' + k), CROPS[k].n, S.seeds[k]]),
-  );
+  const box = nearBox();
+  if (box) {
+    const b = el('button', 'one1 wide', 'Przełóż rzeczy: ' + box.n.toLowerCase());
+    b.onclick = () => app.open('box', box.at);
+    L.append(b);
+  }
+  const plain = { ...S, seeds: Object.fromEntries(Object.entries(S.seeds).filter(([k]) => seedClass(k) < 0)) };
+  let c = tiles(L, plain, ['tools', 'goods', 'seeds']);
   {
     const l = seedList().filter((k) => seedClass(k) >= 0);
+    c += l.length;
     if (l.length) {
       L.append(
         el('h3', '', 'Odmiany nasion'),
@@ -1766,15 +1829,79 @@ function bags() {
       );
     }
   }
-  sec(
-    'Materiały',
-    Object.keys(S.mat).map((k) => [pic('M:' + k), MATS[k].N, S.mat[k]]),
-  );
-  sec(
-    'Do postawienia',
-    W.stock().map(([k, n]) => [pic(k), SHOP[k].n, n]),
-  );
-  if (!L.children.length) L.append(el('p', '', 'Pusto. Zbierz marchew i rozpakuj skrzynię z nabrzeża.'));
+  c += tiles(L, S, ['mat', 'inv', 'plans']);
+  if (!c) L.append(el('p', '', 'Pusto. Zbierz marchew i rozpakuj skrzynię z nabrzeża.'));
+}
+let boxCell = null,
+  boxKey = '',
+  boxN = 'all'; // ile sztuk przekłada jedno dotknięcie
+function nearBox() {
+  // najbliższa skrzynia albo magazyn w zasięgu ręki
+  if (!W.isGame || W.me.G.position.x > XB) return null;
+  const m = W.me.G.position,
+    X = Math.floor(m.x),
+    Z = Math.floor(m.z);
+  let b = null,
+    bd = 9;
+  for (let i = -3; i <= 3; i++)
+    for (let j = -3; j <= 3; j++) {
+      const q = W.boxAt(X + i, Z + j);
+      if (!q) continue;
+      const d = q.b && !i && !j ? 0 : Math.hypot(X + i + 0.5 - m.x, Z + j + 0.5 - m.z);
+      if (d < bd && Math.hypot(q.x - m.x, q.z - m.z) < q.r) {
+        bd = d;
+        b = { ...q, at: [X + i, Z + j] };
+      }
+    }
+  return b;
+}
+function boxUi(force) {
+  const B = boxCell && W.boxAt(...boxCell),
+    T = B && (B.p.st || {});
+  if (!B) return openSheet(null);
+  const key = JSON.stringify([T, boxN, KINDS4.map((t) => W.v[t])]);
+  if (key === boxKey && !force) return;
+  boxKey = key;
+  $('bxH').textContent = B.n;
+  const L = $('bxL'),
+    at = L.scrollTop,
+    move = (l, back) => l.length && W.send('stow', ...boxCell, l, back ? 1 : 0),
+    tap = (back) => (t, k, n) => move([[t, k, boxN === 'all' ? n : Math.min(n, boxN)]], back),
+    seg = el('div', 'opts three'),
+    fast = el('div', 'opts'),
+    btn2 = (t, d, l, back) => {
+      const e = el('button', '', t);
+      e.append(el('small', '', d));
+      e.disabled = !l.length;
+      e.onclick = () => move(l, back);
+      fast.append(e);
+    };
+  for (const [v, t] of [
+    [1, 'Po 1'],
+    [10, 'Po 10'],
+    ['all', 'Całość'],
+  ]) {
+    const e = el('button', '', t);
+    e.setAttribute('aria-pressed', boxN === v);
+    e.onclick = () => {
+      boxN = v;
+      boxUi();
+    };
+    seg.append(e);
+  }
+  btn2('Dołóż do swoich', 'to, co już tu leży', W.matching(T));
+  btn2('Odłóż zapasy', 'zostaw podręczne', W.surplus());
+  if (Object.keys(W.needs()).length) btn2('Weź na budowę', 'brakujące materiały', W.forSite(T), 1);
+  btn2('Weź wszystko', 'do torby', W.all(T), 1);
+  const cap = el('p', 'mut', `Zajęte ${bulk(T)} z ${B.cap}. Dotknij rzeczy, żeby ją przełożyć.`),
+    up = el('section', 'half'),
+    dn = el('section', 'half');
+  up.append(el('h2', '', 'W środku'));
+  if (!tiles(up, T, KINDS4, tap(1))) up.append(el('p', 'mut', 'Pusto.'));
+  dn.append(el('h2', '', 'W torbie'), weight());
+  if (!tiles(dn, W.v, KINDS4, tap(0))) dn.append(el('p', 'mut', 'Pusto. Narzędzia zawsze zostają przy tobie.'));
+  L.replaceChildren(fast, seg, cap, up, dn);
+  L.scrollTop = at;
 }
 
 /* ---------- stado: wszystkie zwierzęta wyspy, najrzadsze na górze ---------- */
