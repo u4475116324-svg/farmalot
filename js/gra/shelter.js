@@ -3,7 +3,7 @@
 import { KINDS, GOODS, likes } from '../dane/data.js';
 import { qClass } from '../genetyka/plants.js';
 import * as BL from '../grafika/buildings.js';
-import { clock, DAY, SAY } from './time.js';
+import { clock, DAY, SAY, TEMPO } from './time.js';
 
 const clamp = (v) => Math.min(1, Math.max(0, v)),
   FL = Math.floor,
@@ -76,7 +76,7 @@ export const Shelter = {
         }
         a.zz = 1;
       }
-    for (let t = 0; t < left; t += 5) this.simPens(5);
+    for (let t = 0; t < left; t += 5 * TEMPO) this.simPens(5 * TEMPO);
     this.grow(left);
     this.s.tm += left;
     this.tx('s', 'a', 'b');

@@ -120,6 +120,7 @@ export class Player {
       if (this.build) this.setBuild(false);
       return;
     }
+    this.aimStep(dt);
     let vx = this.vx || 0,
       vz = this.vz || 0,
       v = Math.hypot(vx, vz);
@@ -187,6 +188,7 @@ export class Player {
       if (face !== null) this.look = face;
       else if (pull) this.look = Math.atan2(pull[0], pull[1]);
       else this.look = Math.atan2(vx, vz);
+      if (this.tg) this.look = Math.atan2(this.tg.x, this.tg.z);
     }
     me.v = v;
     G.rotation.y = turnTo(G.rotation.y, this.look, dt * 14);

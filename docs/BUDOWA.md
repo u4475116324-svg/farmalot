@@ -30,8 +30,8 @@ Gra to zwykłe moduły JavaScript i Three.js. Nie ma kroku budowania: to, co le�
 | `mechanizmy.js` | taśmy, ramiona, młyn, statek handlowy |
 | `budowanie.js`, `zadania.js` | tryb budowania; zadania |
 | `dock.js` | wyspy graczy, cumowanie, role |
-| `wild.js` | wyprawy |
-| `time.js` | doba i pory roku |
+| `wild.js`, `rzut.js` | wyprawy; celowanie i rzut lassem albo siecią |
+| `time.js` | doba i pory roku; `TEMPO` spowalnia albo przyspiesza całą przyrodę |
 | `zapis.js` | zapis i zmiany od gospodarza |
 | `wspolne.js` | małe funkcje wspólne |
 

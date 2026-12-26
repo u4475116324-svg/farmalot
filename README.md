@@ -49,7 +49,7 @@ Pokój działa, dopóki gospodarz ma grę otwartą i na wierzchu. Gospodarzem na
 
 ## Dzień, noc i pory roku
 
-- Doba trwa 6 minut, każda pora roku 2 doby. Zegar jest u góry ekranu. W menu można ustawić, że zawsze jest jasno. Czas płynie tylko wtedy, gdy gra działa.
+- Doba trwa pół godziny, każda pora roku 2 doby. W tym samym tempie rosną rośliny, niosą się kury, wraca mleko i wełna, a zwierzęta głodnieją. Zegar jest u góry ekranu. W menu można ustawić, że zawsze jest jasno. Czas płynie tylko wtedy, gdy gra działa.
 - **Noc:** drób idzie spać do kurnika, konie do stajni, a reszta do obory. Rano wychodzą same. Muszą mieć wolną drogę do wejścia: płot albo zamknięta furtka je zatrzyma. Kurnik nie ma drzwi, wrota obory i stajni otwierają się same, można je też zamknąć na stałe.
 - **Wypoczynek:** sen w budynku wraca najszybciej, na dworze wolniej. Wypoczęte zwierzę daje więcej mleka, wełny i jaj.
 - **Zima:** nie ma trawy ani siana, grządki rosną tylko w szklarni, a zwierzęta na dworze marzną i szybciej głodnieją. Te z budynkiem siedzą w środku i jedzą ze żłobu.
@@ -62,6 +62,7 @@ Pokój działa, dopóki gospodarz ma grę otwartą i na wierzchu. Gospodarzem na
 - **Łódź** stoi na końcu portu. Codziennie ma trzy kierunki: łatwy (8 parceli), średni (14) i trudny (20). Kraina to jeden ląd z losowych, stykających się parceli i znika, gdy wyjdzie z niej ostatnia osoba. Reszta graczy może dołączyć za darmo.
 - **Płynie z tobą** wierzchowiec i zwierzęta, które prowadzisz na linie. Sprzęt zamówisz przy tablicy, w dziale **Wyprawy**.
 - **Każdy gatunek łapie się inaczej.** Konie, kucyki i alpaki męczysz lassem. Owce zagoń w skalny zakątek albo do brzegu, wtedy szybko tracą siły. Krowy są silne i lepiej łapać je we dwoje. Na ptaki, koty i psy działa sieć, na większość także pułapka z przynętą. Wabienie i powolne podchodzenie też działa.
+- **Celowanie:** naciśnij **Lasso** albo **Sieć**, ustaw celownik lewą gałką i naciśnij **Rzuć**. Na komputerze celujesz myszą, rzucasz kliknięciem, a **Esc** albo prawy przycisk anuluje. Zielony celownik oznacza trafienie, jeśli zwierzę nie skręci. Lina leci chwilę, więc w biegnące zwierzę celuj przed nie. W siodle koń biegnie dalej, gdy celujesz.
 - **Lasso** trzymaj napięte, ale nie daj się wyprzedzić, bo się zsunie. Silne zwierzę ciągnie cię za sobą, w siodle mniej. Druga osoba z lassem mocno przyspiesza sprawę.
 - **Czas:** łódź czeka 6, 9 albo 12 minut, zależnie od trudności. Gdy odpłynie, wracają wszyscy. Kto był daleko od łodzi, traci świeżo złapane zwierzęta z liny i z rąk. Klatki i własne zwierzęta wracają zawsze.
 - **Siły gracza:** bieg, rzuty i trzymanie lassa męczą. Odpoczywasz w bezruchu, najszybciej przy ognisku, albo zjadasz jabłko, marchew lub pomidora. Bez sił idziesz wolniej i lasso wypada z rąk. W siodle męczy się głównie wierzchowiec.
@@ -78,7 +79,7 @@ Pokój działa, dopóki gospodarz ma grę otwartą i na wierzchu. Gospodarzem na
 - **Wzory:** łaty, cętki, rozetki, prążki, pas, podpalania, nakrapianie, żyrafie łaty, marmurek i inne. Różowe, miętowe, tęczowe i inne bajkowe kolory mają tylko kucyki i alpaki.
 - **Klasa od 1 do 10** mówi, jak rzadki jest cały zestaw genów. Karta podaje też szansę, np. „1 na 14”. Progi: 1 na 3, 6, 20, 100, tysiąc, 25 tysięcy, 2 miliony, 630 milionów i bilion. Wyższe klasy da się osiągnąć tylko hodowlą przez wiele pokoleń, a im wyższa cecha, tym rzadziej mutacja ją poprawia. **Stado** (menu albo torba) pokazuje wszystkie twoje zwierzęta.
 - **Wycena** ma trzy części: gatunek, geny (rzadkość) i praca hodowcy (pokolenie, szkolenie, opieka). Wiek i zły stan ją obniżają.
-- **Wiek:** rok zwierzęcia to cztery pory roku, czyli 48 minut gry. Każde ma własną długość życia zapisaną w genach, dobra opieka ją wydłuża, zaniedbanie skraca.
+- **Wiek:** rok zwierzęcia to cztery pory roku, czyli 4 godziny gry. Każde ma własną długość życia zapisaną w genach, dobra opieka ją wydłuża, zaniedbanie skraca.
 - **Rośliny też mają geny:** kolor, wielkość, smak, plenność, tempo wzrostu i odporność na suszę. Gdy obok siebie rosną dwie różne rośliny tego samego gatunku, z nasion często wychodzi mieszaniec. Lepsze nasiona leżą w torbie osobno jako **odmiany** (do ośmiu na gatunek). Chcesz zachować czystą odmianę, siej ją z dala od innych.
 - **Klasa plonu od 1 do 10** zależy od opieki (podlewanie i nawóz) oraz smaku odmiany. Samą opieką dojdziesz do klasy 5, dalej potrzebna jest dobra odmiana. Lepszy plon jest droższy i lepszy jako karma.
 - **Karma rodziców wpływa na młode.** Przy korycie i w budynku wybierasz, co sypiesz. Mieszanki pół na pół działają najmocniej:

@@ -9,7 +9,8 @@ import * as BL from '../grafika/buildings.js';
 import { Farm } from './farm.js';
 import { Shelter } from './shelter.js';
 import { Wild, XB } from './wild.js';
-import { GROW } from './time.js';
+import { GROW, TEMPO } from './time.js';
+import { Throwing } from './rzut.js';
 import { VEH } from '../grafika/vehicles.js';
 import { flushFauna } from '../grafika/fauna.js';
 import { plant, tintable, MP } from '../genetyka/plants.js';
@@ -36,6 +37,10 @@ export class Game extends World {
     const s = opt.s || (opt.reset || app.srv ? null : readSave());
     this.s = s || fresh();
     this.st = this.s.st;
+    if (this.auth && this.s.tp !== TEMPO) {
+      this.s.tm = (this.s.tm || 0) * (TEMPO / (this.s.tp || 1)); // starsze zapisy miały krótszą dobę, data zostaje ta sama
+      this.s.tp = TEMPO;
+    }
     this.C = new Map();
     this.own = new Map();
     this.R0 = [];
@@ -778,6 +783,7 @@ export class Game extends World {
   }
   /* ================= krok ================= */
   grow(D) {
+    D /= TEMPO;
     const se = GROW[this.ck.s];
     for (const [ks, p] of this.C) {
       if (p.t === 'plot') {
@@ -810,6 +816,7 @@ export class Game extends World {
   }
   update(dt) {
     this.t += dt;
+    this.fdt = dt;
     this.runClock(dt);
     const t = this.t,
       m = this.me.G.position,
@@ -943,7 +950,7 @@ export class Game extends World {
   }
 }
 // Metody z osobnych plików. Kolejność ma znaczenie: późniejszy plik może nadpisać wcześniejszy.
-for (const part of [Commands, Machines, Animals, Player, Building, Quests, Saving]) {
+for (const part of [Commands, Machines, Animals, Player, Building, Quests, Saving, Throwing]) {
   const { constructor: _, ...d } = Object.getOwnPropertyDescriptors(part.prototype);
   Object.defineProperties(Game.prototype, d);
 }

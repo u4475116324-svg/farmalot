@@ -1,6 +1,7 @@
 // Zwierzęta na wyspach: ruch, potrzeby, zagrody i rysowanie.
 // Metody trafiają do klasy Game (patrz game.js).
 // Świat gry. Gospodarz (albo gra solo) liczy wszystko; goście wysyłają polecenia i dostają wyniki.
+import { TEMPO } from './time.js';
 import { Geo, M, clamp, lerp, turnTo } from '../grafika/engine.js';
 import { PARTS, Batch } from '../dane/parts.js';
 import { KINDS, best } from '../dane/data.js';
@@ -44,7 +45,7 @@ export class Animals {
       a.eag = Math.max(0, (a.eag || 0) - dt);
       const cd = 0.35 + 0.9 * this.cond(a),
         grown = a.ag === undefined;
-      if (grown) a.mk = Math.max(0, (a.mk ?? 25) - dt * (this.sheltered(a) ? 1.6 : 1) * cd * this.prod(a));
+      if (grown) a.mk = Math.max(0, (a.mk ?? 25) - (dt / TEMPO) * (this.sheltered(a) ? 1.6 : 1) * cd * this.prod(a));
       if (a.ride) {
         a.eat = 0;
         continue;
@@ -309,7 +310,7 @@ export class Animals {
       if (!go) a.vs = 0;
       a.v = v;
       if (D.egg) {
-        if (grown && a.sx !== 'm') a.egg = (a.egg ?? D.egg * R()) - dt * (this.sheltered(a) ? 1.8 : 1) * cd * this.prod(a);
+        if (grown && a.sx !== 'm') a.egg = (a.egg ?? D.egg * R()) - (dt / TEMPO) * (this.sheltered(a) ? 1.8 : 1) * cd * this.prod(a);
         if (a.egg < 0) {
           a.egg = D.egg * (0.8 + R() * 0.5);
           if (!a.wild && this.s.items.filter((i) => i.k === 'egg' && this.farmAt(i.x, i.z) === this.farmAt(a.x, a.z)).length < 40) {
@@ -318,7 +319,7 @@ export class Animals {
           }
         }
       } else if (!a.wild && !D.pet) {
-        a.dg = (a.dg ?? 60 * R()) - dt * (a.k === 'pig' ? 1.8 : 1) * (grown ? 1 : 0.5);
+        a.dg = (a.dg ?? 60 * R()) - (dt / TEMPO) * (a.k === 'pig' ? 1.8 : 1) * (grown ? 1 : 0.5);
         if (a.dg < 0) {
           a.dg = 70 + R() * 40;
           const x = a.x - Math.sin(a.r) * 0.7,

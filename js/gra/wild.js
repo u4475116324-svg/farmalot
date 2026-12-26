@@ -7,6 +7,7 @@ import { KINDS, GOODS, aniName, likes } from '../dane/data.js';
 import { look, randomDna, gear, TIER } from '../genetyka/genes.js';
 import { PORT } from './dock.js';
 import { DAY } from './time.js';
+import { RZUT } from './rzut.js';
 
 export const XB = 250; // na wschód od tej linii jest kraina wypraw
 const X0 = 320,
@@ -379,6 +380,7 @@ export const Wild = {
         this.hr0 = undefined;
       }
     }
+    if (this.auth) this.runFly(dt);
     this.runBodies(dt);
     this.viewEx(dt);
     if (this.xboat) this.xboat.position.y = SEA + 0.1 + Math.sin(this.t * 1.3) * 0.04;
@@ -504,58 +506,12 @@ export const Wild = {
     this.say('to', pl.id, n ? `Wracasz do portu. Zwierzęta z tobą: ${n}.` : 'Wracasz do portu.');
     this.hop(pl, PORT[0], PORT[1] - 1.2, far);
   },
-  c_lasso(pl, i) {
-    // celność spada z odległością i szybkością, rośnie ze zmęczeniem zwierzęcia
-    const a = this.ani(i),
-      q = this.boost(pl.id);
-    if (!a || !a.wild || a.tt || !this.s.tools.lasso || (a.ls || []).includes(pl.id) || dist(a, pl) > 7.2) return;
-    const d = dist(a, pl),
-      hit = R() < clamp(1.02 - (d - 2) * 0.09 - (a.v || 0) * 0.075 + (1 - (a.sn ?? 1)) * 0.3 + (q.luck ? 0.2 : 0), 0.12, 0.97);
-    this.throwTo('loop', pl, a, hit);
-    if (!hit) {
-      a.run = 1.6;
-      this.flee(a, pl);
-      this.say('pop', a.x, 1.5, a.z, 'pudło');
-      return;
-    }
-    a.ls = [...(a.ls || []), pl.id];
-    a.run = 0;
-    a.vx = a.vz = 0;
-    inc(this.st, 'lasso');
-    this.tx('a');
-  },
   c_unlasso(pl, i) {
     const a = this.ani(i);
     if (!a || !a.ls) return;
     a.ls = a.ls.filter((q) => q !== pl.id);
     if (!a.ls.length) delete a.ls;
     this.tx('a');
-  },
-  c_net(pl, i) {
-    const a = this.ani(i),
-      q = this.boost(pl.id);
-    if (!a || !a.wild || a.tt || a.nt > 0 || !(this.s.tools.net > 0) || dist(a, pl) > 6) return;
-    const d = dist(a, pl),
-      hit = R() < clamp(1.08 - (d - 1.5) * 0.11 - (a.v || 0) * 0.06 + (1 - (a.sn ?? 1)) * 0.25 + (q.luck ? 0.2 : 0), 0.15, 0.97);
-    this.throwTo('net', pl, a, hit);
-    if (!hit) {
-      a.run = 1.6;
-      this.flee(a, pl);
-      this.say('pop', a.x, 1.2, a.z, 'pudło');
-      if (R() < 0.35) {
-        inc(this.s.tools, 'net', -1);
-        this.say('to', pl.id, 'Sieć się podarła.');
-      }
-      this.tx('s');
-      return;
-    }
-    inc(this.s.tools, 'net', -1);
-    a.nt = 16 / (0.6 + WAY[a.k].m * 0.55);
-    a.run = 0;
-    a.v = 0;
-    delete a.ls;
-    inc(this.st, 'net');
-    this.tx('a', 's');
   },
   easy(a) {
     return a.wild && (a.nt > 0 || a.tt || (a.zt || 0) > 0 || a.T >= 0.6);
@@ -1024,20 +980,8 @@ export const Wild = {
     this.tx('a');
   },
   /* ---------- co widać i co można zrobić ---------- */
-  throwTo(kind, pl, a, hit) {
-    this.say(
-      'thr',
-      kind,
-      +pl.x.toFixed(1),
-      +pl.z.toFixed(1),
-      +(a.x + (hit ? 0 : (R() - 0.5) * 2.4)).toFixed(1),
-      +(a.z + (hit ? 0 : (R() - 0.5) * 2.4)).toFixed(1),
-      hit ? 1 : 0,
-    );
-  },
-  toss(kind, x0, z0, x1, z1, hit) {
-    const m = new THREE.Mesh(kind === 'net' ? netGeo() : loopGeo(), kind === 'net' ? netM : loopM),
-      T = 0.4;
+  toss(kind, x0, z0, x1, z1, T) {
+    const m = new THREE.Mesh(kind === 'net' ? netGeo() : loopGeo(), kind === 'net' ? netM : loopM);
     m.scale.setScalar(kind === 'net' ? 0.5 : 1);
     m.position.set(x0, 1.1, z0);
     this.root.add(m);
@@ -1045,10 +989,9 @@ export const Wild = {
       m,
       vx: (x1 - x0) / T,
       vz: (z1 - z0) / T,
-      vy: 5.5 * T - 0.5,
+      vy: 5.5 * T - 1 / T,
       w: kind === 'net' ? 3 : 11,
-      l: hit ? T : 1.7,
-      hit,
+      l: T + 0.5,
     });
   },
   runBodies(dt) {
@@ -1080,6 +1023,7 @@ export const Wild = {
     }
   },
   viewEx() {
+    this.viewAim(this.fdt || 0);
     const nets = (this.nets ||= []);
     let n = 0,
       on = this.xG;
@@ -1212,6 +1156,11 @@ export const Wild = {
           (q.cg || []).reduce((s, c) => s + boxOf(c), 0) + boxOf(a) <= slotsOf(q) &&
           ((q.rope && q.rope.p === this.myId) || q.ride === this.myId),
       );
+    if (this.tg)
+      return [
+        at(m.x + this.tg.x, m.z + this.tg.z, { label: 'Rzuć', sub: RZUT[this.tg.k].n, time: 0, run: () => this.throwNow() }),
+        at(m.x, m.z, { label: 'Anuluj', time: 0, run: () => (this.tg = null) }),
+      ];
     if (m.x > XB && Math.hypot(m.x - EDGE - 0.4, m.z) < 3.4) {
       const X = m.x + Math.sin(this.look) * 0.75,
         Z = m.z + Math.cos(this.look) * 0.75,
@@ -1251,13 +1200,13 @@ export const Wild = {
     if (w && !w.wild) return null;
     w ||= mine;
     if (!w) {
-      let bs = 7;
+      let bs = 11;
       for (const a of S.ani) {
         if (!a.wild) continue;
         const g = this.AV.get(a.i)?.G.position;
         if (!g) continue;
         const d = Math.hypot(g.x - m.x, g.z - m.z);
-        if (d > 6.8) continue;
+        if (d > 10) continue;
         const u = Math.abs(
             Math.atan2(Math.sin(Math.atan2(g.x - m.x, g.z - m.z) - this.look), Math.cos(Math.atan2(g.x - m.x, g.z - m.z) - this.look)),
           ),
@@ -1290,31 +1239,26 @@ export const Wild = {
       if (un)
         return [
           at(g.x, g.z, { ...o, label: 'Trzymaj', sub: `siły ${Math.round((w.sn ?? 1) * 100)}%`, time: 0 }),
-          S.tools.net > 0 && d < 5 ? at(g.x, g.z, { ...o, label: 'Sieć', sub: String(S.tools.net), time: 0, cmd: ['net', w.i] }) : un,
+          S.tools.net > 0 && d < 5 ? at(g.x, g.z, { ...o, label: 'Sieć', sub: 'celuj', time: 0, run: () => this.prep('net', w) }) : un,
         ];
       const breath = (this.stm ?? 1) < 0.07 ? 'Złap oddech, brakuje ci sił na rzut.' : null,
-        thr = () => (this.stm = Math.max(0.01, (this.stm ?? 1) - 0.05)),
         ls = big
           ? at(g.x, g.z, {
               ...o,
               label: 'Lasso',
-              sub: S.tools.lasso ? (d > 6.6 ? 'za daleko' : '') : 'nie masz',
+              sub: S.tools.lasso ? 'celuj' : 'nie masz',
               miss: S.tools.lasso ? breath : 'Lasso kupisz w porcie, przed wyprawą.',
-              run: thr,
-              time: 0.25,
-              cmd: ['lasso', w.i],
-              once: 0,
+              run: () => this.prep('lasso', w),
+              time: 0,
             })
           : null,
         nt = at(g.x, g.z, {
           ...o,
           label: 'Sieć',
-          sub: S.tools.net > 0 ? String(S.tools.net) : 'nie masz',
+          sub: S.tools.net > 0 ? `masz ${S.tools.net}` : 'nie masz',
           miss: S.tools.net > 0 ? breath : 'Sieci kupisz w porcie, przed wyprawą.',
-          run: thr,
-          time: 0.25,
-          cmd: ['net', w.i],
-          once: 0,
+          run: () => this.prep('net', w),
+          time: 0,
         });
       return ls ? [ls, nt] : [nt, null];
     }

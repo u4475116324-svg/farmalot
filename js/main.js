@@ -17,7 +17,7 @@ import { offers, THEMES, WAY, XB, SNACK } from './gra/wild.js';
 import { slot, unbox, homePart, MAXSLOT } from './gra/dock.js';
 import { slug, lobby } from './siec/room-p2p.js';
 
-const VER = '0.12.0',
+const VER = '0.13.0',
   $ = (id) => document.getElementById(id),
   cv = $('c'),
   show = (id, on) => ($(id).hidden = !on),
@@ -782,6 +782,7 @@ const stick = $('stick'),
   S = { id: null, x: 0, y: 0, cx: 0, cy: 0, t: 0, far: 0 },
   KEY = {};
 function stickOn(e) {
+  mouse = null;
   $('pick').hidden = true;
   S.id = e.pointerId;
   S.t = performance.now();
@@ -820,8 +821,9 @@ stick.addEventListener('pointerdown', (e) => {
 stick.addEventListener('pointermove', (e) => e.pointerId === S.id && stickMove(e));
 for (const n of ['pointerup', 'pointercancel']) stick.addEventListener(n, (e) => e.pointerId === S.id && stickOff());
 function drive(dt) {
-  let x = S.x,
-    y = S.y;
+  const tg = W.isGame && W.tg;
+  let x = tg ? 0 : S.x,
+    y = tg ? 0 : S.y;
   if (KEY.a || KEY.arrowleft) x -= 1;
   if (KEY.d || KEY.arrowright) x += 1;
   if (KEY.w || KEY.arrowup) y -= 1;
@@ -845,6 +847,8 @@ function drive(dt) {
   if (W.isGame) {
     W.vx = vx;
     W.vz = vz;
+    if (tg && S.id !== null) W.aimBy(S.x * c + S.y * s, -S.x * s + S.y * c, dt);
+    else if (tg && mouse) aimAt(...mouse);
   } else if (m > 0.14) {
     if (!follow) {
       follow = true;
@@ -856,10 +860,17 @@ function drive(dt) {
 
 /* ---------- reszta ekranu: kamera, szczypanie, stuknięcie ---------- */
 const P = new Map();
+let mouse = null; // ostatnie miejsce kursora, tylko dla myszy
+function aimAt(x, y) {
+  ray.setFromCamera(new THREE.Vector2((x / w) * 2 - 1, 1 - (y / h) * 2), cam);
+  if (ray.ray.intersectPlane(pl, hit)) W.aimAt(hit.x, hit.z);
+}
 let moved = 0,
   pinch = 0,
   ang = 0;
 cv.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'mouse') mouse = [e.clientX, e.clientY];
+  if (e.button === 2 && W.isGame && W.tg) return (W.tg = null);
   cv.setPointerCapture(e.pointerId);
   cv.focus({ preventScroll: true });
   if (S.id === null && e.pointerType !== 'mouse' && e.clientX < w * 0.46 && e.clientY > h * 0.42) return stickOn(e);
@@ -868,6 +879,7 @@ cv.addEventListener('pointerdown', (e) => {
   pinch = 0;
 });
 cv.addEventListener('pointermove', (e) => {
+  if (e.pointerType === 'mouse') mouse = [e.clientX, e.clientY];
   if (e.pointerId === S.id) return stickMove(e);
   const o = P.get(e.pointerId);
   if (!o) return;
@@ -969,6 +981,11 @@ function tap(x, y) {
       const m = W.me.G.position;
       if (Math.hypot(hit.x - m.x, hit.z - m.z) < 11 && W.sel && W.sel[0] === 'C') W.place(Math.floor(hit.x), Math.floor(hit.z));
     }
+    return;
+  }
+  if (W.isGame && W.tg) {
+    aimAt(x, y); // palcem przestawiasz celownik, myszą od razu rzucasz
+    if (mouse) W.throwNow();
     return;
   }
   if (W.isGame) {
@@ -1119,6 +1136,7 @@ const seedList = () => {
 addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   if (k === 'escape') {
+    if (W.isGame) W.tg = null;
     openSheet(null);
     return;
   }
@@ -1226,7 +1244,7 @@ function hud() {
   txt('a3t', b ? 'Koniec' : W.drv() ? 'Wysiądź' : W.mount() ? 'Zsiądź' : 'Buduj');
   if (performance.now() - baitT > 250) {
     baitT = performance.now();
-    baitK = W.drv() || W.mount() || W.held() ? null : bait();
+    baitK = W.tg || W.drv() || W.mount() || W.held() ? null : bait();
   }
   const inX = W.me.G.position.x > XB;
   snackK = inX && (W.stm ?? 1) < 0.5 ? SNACK.find((k) => S.goods[k] > 0) : null;

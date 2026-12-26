@@ -8,7 +8,7 @@ import { look, randomDna, okDna, cross, diet, coat, furName, sizeName, kgOf, TIE
 import { slotsOf, WAY } from './wild.js';
 import { plant, seedName } from '../genetyka/plants.js';
 import { cosy } from './shelter.js';
-import { YEAR, GRASS, BIRTH } from './time.js';
+import { TEMPO, YEAR, GRASS, BIRTH } from './time.js';
 import { issue, nice } from '../genetyka/cert.js';
 
 const R = Math.random,
@@ -468,8 +468,9 @@ export const Farm = {
     for (const a of l) if (this.adult(a) && !KINDS[a.k].pet) (a.sx === 'm' ? m : f)[KINDS[a.k].g] = 1;
     return Object.keys(f).some((g) => m[g]);
   },
-  simPens(dt) {
+  simPens(real) {
     // co pół sekundy, tylko gospodarz
+    const dt = real / TEMPO;
     const CK = this.ck,
       GR = GRASS[CK.s];
     const crowd = new Map(),
@@ -552,8 +553,8 @@ export const Farm = {
         a.hl = Math.min(1, a.hl + dt / 240);
         if (a.hl > 0.8) a.wr = 0;
       }
-      a.y += dt / YEAR;
-      a.li = clamp(a.li + ((this.cond(a) - 0.6) * 0.06 * dt) / YEAR, 0.75, 1.2);
+      a.y += real / YEAR;
+      a.li = clamp(a.li + ((this.cond(a) - 0.6) * 0.06 * real) / YEAR, 0.75, 1.2);
       {
         const lf = this.lifeOf(a);
         if (a.y > lf) {
@@ -563,7 +564,7 @@ export const Farm = {
           a.wo = 1;
           this.say('toast', `${aniName(a)} jest już bardzo stare i niedługo odejdzie.`);
         }
-      } // rok to cztery pory roku, 48 minut gry
+      } // rok to cztery pory roku, 4 godziny gry
       const full = this.kg0(a) * (a.ag === undefined ? 1 : 0.08 + 0.92 * a.ag),
         to = full * (0.78 + 0.36 * a.n1);
       a.kg += (to - a.kg) * Math.min(1, dt / 60);

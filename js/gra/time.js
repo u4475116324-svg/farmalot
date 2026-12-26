@@ -2,9 +2,11 @@
 import { HOURS, mixHour, U, clamp } from '../grafika/engine.js';
 import * as THREE from 'three';
 
-export const DAY = 360,
+// TEMPO zwalnia wszystko, co żyje: dobę, wzrost roślin, jajka, mleko, wełnę, obornik, głód i narodziny. Liczby w danych są dla TEMPO 1 (doba 6 minut).
+export const TEMPO = 5,
+  DAY = 360 * TEMPO,
   SDAYS = 2,
-  YEAR = DAY * SDAYS * 4; // doba: 6 minut, pora roku: 2 doby, rok: 48 minut
+  YEAR = DAY * SDAYS * 4; // doba: 30 minut, pora roku: 2 doby, rok: 4 godziny
 export const SEASONS = ['wiosna', 'lato', 'jesień', 'zima'];
 const T0 = 8 / 24,
   ramp = (x, a, b) => clamp((x - a) / (b - a));

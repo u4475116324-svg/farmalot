@@ -5,3 +5,4 @@ window.G={
  veh(t,x,z,r=0){const W=__k.W;const i=W.s.nid++;W.s.veh.push({i,t,x,z,r});return i},
  at(x,z){const g=__k.W.me.G.position;g.x=x;g.z=z;for(let i=0;i<60;i++)__k.step(.033)}
 };
+;G.cel=(k,a)=>{const W=__k.W,m=W.me.G.position,w=W.pace&&W.pace.get(a.i)||[a.x,a.z,0,0],t=.32+Math.hypot(w[0]-m.x,w[1]-m.z)*.045;W.prep(k,a);W.aimAt(w[0]+w[2]*t,w[1]+w[3]*t);W.stm=Math.max(W.stm??1,.2);W.throwNow()};
