@@ -74,6 +74,8 @@ export class Commands {
     } else if (t === 'thr') {
       if (a[0] === 'lasso') this.tossLasso(a[6], a[3], a[4], a[5]);
       else this.toss(...a);
+    } else if (t === 'exam') {
+      if (a[0] === this.myId) this.app.exam?.(a[1]);
     } else if (t === 'reel') {
       if (a[0] === this.myId) this.rlT = this.t + a[1];
     } else if (t === 'snack') {

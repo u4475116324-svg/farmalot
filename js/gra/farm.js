@@ -5,7 +5,7 @@ import { VEH, vehicle, bigbag, barrow } from '../grafika/vehicles.js';
 import { CROPS, GOODS, KINDS, KG, FEED, PASZE, raw, rawMix, likes, aniName } from '../dane/data.js';
 import * as BL from '../grafika/buildings.js';
 import { look, randomDna, okDna, cross, diet, coat, furName, sizeName, kgOf, TIER, TIERV, KL, oneIn, gear } from '../genetyka/genes.js';
-import { slotsOf, WAY } from './wild.js';
+import { WAY } from './wild.js';
 import { plant, seedName } from '../genetyka/plants.js';
 import { cosy } from './shelter.js';
 import { TEMPO, YEAR, GRASS, BIRTH } from './time.js';
@@ -82,6 +82,7 @@ export const Farm = {
     if (a.tt) o.tt = a.tt;
     if (a.fr) o.fr = 1;
     if (a.star && a.wild) o.star = 1;
+    if (a.xm) o.xm = a.xm; // zbadane: 1 lupą, 2 w gabinecie
     if (!lite) {
       o.d = a.d;
       if (a.u) o.u = a.u;
@@ -264,7 +265,7 @@ export const Farm = {
       L = look(a.k, a.d),
       kg = a.kg >= 10 ? Math.round(a.kg) : a.kg.toFixed(1).replace('.', ','),
       sex = D.pet ? '' : this.adult(a) ? (a.sx === 'm' ? 'Samiec. ' : 'Samica. ') : `Młode, dorośnie w ${Math.round(a.ag * 100)}%. `,
-      how = `Umaszczenie: ${coat(L)}. Futro ${furName(L)}, ${sizeName(L)}, ${kg} kg.${L.hidden.length ? ` Ukryte w genach: ${L.hidden.join(', ')}.` : ''}`,
+      how = `Umaszczenie: ${coat(L)}. Zwierzę ${sizeName(L)}, futro ${furName(L)}, ${kg} kg.${a.xm & 2 && L.hidden.length ? ` Ukryte w genach: ${L.hidden.join(', ')}.` : ''}`,
       base = { id: a.i, tier: L.tier, rank: TIER[L.tier], odds: oneIn(L.odds) };
     if (a.wild)
       return {
@@ -273,22 +274,13 @@ export const Farm = {
         text: `${sex}${how} ${a.sn !== undefined && WAY[a.k] ? `Jak złapać: ${WAY[a.k].t}. ` : 'Podchodź powoli, bieg płoszy. '}Lubi: ${D.like.map((q) => GOODS[q].n).join(', ')}.`,
         stats: { Zaufanie: this.bar5(a.T) },
       };
-    const gr = gear(L),
-      five = (v) => Math.round(1 + v * 4),
-      sl = slotsOf(a),
-      ex =
-        D.ride || sl
-          ? ` Na wyprawie: siła ${five(gr.pow)}, ${D.ride ? `szybkość ${five(gr.run)}, ` : ''}wytrzymałość ${five(gr.stam)}, ciepło ${five(gr.warm)} na 5${sl ? `, klatki ${sl}` : ''}.${a.sd ? ` ${a.sd > 1 ? 'Siodło robocze' : 'Siodło'}: uciągnie ${this.pull(a)}, przypięte ${this.pulled(a)}.` : ''}${D.ride && gr.perk ? ` ${gr.perk}.` : ''}`
-          : '',
-      V = this.appraise(a),
+    const E = diet(a.di, a.dq),
       life = this.lifeOf(a),
-      E = diet(a.di, a.dq),
-      lat = (v) => {
-        v = Math.round(v);
-        return v + (v === 1 ? ' rok' : v % 10 > 1 && v % 10 < 5 && (v % 100 < 12 || v % 100 > 14) ? ' lata' : ' lat');
-      },
-      age = a.y < 1 ? `${Math.max(1, Math.round(a.y * 12))} mies.` : lat(a.y),
-      mix = E.mix.length ? ` Dieta daje młodym: ${E.mix.map((m) => m.t).join(', ')}.` : '';
+      n = Math.round(a.y),
+      age =
+        a.y < 1
+          ? `${Math.max(1, Math.round(a.y * 12))} mies.`
+          : `${n} ${n === 1 ? 'rok' : n % 10 > 1 && n % 10 < 5 && (n % 100 < 12 || n % 100 > 14) ? 'lata' : 'lat'}`;
     const st = {
         Zdrowie: this.bar5(a.hl),
         Najedzenie: this.bar5(a.n1),
@@ -318,7 +310,7 @@ export const Farm = {
     return {
       ...base,
       name: aniName(a),
-      text: `${sex}Wiek: ${age}, dożyje około ${Math.floor(life * 0.92)}–${Math.ceil(life * 1.08)} lat. Warte około ${V.sum} monet (gatunek ${Math.round(V.kind)}, geny ${Math.round(V.gene)}, praca hodowcy ${Math.round(V.work)}).${need} ${a.zz ? 'Śpi. ' : ''}${how}${a.gn ? ` Pokolenie ${a.gn}.` : ''}${mix}${ex}`,
+      text: `${sex}Wiek: ${age}. Warte około ${this.value(a)} monet.${need}${a.zz ? ' Śpi.' : ''} ${how}`,
       stats: st,
       foot: a.u ? 'Nr ' + nice(a.u) : 'Numer w przygotowaniu',
       u: a.u,
@@ -438,9 +430,10 @@ export const Farm = {
           dom: 'Dom',
           workshop: 'Warsztat',
           store: 'Magazyn',
+          lab: 'Gabinet hodowcy',
         }[P.b.t]
       : 'Zagroda';
-    if (P.b && ['green', 'dom', 'workshop', 'store'].includes(P.b.t)) return null;
+    if (P.b && ['green', 'dom', 'workshop', 'store', 'lab'].includes(P.b.t)) return null;
     if (!l.length) return [`${nm}, ${P.n} m²`, P.b && P.b.t === 'arena' ? 'tu szkolisz konie' : 'pusta'];
     const F = [...P.cells].map((k) => this.C.get(k)).filter(Boolean),
       f = F.filter((p) => p.t === 'trough').reduce((s, p) => s + (p.f || 0), P.b ? P.b.f || 0 : 0),

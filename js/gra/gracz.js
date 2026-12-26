@@ -715,6 +715,12 @@ export class Player {
               : { label: 'Donieś', sub: 'brak: ' + ls, miss: `Na ${STAGES[b.s]} brakuje: ${ls}.`, time: 1 },
           );
         else c(x, z, 0.2, this.mk('build', 'Buduj', ['work', b.i], { sub: STAGES[b.s] + ' ' + Math.round(b.w * 100) + '%' }));
+      } else if (b.t === 'lab') {
+        const d = BL.DEF.lab.d / 2;
+        for (const v of [d + 0.6, 1.3]) {
+          const [x, z] = BL.toWorld(b, 0, v);
+          c(x, z, 0.3, { label: 'Gabinet', sub: 'zbadaj geny', time: 0, run: () => this.app.open('flock'), once: 1 }, 0.6);
+        }
       } else if (b.t === 'store') {
         const d = BL.DEF.store.d / 2;
         for (const v of [d + 0.6, 0.6, -0.9]) {

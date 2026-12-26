@@ -17,6 +17,12 @@ export const TOOLS = {
   scythe: { n: 'Kosa', d: 'Kosisz nią trawę na siano, czyli karmę dla zwierząt.', price: 32, craft: { wood: 3, stone: 2 } },
   brush: { n: 'Szczotka', d: 'Czyste zwierzę ma lepszą kondycję, więcej daje i jest więcej warte.', price: 14, craft: { wood: 2 } },
   barrow: { n: 'Taczka', d: 'Przewieziesz nią big baga bez ładowarki, tylko wolniej.', price: 45, craft: { wood: 6, stone: 2 } },
+  lupa: {
+    n: 'Lupa hodowcy',
+    d: 'Dokładnie mierzy zwierzę, przy którym stoisz: siłę, szybkość, wydajność, długość życia i resztę. Pobiera też próbkę dla gabinetu.',
+    price: 40,
+    cat: 'Zagroda i ogród',
+  },
   saddle: {
     n: 'Siodło',
     d: 'Na konia, kucyka, krowę albo alpakę. Przypniesz do niego liny i poprowadzisz kilka zwierząt naraz.',
@@ -468,6 +474,15 @@ export const BUILDS = {
     price: 60,
     need: [{ stone: 4 }, { wood: 6 }, { wood: 6 }, { wood: 4 }],
     work: 2,
+  },
+  lab: {
+    n: 'Gabinet hodowcy',
+    d: 'Bada geny zwierząt, od których masz próbkę z lupy. Pokazuje ukryte cechy i pozwala przewidzieć, jakie młode da para.',
+    w: 5,
+    d2: 5,
+    price: 160,
+    need: [{ stone: 8 }, { wood: 8, stone: 4 }, { wood: 6 }, { wood: 4, glass: 4 }],
+    work: 3,
   },
   store: {
     n: 'Magazyn',

@@ -9,6 +9,7 @@ import { SHOP, shopModel } from './dane/parts.js';
 import { Net } from './siec/net.js';
 import { show as beast } from './grafika/fauna.js';
 import { look, coat, TIER, TIERC, oneIn } from './genetyka/genes.js';
+import { zwierze } from './okna/zwierze.js';
 import { plant, seedKey, seedName, seedClass, qClass } from './genetyka/plants.js';
 import { check } from './genetyka/cert.js';
 import { light, paint, smoothKey } from './gra/time.js';
@@ -18,7 +19,7 @@ import { offers, THEMES, WAY, XB, SNACK } from './gra/wild.js';
 import { slot, unbox, homePart, MAXSLOT } from './gra/dock.js';
 import { slug, lobby } from './siec/room-p2p.js';
 
-const VER = '0.16.0',
+const VER = '0.17.0',
   $ = (id) => document.getElementById(id),
   cv = $('c'),
   show = (id, on) => ($(id).hidden = !on),
@@ -223,13 +224,14 @@ const app = {
   },
   toast(t) {
     $('toast').textContent = t;
-    $('toast').className = 'on';
+    $('toast').className = 'on' + (LOW.includes(openN) ? ' low' : '');
     clearTimeout(tt);
     tt = setTimeout(() => ($('toast').className = ''), 1800 + t.length * 45);
   },
   info(p) {
     const A = p.id !== undefined && W.ani && W.ani(p.id);
     show('cpic', !!A);
+    show('more', !!A);
     show('crank', p.tier >= 0);
     show('codd', !!p.odds);
     txt('codd', p.odds || '');
@@ -263,6 +265,7 @@ const app = {
     }
     show('card', true);
   },
+  exam: (i) => insp.done(i),
   pop(x, y, z, t) {
     const e = el('div', 'pop', t);
     $('labels').append(e);
@@ -1224,6 +1227,7 @@ function hud() {
   if (performance.now() - boxT > 300) {
     boxT = performance.now();
     if (openN === 'box') boxUi();
+    if (openN === 'insp') insp.draw();
     const n = bulk(S),
       hot = n > W.bagMax();
     txt('bagN', String(n));
@@ -1434,7 +1438,8 @@ function arrows() {
 }
 
 /* ---------- okna ---------- */
-const SHEETS = ['box', 'klucz', 'exp', 'flock', 'isl', 'save', 'shop', 'sell', 'craft', 'bags', 'crew', 'menu'];
+const LOW = ['insp', 'flock', 'box', 'bags']; // przy tych oknach komunikat jest na dole, żeby nie zasłaniał treści
+const SHEETS = ['insp', 'box', 'klucz', 'exp', 'flock', 'isl', 'save', 'shop', 'sell', 'craft', 'bags', 'crew', 'menu'];
 let cart = {},
   cat = '',
   openN = null;
@@ -1443,6 +1448,7 @@ function openSheet(n) {
   openN = n;
   for (const s of SHEETS) show(s, s === n);
   show('veil', !!n);
+  $('toast').classList.toggle('low', LOW.includes(n));
   if (!n) return;
   for (const k in KEY) delete KEY[k];
   stickOff();
@@ -1969,15 +1975,11 @@ function herd() {
             el(
               'p',
               'mut',
-              `${KINDS[a.k].pet ? '' : a.sx === 'm' ? 'samiec, ' : 'samica, '}${y}, ${a.kg >= 10 ? Math.round(a.kg) : a.kg.toFixed(1).replace('.', ',')} kg${L.hidden.length ? ', ukryte: ' + L.hidden.join(', ') : ''}`,
+              `${a.xm & 2 ? 'geny zbadane, ' : a.xm & 1 ? 'zmierzone, ' : ''}${KINDS[a.k].pet ? '' : a.sx === 'm' ? 'samiec, ' : 'samica, '}${y}, ${a.kg >= 10 ? Math.round(a.kg) : a.kg.toFixed(1).replace('.', ',')} kg${a.xm & 2 && L.hidden.length ? ', ukryte: ' + L.hidden.join(', ') : ''}`,
             ),
           );
           e.append(i, m, price(String(v)));
-          e.onclick = () => {
-            openSheet(null);
-            cardA = a;
-            app.info(W.aniInfo(a));
-          };
+          e.onclick = () => insp.open(a, W.labNear(W.me.G.position) && a.xm & 1 ? 'geny' : undefined);
           return e;
         })
       : [el('p', '', 'Na tej wyspie nie masz jeszcze swoich zwierząt.')]),
@@ -1990,6 +1992,8 @@ function herd() {
     if (!todo.length || openN !== 'flock') clearInterval(hT);
   }, 40);
 }
+const insp = zwierze({ $, el, face, openSheet, world: () => W, isOpen: () => openN === 'insp' });
+$('more').onclick = () => cardA && insp.open(cardA, 'cialo');
 /* ---------- wyprawy: łódź w porcie ---------- */
 function toBoat(...cmd) {
   // wypływa, a gdy nic się nie stało, mówi dlaczego

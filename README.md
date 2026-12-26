@@ -48,6 +48,14 @@ Pokój działa, dopóki gospodarz ma grę otwartą i na wierzchu. Gospodarzem na
 - **Jazda:** pojazd jedzie tam, gdzie wychylisz gałkę, i skręca tylko w ruchu, po łuku. Gałka do tyłu hamuje, a potem cofa.
 - **Maszyny:** ciągnik ciągnie pług, siewnik i przyczepę; kombajn kosi pszenicę i kukurydzę do big bagów; ładowarka wozi big bagi i zgarnia obornik.
 
+## Badanie zwierząt
+
+Dotknij zwierzęcia dwa razy i wybierz **Zbadaj dokładniej** albo wybierz je z listy **Stado**.
+
+- **Na oko** widać stan, dietę, wartość i rodzinę, a cechy tylko w przybliżeniu. **Oko hodowcy** (5 stopni) rośnie z każdym badaniem i zawęża widełki.
+- **Lupa hodowcy** (40 monet) mierzy dokładnie: siłę, szybkość, odporność, wydajność, płodność, długość życia i budowę. Działa z bliska, także na złapane dzikie zwierzę, i pobiera próbkę.
+- **Gabinet hodowcy** (budynek) za 15 monet pokazuje obie wersje każdego genu i ukryte cechy. Dla dwóch zbadanych zwierząt zakładka **Para** liczy tysiąc możliwych młodych: szanse na klasy, wzory, rzadkie kolory i cechy.
+
 ## Torba, skrzynie i magazyn
 
 - **Torba** (koszyk u góry) mieści 150 sztuk bez zwalniania. Cięższa spowalnia cię na piechotę. Każda dodatkowa osoba na tej samej wyspie zwiększa limit o połowę. Dziesięć nasion liczy się jak jedna sztuka, narzędzia nic nie ważą.
