@@ -3,7 +3,7 @@ import * as THREE from 'three';
 
 export const SEA = -0.95;
 export const cfg = { hq: true, calm: matchMedia('(prefers-reduced-motion:reduce)').matches };
-export const U = { time: { value: 0 }, wind: { value: 0 }, glow: { value: 0.35 } };
+export const U = { time: { value: 0 }, wind: { value: 0 }, glow: { value: 0.35 }, season: { value: new THREE.Vector4(0, 0, 0, 0) } }; // season: jesień, śnieg, gołe drzewa
 
 // maska kratek zajętych przez budynki i grządki: trawa i kwiatki chowają się pod nimi
 export const MASK = 160, mask = new Uint8Array(MASK * MASK);
@@ -157,18 +157,37 @@ export const M = {
   glass: new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.32, depthWrite: false }),
   ghost: new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.2, depthWrite: false }),
 };
-M.leaf.onBeforeCompile = windy;
+// pory roku: x jesień, y śnieg, z gołe drzewa; mode 0 ziemia, 1 liście, 2 tylko śnieg na wierzchu
+const seasonal = (sh, mode) => {
+  sh.uniforms.uS = U.season; sh.vertexShader = 'uniform vec4 uS;\n' + sh.vertexShader.replace('#include <color_vertex>', `#include <color_vertex>
+  { vec3 c=vColor.rgb; float up=smoothstep(.3,.75,normal.y), gr=smoothstep(.0,.08,c.g-c.r)*smoothstep(.0,.05,c.g-c.b), ev=smoothstep(.3,.42,c.b/max(c.g,.001));
+  ${mode === 1 ? `
+  #ifdef USE_INSTANCING
+  float hs=fract(sin(dot(floor(instanceMatrix[3].xz),vec2(12.99,78.23)))*43758.5);
+  #else
+  float hs=.4;
+  #endif
+  float l=c.g*1.25; vec3 au=mix(mix(vec3(1.5,.95,.1),vec3(1.7,.42,.05),smoothstep(.25,.5,hs)),vec3(1.25,.17,.07),smoothstep(.62,.85,hs))*l;
+  c=mix(c,au,gr*(1.-ev)*uS.x); c=mix(c,vec3(.30,.235,.19)*(.6+l*.9),gr*(1.-ev)*uS.z*.85); c=mix(c,vec3(.84,.9,.96),uS.y*up*.93);` : mode === 0 ? `
+  c=mix(c,vec3(c.g*1.02,c.g*.72,c.b*.75),gr*uS.x*.66); c=mix(c,vec3(.80,.87,.95)*(.93+c.g*.16),uS.y*max(gr*.94,up*.55));` : `
+  c=mix(c,vec3(.82,.88,.95),uS.y*up*.95);`}
+  vColor.rgb=c; }`);
+};
+M.leaf.onBeforeCompile = (sh) => { windy(sh); seasonal(sh, 1); }; M.leaf.customProgramCacheKey = () => 'lisc';
+export const wind = windy;
+M.ground = new THREE.MeshLambertMaterial({ vertexColors: true }); M.ground.onBeforeCompile = (sh) => seasonal(sh, 0); M.ground.customProgramCacheKey = () => 'ziemia';
+M.top = new THREE.MeshLambertMaterial({ vertexColors: true }); M.top.onBeforeCompile = (sh) => seasonal(sh, 2); M.top.customProgramCacheKey = () => 'dach';
 M.deco = new THREE.MeshLambertMaterial({ vertexColors: true });
-M.deco.onBeforeCompile = (sh) => { windy(sh); sh.uniforms.uM = U.mask; sh.vertexShader = 'uniform sampler2D uM;\n' + sh.vertexShader.replace('float wk=sway*uW;', `float wk=sway*uW; if(texture2D(uM,(floor(wq.xz)+${(MASK / 2 + 0.5).toFixed(1)})/${MASK.toFixed(1)}).r>.5) transformed.y=-3.;`); };
+M.deco.customProgramCacheKey = () => 'trawa'; M.deco.onBeforeCompile = (sh) => { windy(sh); seasonal(sh, 0); sh.uniforms.uM = U.mask; sh.vertexShader = 'uniform sampler2D uM;\n' + sh.vertexShader.replace('float wk=sway*uW;', `float wk=sway*uW; if(texture2D(uM,(floor(wq.xz)+${(MASK / 2 + 0.5).toFixed(1)})/${MASK.toFixed(1)}).r>.5||uS.y>.45+.4*fract(wq.x*.37+wq.z*.71)) transformed.y=-3.;`); };
 M.glow.onBeforeCompile = (sh) => { sh.uniforms.uG = U.glow; sh.fragmentShader = 'uniform float uG;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb*=uG;'); };
 
 /* ---------- Kit: komplet siatek (bryły, liście, światła, szkło) jednego kawałka sceny ---------- */
 export class Kit {
   constructor(seed = 1) { this.g = new Geo(seed); this.l = new Geo(seed + 1, true); this.w = new Geo(seed + 2); this.q = new Geo(seed + 3); this.r = rng(seed + 9); this.all = [this.g, this.l, this.w, this.q]; }
   at(x, y, z, ry, fn, s = 1) { for (const a of this.all) a.push(x, y, z, ry, s); fn(this); for (const a of this.all) a.pop(); return this; }
-  build(parent, leaf = M.leaf, cast = true) {
+  build(parent, leaf = M.leaf, cast = true, solid = M.solid) {
     const G = new THREE.Group();
-    if (this.g.p.length) G.add(this.g.mesh(M.solid, cast));
+    if (this.g.p.length) G.add(this.g.mesh(solid, cast));
     if (this.l.p.length) G.add(this.l.mesh(leaf, cast));
     if (this.w.p.length) G.add(this.w.mesh(M.glow, false));
     if (this.q.p.length) { const m = this.q.mesh(M.glass, false); m.renderOrder = 2; G.add(m); }

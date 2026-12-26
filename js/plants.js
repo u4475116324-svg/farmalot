@@ -2,7 +2,7 @@
 // Zwykłe nasiona ze sklepu są niejednorodne: każda roślina losuje własne geny z niskiego zakresu, więc od czasu do czasu trafia się lepsza.
 import * as THREE from 'three';
 import { CROPS } from './data.js';
-import { M } from './engine.js';
+import { wind } from './engine.js';
 
 const P = { s: 0, c: 1, v: 2, y: 3, t: 4, r: 5, m: 6 }; // s wielkość, c kolor, v smak, y plenność, t tempo wzrostu, r odporność na suszę, m odcień
 const LEN = 14, cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), d36 = (s, i) => parseInt(s[i], 36) || 0, c36 = (n) => Math.round(cl(n, 0, 35)).toString(36), av = (d, n) => (d36(d, P[n] * 2) + d36(d, P[n] * 2 + 1)) / 70;
@@ -47,5 +47,5 @@ export function tintable(geo, kind) { // aF: czy wierzchołek należy do owocu i
   for (let i = 0; i < n; i++) if (fn(c.getX(i), c.getY(i), c.getZ(i))) { f[i] = lum(i); s += f[i]; m++; } if (m) { s /= m; for (let i = 0; i < n; i++) if (f[i]) f[i] = cl(f[i] / s, 0.35, 1.5); } geo.setAttribute('aF', new THREE.BufferAttribute(f, 1)); return geo;
 }
 export const MP = new THREE.MeshLambertMaterial({ vertexColors: true });
-MP.onBeforeCompile = (sh) => { M.leaf.onBeforeCompile(sh); sh.vertexShader = 'attribute float aF;attribute vec4 aT;\n' + sh.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n vColor.rgb=mix(vColor.rgb,aT.rgb*aF,step(.01,aF)*aT.a);'); };
+MP.onBeforeCompile = (sh) => { wind(sh); sh.vertexShader = 'attribute float aF;attribute vec4 aT;\n' + sh.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n vColor.rgb=mix(vColor.rgb,aT.rgb*aF,step(.01,aF)*aT.a);'); };
 MP.customProgramCacheKey = () => 'roslina';

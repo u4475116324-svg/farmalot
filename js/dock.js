@@ -11,7 +11,7 @@ import * as BL from './buildings.js';
 const H = N / 2, FL = Math.floor, R = Math.random, key = (x, z) => x + ',' + z, un = (k) => k.split(',').map(Number), inc = (o, k, n = 1) => { o[k] = (o[k] || 0) + n; if (o[k] <= 0) delete o[k]; };
 export const PK = ['coins', 'inv', 'mat', 'goods', 'seeds', 'tools', 'plans', 'st', 'gq'], MAXDOCK = 4, PORT = [17.3, 3.9];
 const nat = (t) => t.startsWith('t_') || t === 'rock' || t === 'stump' || t === 'mown', num = (v, d = 0) => (Number.isFinite(+v) ? +v : d), inHome = (x, z) => x >= -H && x < H && z >= -H && z < H, grid = (v) => FL((v + H) / N);
-const HARD = { order: 1, sell: 1, sells: 1, sellani: 1, sellbags: 1, buy: 1, place: 1, take: 1, site: 1 }, XZ0 = { till: 1, sow: 1, water: 1, fert: 1, harv: 1, chop: 1, stump: 1, mine: 1, apple: 1, take: 1, belt: 1, mow: 1, feed: 1, pour: 1, scoop: 1 };
+const HARD = { order: 1, sell: 1, sells: 1, sellani: 1, sellbags: 1, buy: 1, nap: 1, place: 1, take: 1, site: 1 }, XZ0 = { till: 1, sow: 1, water: 1, fert: 1, harv: 1, chop: 1, stump: 1, mine: 1, apple: 1, take: 1, belt: 1, mow: 1, feed: 1, pour: 1, scoop: 1 };
 
 /* ================= własne wyspy: do pięciu zapisów ================= */
 export const MAXSLOT = 5; const META = 'farmalot-wyspy';
@@ -27,7 +27,7 @@ export const slot = {
 
 /* ================= pakowanie wyspy do podróży ================= */
 export function unbox(s) { // paczki czekające w porcie wypakowują się same przed wypłynięciem
-  let n = 0; const give = (id, q, dna) => { const [t, k, g] = id.split(':'); n++; if (t === 'A') { if (KINDS[k]) s.ani.push({ i: s.nid++, k, x: 8 + R() * 3, z: -2 + R() * 4, r: 0, T: 0.5, wild: 0, sx: g === 'm' ? 'm' : 'f', ...(dna ? { d: dna } : {}) }); } else if (t === 'V') { if (VEH[k]) s.veh.push({ i: s.nid++, t: k, x: 6 + (s.veh.length % 3) * 3, z: -3 + (s.veh.length % 2) * 4, r: 0 }); } else inc(s[{ T: 'tools', S: 'seeds', P: 'plans', M: 'mat', C: 'inv' }[t]], k, q); };
+  let n = 0; const give = (id, q, dna) => { const [t, k, g] = id.split(':'); n++; if (t === 'A') { if (KINDS[k]) s.ani.push({ i: s.nid++, k, x: 8 + R() * 3, z: -2 + R() * 4, r: 0, T: 0.5, wild: 0, sx: g === 'm' ? 'm' : 'f', ...(dna ? { d: dna } : {}) }); } else if (t === 'V') { if (VEH[k]) s.veh.push({ i: s.nid++, t: k, x: 6 + (s.veh.length % 3) * 3, z: -3 + (s.veh.length % 2) * 4, r: 0 }); } else inc(s[{ T: 'tools', S: 'seeds', P: 'plans', M: 'mat', C: 'inv', F: 'goods' }[t]], k, q); };
   s.veh ||= []; for (const p of [...(s.pal || []), ...(s.order || [])]) if (p.t === 'box') for (const [id, q] of p.l) give(id, q); else if (SHOP[p.t]) give(p.t, p.n, p.d); s.pal = []; s.order = null; s.first = 0; return n;
 }
 export const homePart = (s) => ({ cells: s.cells.filter(([x, z]) => inHome(x, z)), bld: (s.bld || []).filter((b) => inHome(b.x, b.z)), ani: (s.ani || []).filter((a) => inHome(a.x, a.z)), items: (s.items || []).filter((a) => inHome(a.x, a.z)), veh: (s.veh || []).filter((a) => inHome(a.x, a.z)), bags: (s.bags || []).filter((a) => inHome(a.x, a.z)), s: Object.fromEntries(PK.map((k) => [k, s[k] ?? {}])) });

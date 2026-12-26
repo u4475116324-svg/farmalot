@@ -9,7 +9,7 @@ const win = (x, w = 0.9) => ({ x, w, b: 0.62, h: 0.8, win: 1 }), dr = (w, h) => 
 // open: otwory w ścianach: przód (+z), prawa (+x), tył, lewa
 export const DEF = {
   dom: { w: 7, d: 6, h: 1.95, rh: 2.1, skin: 'plaster', roof: BEET, leaf: '#3f8f8f', floor: '#d3a06c', chim: 1, flowers: 1, open: [[dr(1.25, 1.55), win(-2.2, 1), win(2.2, 1)], [win(-1.3), win(1.3)], [win(-1.6), win(1.6)], [win(0, 1.2)]] },
-  coop: { w: 4, d: 4, h: 1.5, rh: 1.3, skin: 'plank', c: '#d9a76f', c2: '#fff4e6', roof: '#3f8f8f', leaf: BEET, floor: '#d9b86a', open: [[dr(1.15, 1.35)], [win(0, 0.8)], [], [win(0, 0.8)]] },
+  coop: { w: 4, d: 4, h: 1.5, rh: 1.3, skin: 'plank', c: '#d9a76f', c2: '#fff4e6', roof: '#3f8f8f', leaf: BEET, floor: '#d9b86a', gap: 1, open: [[dr(1.15, 1.35)], [win(0, 0.8)], [], [win(0, 0.8)]] },
   workshop: { w: 5, d: 5, h: 1.85, rh: 1.6, skin: 'stone', c: '#c98f5a', c2: DWOOD, roof: '#e07a2e', leaf: DWOOD, floor: '#b98a5c', chim: 1, open: [[dr(1.25, 1.5), win(-1.65, 0.8)], [win(-1, 0.9), win(1, 0.9)], [win(0, 1.2)], []] },
   barn: { w: 8, d: 6, h: 2.2, rh: 2.4, skin: 'plank', c: '#b5473f', c2: '#fff4e6', roof: '#5f6b74', leaf: '#8e322f', floor: '#d9b86a', open: [[dr(2, 1.9), win(-2.7, 0.8), win(2.7, 0.8)], [win(-1.5), win(1.5)], [win(-2), win(2)], [win(-1.5), win(1.5)]] },
   stable: { w: 8, d: 6, h: 2.2, rh: 2.2, skin: 'stone', c: '#a5673c', c2: '#fff4e6', roof: '#8b1639', leaf: DWOOD, floor: '#d9b86a', open: [[dr(2, 1.9), win(-2.7, 0.8), win(2.7, 0.8)], [win(-1.5), win(1.5)], [win(-2.4), win(0), win(2.4)], [win(-1.5), win(1.5)]] },
@@ -33,7 +33,7 @@ function wall(k, d, i, low) {
     const bx = (a, b, y0, y1) => { y1 = Math.min(y1, cut); if (y1 - y0 > 0.02 && b - a > 0.02) SKIN[d.skin](k, d, a, b, y0, y1); }; let x = -L / 2;
     for (const o of [...d.open[i]].sort((p, q) => p.x - q.x)) {
       const a = o.x - o.w / 2, b = o.x + o.w / 2; bx(x, a, 0, H); if (o.b) bx(a, b, 0, o.b); bx(a, b, o.b + o.h, H); x = b;
-      if (o.door) { for (const s of [-1, 1]) k.g.box(o.x + (s * (o.w + 0.1)) / 2, 0, -0.08, 0.13, Math.min(o.h + 0.06, cut + 0.04), 0.28, tr); if (!low) k.g.box(o.x, o.h, -0.08, o.w + 0.26, 0.15, 0.3, tr); k.g.box(o.x, -0.03, 0.3, o.w + 0.4, 0.11, 0.6, STONE); }
+      if (o.door) { for (const s of [-1, 1]) k.g.box(o.x + (s * (o.w + 0.1)) / 2, 0, -0.08, 0.13, Math.min(o.h + 0.06, cut + 0.04), 0.28, tr); if (!low) k.g.box(o.x, o.h, -0.08, o.w + 0.26, 0.15, 0.3, tr); if (d.gap) { k.g.box(o.x, -0.02, 0.38, o.w - 0.1, 0.07, 0.85, WOOD, { rx: 0.05 }); for (let q = 0; q < 4; q++) k.g.box(o.x, 0.05 - q * 0.012, 0.08 + q * 0.2, o.w - 0.16, 0.035, 0.05, DWOOD, { ch: 0 }); } else k.g.box(o.x, -0.03, 0.3, o.w + 0.4, 0.11, 0.6, STONE); }
       if (o.win && !low) { k.g.box(o.x, o.b - 0.05, -0.08, o.w + 0.12, 0.09, 0.3, tr); k.g.box(o.x, o.b + o.h - 0.03, -0.08, o.w + 0.12, 0.09, 0.28, tr); for (const s of [-1, 1]) k.g.box(o.x + (s * o.w) / 2, o.b, -0.08, 0.09, o.h, 0.26, tr); k.g.box(o.x, o.b, -0.06, 0.05, o.h, 0.06, tr); k.g.box(o.x, o.b + o.h * 0.48, -0.06, o.w, 0.05, 0.06, tr); k.w.box(o.x, o.b, -0.09, o.w, o.h, 0.05, '#ffd889', { ch: 0, ao: 0 }); if (d.flowers) { k.g.box(o.x, o.b - 0.2, 0.12, o.w + 0.05, 0.18, 0.22, DWOOD); const n = Math.round(o.w / 0.17); for (let q = 0; q < n; q++) k.l.blob(o.x - o.w / 2 + (q + 0.5) * (o.w / n), o.b - 0.06, 0.13, 0.18, 0.18, 0.18, ['#e8709a', '#5aa548', '#f7c93e', '#5aa548'][q % 4], { sw: 0 }); } }
     }
     bx(x, L / 2, 0, H); for (const s of [-1, 1]) k.g.box((s * L) / 2, 0, -0.08, 0.2, Math.min(H, cut + 0.06), 0.26, tr);
@@ -70,7 +70,7 @@ const ROOM = {
 
 const cache = new Map(); export const flushBuildings = () => cache.clear();
 const grp = (draw, seed = 5) => { const k = new Kit(seed); draw(k); return [[k.g, M.solid], [k.l, M.leaf], [k.w, M.glow], [k.q, M.glass]].filter((q) => q[0].p.length).map(([a, mat]) => ({ geo: a.geometry(), mat })); };
-const get = (key, draw, seed) => { let r = cache.get(key); if (!r) cache.set(key, (r = grp(draw, seed))); return r; };
+const get = (key, draw, seed) => { let r = cache.get(key); if (!r) { cache.set(key, (r = grp(draw, seed))); if (key[0] === 'r' && !key.startsWith('room')) for (const p of r) if (p.mat === M.solid) p.mat = M.top; } return r; };
 const mesh = (parts, mat) => { const G = new THREE.Group(); for (const p of parts) { const m = new THREE.Mesh(p.geo, mat || p.mat); const s = !mat && p.mat !== M.glow && p.mat !== M.glass; m.castShadow = s; m.receiveShadow = !mat && p.mat !== M.glow; if (p.mat === M.glass) m.renderOrder = 3; G.add(m); } return G; };
 
 export function site(t, stage) { // rusztowanie danego etapu: 0 paliki, 1 fundament, 2 szkielet, 3 ściany
@@ -81,7 +81,7 @@ export function site(t, stage) { // rusztowanie danego etapu: 0 paliki, 1 fundam
 export function house(t) { // gotowy budynek z rozdzielonymi ścianami i dachem
   const d = DEF[t], G = new THREE.Group(); G.add(mesh(get('base' + t, (k) => base(k, d)))); G.add(mesh(get('room' + t, (k) => ROOM[t][0](k), 21))); const walls = [];
   for (let i = 0; i < 4; i++) { const f = mesh(get('w' + t + i, (k) => wall(k, d, i, false), 9 + i)), l = mesh(get('l' + t + i, (k) => wall(k, d, i, true), 9 + i)); l.visible = false; G.add(f, l); const a = sides(1, 1)[i]; walls.push({ f, l, nx: Math.sign(a[0]), nz: Math.sign(a[1]) }); }
-  const R = mesh(get('r' + t, (k) => roof(k, d), 17)); G.add(R); const o = d.open[0].find((q) => q.door), dbl = o && o.w > 1.6, leaves = !o ? [] : (dbl ? [-1, 1] : [-1]).map((s) => { const w = dbl ? o.w / 2 : o.w, l = K.leafDoor(w - 0.03, o.h - 0.03, d.leaf), P = new THREE.Group(); P.position.set((s * o.w) / 2, 0.02, d.d / 2 - 0.13); if (s > 0) l.rotation.y = Math.PI; P.add(l); G.add(P); return { P, s }; });
+  const R = mesh(get('r' + t, (k) => roof(k, d), 17)); G.add(R); const o = d.open[0].find((q) => q.door), dbl = o && o.w > 1.6, leaves = !o || d.gap ? [] : (dbl ? [-1, 1] : [-1]).map((s) => { const w = dbl ? o.w / 2 : o.w, l = K.leafDoor(w - 0.03, o.h - 0.03, d.leaf), P = new THREE.Group(); P.position.set((s * o.w) / 2, 0.02, d.d / 2 - 0.13); if (s > 0) l.rotation.y = Math.PI; P.add(l); G.add(P); return { P, s }; });
   return { G, walls, roof: R, leaves, d };
 }
 export function wholeModel(t, mat) { const h = house(t); if (mat) h.G.traverse((o) => { if (o.isMesh) { o.material = mat; o.castShadow = o.receiveShadow = false; } }); return h.G; }
@@ -95,4 +95,6 @@ export function rects(b) { // ściany i meble gotowego budynku w świecie; piąt
   const d = DEF[b.t], W = d.w / 2, D = d.d / 2, o = d.air ? 0 : d.open[0].find((q) => q.door).w / 2, t = 0.22, L = d.air === 2 ? [[-W, -D, W, -D + t], [-W, -D, -W + t, D], [W - t, -D, W, D], [-W, D - t, -1.5, D], [1.5, D - t, W, D], [-1.5, D - t, 1.5, D, 1], ...ROOM.arena[1].map((q) => [...q, 0, 0.55])] : d.air ? [[-W, -D, W, -D + t], ...[-W, -W / 3, W / 3, W].map((x) => [x - 0.16, D - 0.3, x + 0.16, D])] : [[-W, D - t, -o, D], [o, D - t, W, D], [W - t, -D, W, D], [-W, -D, W, -D + t], [-W, -D, -W + t, D], [-o, D - t, o, D, 1], ...ROOM[b.t][1]];
   return L.map((q) => { const [ax, az] = toWorld(b, q[0], q[1]), [bx, bz] = toWorld(b, q[2], q[3]); return [Math.min(ax, bx), Math.min(az, bz), Math.max(ax, bx), Math.max(az, bz), q[4] || 0, q[5] || 0]; });
 }
+// miejsca do spania wewnątrz: rzędy punktów z dala od mebli i wejścia, w świecie
+export function beds(b, r) { const d = DEF[b.t], W = d.w / 2 - 0.3 - r, D = d.d / 2 - 0.3 - r, st = b.t === 'coop' ? 0.5 : 1.15, F = ROOM[b.t][1], out = []; for (let z = -D; z <= D - (b.t === 'coop' ? 0.35 : 0.9); z += st) for (let x = -W; x <= W + 0.01; x += (2 * W) / Math.max(1, Math.round((2 * W) / st))) if (!F.some((q) => x > q[0] - r && x < q[2] + r && z > q[1] - r && z < q[3] + r)) out.push(toWorld(b, x, z)); return out; }
 export const inside = (b, x, z, m = 0.1) => { const [w, d] = size(b.t, b.r); return x > b.x + m && x < b.x + w - m && z > b.z + m && z < b.z + d - m; };

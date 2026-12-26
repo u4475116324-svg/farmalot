@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import * as K from './models.js';
 import { Kit, M } from './engine.js';
-import { TOOLS, CROPS, MATS, KINDS, BUILDS } from './data.js';
+import { TOOLS, CROPS, MATS, KINDS, BUILDS, GOODS, PASZE } from './data.js';
 import { VEH, vehicle } from './vehicles.js';
 import { wholeModel } from './buildings.js';
 
@@ -46,7 +46,7 @@ const kitCache = new Map();
 export const flushParts = () => kitCache.clear();
 export function geos(id, still) { // siatki jednego elementu, wspólne dla wszystkich egzemplarzy
   const key = id + (still ? '!' : ''); let r = kitCache.get(key);
-  if (!r) { const k = new Kit(id.length * 5 + 3); (PARTS[id] ? PARTS[id].draw : EXTRA[id])(k, still); r = [[k.g, M.solid], [k.l, M.leaf], [k.w, M.glow], [k.q, M.glass]].filter((q) => q[0].p.length).map(([a, mat]) => ({ geo: a.geometry(), mat })); kitCache.set(key, r); }
+  if (!r) { const k = new Kit(id.length * 5 + 3); (PARTS[id] ? PARTS[id].draw : EXTRA[id])(k, still); r = [[k.g, id === 'rock' || id.startsWith('t_') ? M.top : M.solid], [k.l, M.leaf], [k.w, M.glow], [k.q, M.glass]].filter((q) => q[0].p.length).map(([a, mat]) => ({ geo: a.geometry(), mat })); kitCache.set(key, r); }
   return r;
 }
 export const model = (id, still = true, mat) => { const G = new THREE.Group(); for (const p of geos(id, still)) { const m = new THREE.Mesh(p.geo, mat || p.mat); m.castShadow = !mat; m.receiveShadow = !mat; G.add(m); } return G; };
@@ -90,8 +90,9 @@ for (const [k, m] of Object.entries(MATS)) SHOP['M:' + k] = { n: m.N, d: m.d, pa
 for (const [k, a] of Object.entries(KINDS)) { const d = a.d + ' Umaszczenie losowe.' + (a.big ? ' Zejdzie na nabrzeże, dalej prowadzisz na linie.' : ''); SHOP['A:' + k] = { n: a.n, d, pack: 1, price: a.price, cat: 'Zwierzęta' }; if (!a.pet) SHOP[`A:${k}:m`] = { n: a.m, d: 'Samiec. Potrzebny, żeby w zagrodzie pojawiły się młode.', pack: 1, price: Math.round((a.price * 0.8) / 5) * 5, cat: 'Zwierzęta' }; }
 for (const [k, v] of Object.entries(VEH)) SHOP['V:' + k] = { n: v.n, d: v.d, pack: 1, price: v.price, cat: 'Maszyny' };
 for (const k of ORDER) SHOP['C:' + k] = { n: PARTS[k].n, d: PARTS[k].d, pack: PARTS[k].pack, price: PARTS[k].price, cat: PARTS[k].cat };
+for (const [k, f] of Object.entries(PASZE)) SHOP['F:' + k] = { n: f.N, d: f.d, pack: f.pack, price: f.price, cat: 'Pasze', small: 1 };
 export function shopModel(id) {
-  const [t, k, x] = id.split(':'), G = new THREE.Group(); if (t === 'C') return model(k); if (t === 'V') { G.add(vehicle(k)); return G; } if (t === 'P') { G.add(wholeModel(k)); return G; } if (t === 'A') { G.add(K.creature(k, x === 'm')); return G; }
+  const [t, k, x] = id.split(':'), G = new THREE.Group(); if (t === 'F') { const q = new Kit(4); K.sack(q, k, GOODS[k].c); q.build(G); return G; } if (t === 'C') return model(k); if (t === 'V') { G.add(vehicle(k)); return G; } if (t === 'P') { G.add(wholeModel(k)); return G; } if (t === 'A') { G.add(K.creature(k, x === 'm')); return G; }
   if (t === 'T') { const m = K.tool(k); m.rotation.set(0.25, 0.9, 0.5); G.add(m); return G; } if (t === 'M') { const q = new Kit(3); K.matPile(q, k); q.build(G); return G; }
   const m = new THREE.Mesh(K.crop(k), M.leaf); G.add(m); return G;
 }

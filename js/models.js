@@ -48,7 +48,7 @@ export function tree(k, x, z, kind = 'round', s = 1) {
       const n = 4; for (let i = 0; i < n; i++) { const R = 0.85 - i * 0.18, y = 0.5 + i * 0.5; l.cyl(0, y, 0, R, R * 0.42, 0.62, ['#2f7a58', '#348462', '#2c7254'][i % 3], 7, { ao: 0.3, off: i, sw: 0.03 }); if (kind === 'pinesnow') l.cyl(0, y + 0.3, 0, R * 0.72, R * 0.36, 0.34, '#f4f9fd', 7, { off: i, sw: 0.03 }); }
     } else if (kind === 'palm') {
       for (let i = 0; i < 6; i++) g.cyl(i * i * 0.022, i * 0.36, 0, 0.17 - i * 0.012, 0.13 - i * 0.012, 0.4, i % 2 ? '#a9794c' : '#9c6d43', 7);
-      for (let i = 0; i < 7; i++) { const a = (i / 7) * 6.28; l.at(0.75, 2.2, 0, a, (l) => { l.box(0.42, 0.06, 0, 0.8, 0.07, 0.3, '#4fae5a', { rz: 0.12 }); l.box(1.0, -0.02, 0, 0.62, 0.06, 0.24, '#5cbd63', { rz: -0.55 }); }); }
+      for (let i = 0; i < 7; i++) { const a = (i / 7) * 6.28; l.at(0.75, 2.2, 0, a, (l) => { l.box(0.42, 0.06, 0, 0.8, 0.07, 0.3, '#3fae7c', { rz: 0.12 }); l.box(1.0, -0.02, 0, 0.62, 0.06, 0.24, '#5cbd63', { rz: -0.55 }); }); }
       for (let i = 0; i < 3; i++) g.blob(0.75 + Math.cos(i * 2.1) * 0.2, 2.0, Math.sin(i * 2.1) * 0.2, 0.2, 0.2, 0.2, '#7b4a2c');
     } else {
       const P = { round: ['#5cab46', '#68b84f', '#52a040'], apple: ['#6bb850', '#79c55b', '#5dab46'], gold: ['#e8a02e', '#f0b63c', '#d98a26'], red: ['#d5522e', '#e26a35', '#bf3f2c'], birch: ['#9ccb55', '#aad761', '#8dbd4b'], pink: ['#f2a0bd', '#f7b7cd', '#e98cae'] }[kind];
@@ -142,6 +142,10 @@ export function solar(k, x, z, ry = 0) { k.at(x, 0, z, ry, ({ g }) => { g.box(0,
 export function balloon() { const g = new Geo(8), cs = [BEET, '#fff4e6']; const prof = [[0.35, 0], [0.9, 0.55], [1.18, 1.15], [1.1, 1.75], [0.72, 2.25], [0.15, 2.5]]; for (let i = 0; i < 10; i++) for (let j = 0; j < 5; j++) { const A = (i / 10) * 6.283, B = ((i + 1) / 10) * 6.283, [r0, y0] = prof[j], [r1, y1] = prof[j + 1]; const P = (r, y, a) => [Math.cos(a) * r, y, Math.sin(a) * r]; g.hull([[P(r0, y0, A), P(r0, y0, B), P(r1, y1, B), P(r1, y1, A)], [[0, (y0 + y1) / 2, 0], [0.001, (y0 + y1) / 2, 0], [0, (y0 + y1) / 2, 0.001]]], 0, 1.1, 0, cs[i % 2], { ao: 0.08, j: 0.01 }); } g.box(0, 0.05, 0, 0.62, 0.42, 0.62, WOOD); g.box(0, 0.44, 0, 0.7, 0.09, 0.7, DWOOD); for (const a of [-1, 1]) for (const b of [-1, 1]) g.box(a * 0.28, 0.5, b * 0.28, 0.03, 0.65, 0.03, DWOOD, { ch: 0 }); const G = new THREE.Group(); G.add(g.mesh()); return G; }
 export function gull() { const G = new THREE.Group(), b = new Geo(2); b.box(0, 0, 0, 0.13, 0.12, 0.42, '#ffffff'); b.box(0, 0.04, 0.24, 0.05, 0.05, 0.1, '#f2a02c'); G.add(b.mesh()); G.w = [-1, 1].map((s) => { const g = new Geo(2); g.box(s * 0.27, 0, 0, 0.54, 0.04, 0.2, '#f4f7f9'); g.box(s * 0.56, 0, 0, 0.14, 0.045, 0.16, '#5b6468'); const m = g.mesh(); m.position.y = 0.08; G.add(m); return m; }); return G; }
 
+export function sack({ g }, k, c) { // worek paszy albo kostka siana
+  if (k === 'hay') { g.box(0, 0, 0, 0.9, 0.46, 0.55, '#e0bd4c', { j: 0.05 }); for (const x of [-0.24, 0.24]) g.box(x, -0.005, 0, 0.05, 0.475, 0.565, '#b8443f', { ch: 0 }); return; }
+  g.box(0, 0, 0, 0.56, 0.72, 0.4, '#e6d3ac', { ch: 0.09 }); g.box(0, 0.7, 0, 0.34, 0.12, 0.2, '#d9c094', { ch: 0.03 }); g.box(0, 0.66, 0, 0.38, 0.05, 0.24, '#8a5b3b'); g.box(0, 0.2, 0.2, 0.36, 0.3, 0.03, c, { ch: 0.01 });
+}
 /* ---------- Rośliny uprawne: jedna roślina, wysokość docelowa ---------- */
 export function crop(kind) {
   const l = new Geo(kind.length * 7 + 3, true);
@@ -287,6 +291,7 @@ export function sprayHead() { return part((g) => { g.cyl(0, 0, 0, 0.09, 0.07, 0.
 export const arrow = () => { const g = new Geo(3); g.cyl(0, 0, 0, 0.0, 0.3, 0.42, '#ffd64a', 4, { ao: 0, j: 0 }); g.box(0, 0.42, 0, 0.2, 0.3, 0.2, '#ffd64a', { ao: 0, j: 0 }); return new THREE.Mesh(g.geometry(), new THREE.MeshBasicMaterial({ vertexColors: true })); };
 export const leafDoor = (w, h, c) => part((g) => { g.box(w / 2, 0, 0, w, h, 0.09, c); g.box(w / 2, h * 0.25, 0, w + 0.01, 0.08, 0.12, DWOOD); g.box(w / 2, h * 0.7, 0, w + 0.01, 0.08, 0.12, DWOOD); g.box(w - 0.12, h * 0.48, 0, 0.07, 0.07, 0.17, '#f2b92c'); }, 0, 0, 0);
 export { part, WOOD, DWOOD, BEET, WALL };
+BIO.steppe = { a: '#a9c257', b: '#a0b94e', side: '#8aa142', dirt: '#a8784a', rock: '#8b8480', fl: ['#f7c93e', '#ffffff', '#e2622f'] };
 BIO.rocky = { a: '#a9b08a', b: '#a0a881', side: '#8c9470', dirt: '#8f857c', rock: '#77747a', fl: ['#ffffff', '#c7a4ea'] };
 
 /* ================= 0.3: narzędzia, klatki, lina ================= */

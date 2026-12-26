@@ -38,6 +38,18 @@ export const CROPS = {
 };
 CROPS.wheat = { n: 'pszenica', v: 6, T: 80, c: '#e3b85c', seed: 16, pack: 24, grain: 1, p: [[-0.24, -0.22], [0.22, -0.24], [-0.2, 0.22], [0.24, 0.2], [0, 0]], s: 0.95 }; CROPS.corn.grain = 1;
 export const GOODS = { ...CROPS, hay: { n: 'siano', v: 2, c: '#d9c25a' }, apple: { n: 'jabłko', v: 7, c: '#d92f3a' }, egg: { n: 'jajko', v: 9, c: '#fff7ea' }, milk: { n: 'mleko', v: 24, c: '#e8f3fa' }, wool: { n: 'wełna', v: 32, c: '#fffdf6' }, dung: { n: 'obornik', v: 2, c: '#6b4630' } };
+// pasze: z czego się robi (po 3 sztuki), dla kogo, ile wychodzi; działają jak mieszanka swoich składników
+export const PASZE = {
+  hay: { N: 'Siano', d: 'Dwie kostki na zapas, gdy nie masz kosy albo leży śnieg. Porcja: 2.', pack: 12, price: 30 },
+  pd: { N: 'Pasza dla drobiu', a: ['wheat', 'corn'], who: ['hen', 'hen2', 'duck'], d: 'Pszenica z kukurydzą. Młode rosną większe. Porcja: 4.', pack: 10, price: 60 },
+  pb: { N: 'Pasza dla bydła', a: ['hay', 'beet'], who: ['cow', 'cowred', 'goat', 'pig'], d: 'Siano z burakiem. Młode są odporniejsze. Porcja: 4.', pack: 10, price: 55 },
+  pk: { N: 'Musli dla koni', a: ['apple', 'carrot'], who: ['horse', 'pony'], d: 'Jabłko z marchwią. Młode żyją dłużej. Porcja: 4.', pack: 10, price: 60 },
+  pw: { N: 'Sianokiszonka', a: ['hay', 'cabbage'], who: ['sheep', 'alpaca', 'cow', 'cowred'], d: 'Siano z kapustą. Młode mają dłuższe futro. Porcja: 4.', pack: 10, price: 50 },
+};
+Object.assign(GOODS, { pd: { n: 'pasza dla drobiu', v: 4, c: '#e0a83a' }, pb: { n: 'pasza dla bydła', v: 4, c: '#a3405a' }, pk: { n: 'musli dla koni', v: 4, c: '#e07a2e' }, pw: { n: 'sianokiszonka', v: 3, c: '#7fa648' } });
+export const raw = (k) => (PASZE[k] && PASZE[k].a) || [k];
+export const rawMix = (m) => { const o = {}; for (const k in m || {}) { const l = raw(k); for (const q of l) o[q] = (o[q] || 0) + m[k] / l.length; } return o; };
+export const likes = (kind, k) => KINDS[kind].like.includes(k) || !!(PASZE[k] && PASZE[k].who && PASZE[k].who.includes(kind));
 export const worth = (k) => (k.endsWith('*') ? GOODS[k.slice(0, -1)].v * 2 : GOODS[k].v);
 export const goodName = (k) => (k.endsWith('*') ? GOODS[k.slice(0, -1)].n + ', przetwór' : GOODS[k].n);
 export const MATS = { wood: { n: 'drewno', N: 'Drewno', d: 'Belki i deski na budynki. Zetniesz je też sam.', pack: 12, price: 40 }, stone: { n: 'kamień', N: 'Kamień', d: 'Na fundamenty. W kamieniołomie jest go pod dostatkiem.', pack: 10, price: 42 }, glass: { n: 'szkło', N: 'Szkło', d: 'Tafle do szklarni. Tylko ze statku.', pack: 8, price: 60 } };
@@ -62,18 +74,18 @@ export const KINDS = {
 export const aniName = (a) => { const K = KINDS[a.k]; return a.ag !== undefined && K.b ? K.b : a.sx === 'm' ? K.m : K.n; };
 // waga dorosłego zwierzęcia w kilogramach
 export const KG = { hen2: 2.1, hen: 1.9, duck: 3, sheep: 68, goat: 54, pig: 190, cowred: 560, cow: 650, horse: 520, pony: 210, alpaca: 72, dog: 21, cat: 4 };
-export const FEED = ['hay', 'wheat', 'corn', 'cabbage', 'beet', 'carrot', 'tomato', 'apple'];
+export const FEED = ['hay', 'wheat', 'corn', 'cabbage', 'beet', 'carrot', 'tomato', 'apple', 'pd', 'pb', 'pk', 'pw'];
 
 // etapy: materiały na fundament, szkielet, ściany i dach; work: ile razy trzeba popracować na etap
 export const STAGES = ['fundament', 'szkielet', 'ściany', 'dach'];
 export const BUILDS = {
-  coop: { n: 'Kurnik', d: 'Zanieś kury do środka: niosą się tu dwa razy szybciej i nie chodzą po grządkach.', w: 4, d2: 4, price: 60, need: [{ stone: 4 }, { wood: 6 }, { wood: 6 }, { wood: 4 }], work: 2 },
+  coop: { n: 'Kurnik', d: 'Drób sam wraca tu na noc i wychodzi rano. Śpi w cieple, niesie więcej jaj i je ze żłobu. Wejście jest otwarte, bez drzwi.', w: 4, d2: 4, price: 60, need: [{ stone: 4 }, { wood: 6 }, { wood: 6 }, { wood: 4 }], work: 2 },
   workshop: { n: 'Warsztat', d: 'Przy stole zrobisz narzędzia z drewna i kamienia zamiast je kupować.', w: 5, d2: 5, price: 90, need: [{ stone: 8 }, { wood: 8 }, { stone: 6, wood: 4 }, { wood: 6 }], work: 3 },
   green: { n: 'Szklarnia', d: 'W środku zaorasz grządki, które rosną dwa razy szybciej i nie wysychają.', w: 6, d2: 5, price: 130, need: [{ stone: 6 }, { wood: 6 }, { glass: 8 }, { glass: 8 }], work: 3 },
   shed: { n: 'Wiata na maszyny', d: 'Miejsce na sześć maszyn. Odstawiony tu pojazd dostaje serwis i przez trzy minuty jeździ szybciej.', w: 10, d2: 6, price: 120, need: [{ stone: 6 }, { wood: 14 }, { wood: 6 }, { wood: 12 }], work: 3 },
-  stable: { n: 'Stajnia', d: 'Boksy dla koni i miejsce, w którym mogą mieć źrebięta.', w: 8, d2: 6, price: 170, need: [{ stone: 12 }, { wood: 12 }, { stone: 6, wood: 8 }, { wood: 10 }], work: 4 },
+  stable: { n: 'Stajnia', d: 'Konie same wracają tu na noc i na zimę. Boksy, ciepło i miejsce, w którym mogą mieć źrebięta.', w: 8, d2: 6, price: 170, need: [{ stone: 12 }, { wood: 12 }, { stone: 6, wood: 8 }, { wood: 10 }], work: 4 },
   arena: { n: 'Ujeżdżalnia', d: 'Jeździj tu na koniu, a będzie się szkolił: wyszkolony biegnie szybciej, nie zrzuca i jest dużo więcej wart.', w: 12, d2: 9, price: 150, need: [{ stone: 6 }, { wood: 10 }, { wood: 8 }, { wood: 4 }], work: 2 },
-  barn: { n: 'Obora', d: 'Krowy, kozy i owce w boksach szybciej dają mleko i wełnę.', w: 8, d2: 6, price: 160, need: [{ stone: 10 }, { wood: 12 }, { wood: 12 }, { wood: 10 }], work: 4 },
+  barn: { n: 'Obora', d: 'Krowy, kozy, owce i świnie same wracają tu na noc i na zimę. Wypoczęte szybciej dają mleko i wełnę.', w: 8, d2: 6, price: 160, need: [{ stone: 10 }, { wood: 12 }, { wood: 12 }, { wood: 10 }], work: 4 },
 };
 
 export const LANDS = [
@@ -81,5 +93,9 @@ export const LANDS = [
   { id: 'forest', x: -N, z: 0, name: 'Las: drewno, świnie i kury', price: 340 },
   { id: 'quarry', x: 0, z: -N, name: 'Kamieniołom: kamień i kozy', price: 420 },
   { id: 'orchard', x: -N, z: N, name: 'Sad z pasieką i kaczkami', price: 600, need: ['meadow', 'forest'] },
+  { id: 'hala', x: -N, z: -N, name: 'Hala: dzikie alpaki i owce', price: 900, need: ['quarry', 'forest'] },
+  { id: 'marsh', x: -2 * N, z: 0, name: 'Mokradła: żyzna ziemia, kaczki i świnie', price: 1300, need: ['forest'] },
+  { id: 'steppe', x: -2 * N, z: N, name: 'Step: dzikie konie i kucyki', price: 1900, need: ['orchard', 'marsh'] },
+  { id: 'dunes', x: -2 * N, z: -N, name: 'Wydmy: palmy, kozy i krowy', price: 2600, need: ['hala', 'marsh'] },
 ];
 export const COLORS = ['#c13560', '#f2b92c', '#3f8f8f', '#7c62c9', '#e07a2e', '#4b93b8'];

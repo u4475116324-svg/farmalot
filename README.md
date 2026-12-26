@@ -43,8 +43,19 @@ Pokój działa, dopóki gospodarz ma grę otwartą i na wierzchu. Gospodarzem na
 - **Stan zwierzęcia** (dotknij je dwa razy): najedzenie, napojenie, pielęgnacja, zaufanie, waga i szacowana wartość. Zadbane daje więcej mleka i wełny i drożej się sprzedaje.
 - **Zaniedbane zwierzę** (długo bez wody albo karmy) słabnie, a po kilku minutach pada. Wcześniej gra ostrzega. Zdrowie wraca po nakarmieniu i napojeniu.
 - **Sprzedaż zwierzęcia:** przyprowadź je na linie albo przynieś do Skupu.
+- **Wabienie:** gdy masz w torbie coś, co lubi zwierzę w pobliżu, pojawia się przycisk **Wab przysmakiem**. Zwierzęta idą za tobą, także przez furtkę, i co chwilę zjadają porcję. Im wyższa klasa plonu, tym dalej działa, tym więcej sztuk idzie i tym szybciej rośnie zaufanie. Dzikie przychodzą, gdy ruszasz się powoli.
 - **Konie** szkolisz, jeżdżąc na ujeżdżalni.
 - **Maszyny:** ciągnik ciągnie pług, siewnik i przyczepę; kombajn kosi pszenicę i kukurydzę do big bagów; ładowarka wozi big bagi i zgarnia obornik.
+
+## Dzień, noc i pory roku
+
+- Doba trwa 6 minut, każda pora roku 2 doby. Zegar jest u góry ekranu. W menu można ustawić, że zawsze jest jasno. Czas płynie tylko wtedy, gdy gra działa.
+- **Noc:** drób idzie spać do kurnika, konie do stajni, a reszta do obory. Rano wychodzą same. Muszą mieć wolną drogę do wejścia: płot albo zamknięta furtka je zatrzyma. Kurnik nie ma drzwi, wrota obory i stajni otwierają się same, można je też zamknąć na stałe.
+- **Wypoczynek:** sen w budynku wraca najszybciej, na dworze wolniej. Wypoczęte zwierzę daje więcej mleka, wełny i jaj.
+- **Zima:** nie ma trawy ani siana, grządki rosną tylko w szklarni, a zwierzęta na dworze marzną i szybciej głodnieją. Te z budynkiem siedzą w środku i jedzą ze żłobu.
+- **Jesienią** trawy jest mniej, a wiosną rodzi się najwięcej młodych.
+- **Pasze:** gotowe zamówisz przy tablicy, własne zmieszasz w warsztacie z plonów. Pasza działa na młode tak jak jej składniki.
+- **Łóżko** w domu pozwala od 18:00 przespać noc.
 
 ## Geny, umaszczenia i numery zwierząt
 
@@ -52,7 +63,7 @@ Pokój działa, dopóki gospodarz ma grę otwartą i na wierzchu. Gospodarzem na
 - **Wzory:** łaty, cętki, rozetki, prążki, pas, podpalania, nakrapianie, żyrafie łaty, marmurek i inne. Różowe, miętowe, tęczowe i inne bajkowe kolory mają tylko kucyki i alpaki.
 - **Klasa od 1 do 10** mówi, jak rzadki jest cały zestaw genów. Karta podaje też szansę, np. „1 na 14”. Progi: 1 na 3, 6, 20, 100, tysiąc, 25 tysięcy, 2 miliony, 630 milionów i bilion. Wyższe klasy da się osiągnąć tylko hodowlą przez wiele pokoleń, a im wyższa cecha, tym rzadziej mutacja ją poprawia. **Stado** (menu albo torba) pokazuje wszystkie twoje zwierzęta.
 - **Wycena** ma trzy części: gatunek, geny (rzadkość) i praca hodowcy (pokolenie, szkolenie, opieka). Wiek i zły stan ją obniżają.
-- **Wiek:** rok zwierzęcia to 30 minut gry. Każde ma własną długość życia zapisaną w genach, dobra opieka ją wydłuża, zaniedbanie skraca.
+- **Wiek:** rok zwierzęcia to cztery pory roku, czyli 48 minut gry. Każde ma własną długość życia zapisaną w genach, dobra opieka ją wydłuża, zaniedbanie skraca.
 - **Rośliny też mają geny:** kolor, wielkość, smak, plenność, tempo wzrostu i odporność na suszę. Gdy obok siebie rosną dwie różne rośliny tego samego gatunku, z nasion często wychodzi mieszaniec. Lepsze nasiona leżą w torbie osobno jako **odmiany** (do ośmiu na gatunek). Chcesz zachować czystą odmianę, siej ją z dala od innych.
 - **Klasa plonu od 1 do 10** zależy od opieki (podlewanie i nawóz) oraz smaku odmiany. Samą opieką dojdziesz do klasy 5, dalej potrzebna jest dobra odmiana. Lepszy plon jest droższy i lepszy jako karma.
 - **Karma rodziców wpływa na młode.** Przy korycie i w budynku wybierasz, co sypiesz. Mieszanki pół na pół działają najmocniej:
@@ -88,6 +99,8 @@ Pobierz repo (**Code → Download ZIP**), zainstaluj [Node.js](https://nodejs.or
 | `js/plants.js` | geny roślin, odmiany, klasy plonów |
 | `js/fauna.js` | modele zwierząt i rysowanie umaszczenia |
 | `js/cert.js` | numery i podpisy zwierząt |
+| `js/time.js` | doba, pory roku i światło |
+| `js/shelter.js` | droga zwierząt do budynków, spanie |
 | `js/herd.js` | rysowanie zwierząt partiami, żeby duże stado nie spowalniało gry |
 | `js/vehicles.js` | modele i parametry maszyn |
 | `js/data.js` | liczby: narzędzia, czasy pracy, rośliny, zwierzęta, budynki |
