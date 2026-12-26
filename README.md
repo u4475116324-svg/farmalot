@@ -32,6 +32,7 @@ Pokój działa, dopóki gospodarz ma grę otwartą i na wierzchu. Gospodarzem na
 - **Młode** pojawiają się, gdy w zagrodzie, kurniku, oborze albo stajni jest dorosła para, karma, woda i miejsce.
 - **Karma:** kosą kosisz siano, nadaje się też zboże i część warzyw. Wodę lejesz konewką do poidła.
 - **Stan zwierzęcia** (dotknij je dwa razy): najedzenie, napojenie, pielęgnacja, zaufanie, waga i szacowana wartość. Zadbane daje więcej mleka i wełny i drożej się sprzedaje.
+- **Zaniedbane zwierzę** (długo bez wody albo karmy) słabnie, a po kilku minutach pada. Wcześniej gra ostrzega. Zdrowie wraca po nakarmieniu i napojeniu.
 - **Sprzedaż zwierzęcia:** przyprowadź je na linie albo przynieś do Skupu.
 - **Konie** szkolisz, jeżdżąc na ujeżdżalni.
 - **Maszyny:** ciągnik ciągnie pług, siewnik i przyczepę; kombajn kosi pszenicę i kukurydzę do big bagów; ładowarka wozi big bagi i zgarnia obornik.
