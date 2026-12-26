@@ -4,7 +4,7 @@ import { cfg, U, HOURS, mixHour, makeWater, MAXB, Fx, Post, clamp, lerp, smooth,
 import { machines, islands } from './grafika/scenes.js';
 import { Game } from './gra/game.js';
 import { wipe } from './gra/zapis.js';
-import { CROPS, GOODS, MATS, TOOLS, KINDS, COLORS, FEED, PASZE, goodName, aniName } from './dane/data.js';
+import { CROPS, GOODS, MATS, TOOLS, KINDS, COLORS, FEED, PASZE, goodName, aniName, likes } from './dane/data.js';
 import { SHOP, shopModel } from './dane/parts.js';
 import { Net } from './siec/net.js';
 import { show as beast } from './grafika/fauna.js';
@@ -18,7 +18,7 @@ import { offers, THEMES, WAY, XB, SNACK } from './gra/wild.js';
 import { slot, unbox, homePart, MAXSLOT } from './gra/dock.js';
 import { slug, lobby } from './siec/room-p2p.js';
 
-const VER = '0.14.0',
+const VER = '0.14.1',
   $ = (id) => document.getElementById(id),
   cv = $('c'),
   show = (id, on) => ($(id).hidden = !on),
@@ -1092,44 +1092,49 @@ btn($('a1'), second);
 btn($('a2'), grab, null, () => W.build);
 btn($('a3'), build);
 btn($('jp'), () => W.isGame && W.jump());
-const bait = () => {
-  if (W.lure) return W.lure;
-  const m = W.me.G.position;
-  let b = null,
-    bd = 7;
-  for (const a of W.s.ani) {
-    if (a.held || a.ride || a.rope || KINDS[a.k].pet) continue;
-    const d = Math.hypot(a.x - m.x, a.z - m.z);
-    if (d < bd) {
-      const k = KINDS[a.k].like.find((q) => W.v.goods[q] > 0);
-      if (k) {
-        bd = d;
-        b = k;
-      }
-    }
-  }
-  return b;
-};
-let baitK = null,
-  baitT = 0,
+/* ---------- rzecz w ręce: wybierasz ją w torbie, mała ikona wabi nią zwierzęta ---------- */
+const HAND = 'farmalot-reka',
+  tempts = (k) => Object.keys(KINDS).some((q) => likes(q, k)); // czy jakieś zwierzę to lubi
+let hand = null,
   snackK = null;
+try {
+  hand = localStorage.getItem(HAND);
+} catch (e) {
+  /* brak pamięci */
+}
+function equip(k) {
+  hand = hand === k ? null : k;
+  try {
+    if (hand) localStorage.setItem(HAND, hand);
+    else localStorage.removeItem(HAND);
+  } catch (e) {
+    /* brak pamięci */
+  }
+  if (hand && FEED.includes(hand)) W.fk = hand; // to samo trafia do koryta i pułapki
+  if (W.lure) W.send('lure', hand);
+}
+const wave = () => {
+  if (!W.isGame || !(W.v.goods[hand] > 0)) return;
+  W.send('lure', W.lure ? null : hand);
+};
+$('hand').onclick = wave;
 $('seed').onclick = () => {
   if (snackK) {
     W.send('snack', snackK);
     return;
   }
-  if (!(W.act && (W.act.feed || W.act.seed)) && baitK) {
-    W.send('lure', W.lure ? null : baitK);
-    return;
-  }
   if (W.act && W.act.feed) {
     const l = FEED.filter((q) => W.v.goods[q] > 0);
-    if (l.length) W.fk = l[(l.indexOf(W.fk) + 1) % l.length];
+    if (l.length) {
+      W.fk = l[(l.indexOf(W.fk) + 1) % l.length];
+      app.toast('Karma: ' + GOODS[W.fk].n + '.');
+    }
     return;
   }
   const own = seedList(),
     l = own.length ? own : Object.keys(CROPS);
   W.seed = l[(l.indexOf(W.seed) + 1) % l.length];
+  app.toast('Nasiona: ' + seedName(W.seed) + klas(W.seed) + '.');
 };
 const seedList = () => {
     const o = Object.keys(CROPS);
@@ -1157,6 +1162,7 @@ addEventListener('keydown', (e) => {
     press();
   } else if (k === 'f') second();
   else if (k === 'b') build();
+  else if (k === 'q') wave();
   else if (k === 'r' && W.isGame && W.build) second();
   else if (k === 'x' && W.isGame) grab();
   else if (k === '[') turn(1);
@@ -1184,6 +1190,17 @@ const txt = (k, v) => {
     $(k).textContent = v;
   }
 };
+function iconBtn(id, ic, n, label) {
+  // mały okrągły przycisk: obrazek rzeczy i liczba sztuk
+  const key = ic + n + label;
+  if (last['i' + id] === key) return;
+  last['i' + id] = key;
+  icons([ic]);
+  const e = $(id);
+  e.replaceChildren(pic(ic), el('b', '', String(n)));
+  e.ariaLabel = label;
+  e.title = label;
+}
 function hud() {
   if (relabelT) label();
   if (!W.isGame) {
@@ -1191,7 +1208,7 @@ function hud() {
     txt('mt', p ? 'Zobacz' : 'Akcja');
     txt('ms', p ? p.name : '');
     $('main').classList.toggle('dim', !p);
-    for (const n of ['kit', 'seed', 'a1', 'a2', 'jp', 'dir']) show(n, false);
+    for (const n of ['kit', 'seed', 'hand', 'a1', 'a2', 'jp', 'dir']) show(n, false);
     return;
   }
   const a = W.act,
@@ -1259,10 +1276,6 @@ function hud() {
     }
   }
   txt('a3t', b ? 'Koniec' : W.drv() ? 'Wysiądź' : W.mount() ? 'Zsiądź' : 'Buduj');
-  if (performance.now() - baitT > 250) {
-    baitT = performance.now();
-    baitK = W.tg || W.drv() || W.mount() || W.held() ? null : bait();
-  }
   const inX = W.me.G.position.x > XB;
   snackK = inX && (W.stm ?? 1) < 0.5 ? SNACK.find((k) => S.goods[k] > 0) : null;
   const sf = !!(a && (a.seed || a.feed)) && !snackK;
@@ -1281,19 +1294,19 @@ function hud() {
       $('xt').className = 'plate' + (low ? ' low' : '') + (t < 60 ? ' hot' : '');
     }
   }
-  show('seed', !b && (sf || !!baitK || !!snackK) && !W.job);
-  txt(
-    'seed',
-    snackK
-      ? `Zjedz dla sił: ${GOODS[snackK].n}`
-      : !sf && baitK
-        ? W.lure
-          ? `Schowaj przynętę: ${GOODS[baitK].n}`
-          : `Wab przysmakiem: ${GOODS[baitK].n}`
-        : a && a.feed
-          ? `Zmień karmę: ${GOODS[W.v.goods[W.fk] > 0 ? W.fk : FEED.find((q) => W.v.goods[q] > 0) || 'hay'].n}`
-          : 'Nasiona: ' + seedName(W.seed) + klas(W.seed) + ', ' + (S.seeds[W.seed] || 0),
-  );
+  W.hand = hand;
+  const feedK = W.v.goods[W.fk] > 0 ? W.fk : FEED.find((q) => W.v.goods[q] > 0) || 'hay';
+  show('seed', !b && (sf || !!snackK) && !W.job);
+  if (snackK) iconBtn('seed', 'G:' + snackK, S.goods[snackK], 'Zjedz dla sił: ' + GOODS[snackK].n);
+  else if (a && a.feed) iconBtn('seed', 'G:' + feedK, S.goods[feedK] || 0, 'Zmień karmę: ' + GOODS[feedK].n);
+  else iconBtn('seed', 'N:' + seedKey(W.seed)[0], S.seeds[W.seed] || 0, 'Zmień nasiona: ' + seedName(W.seed) + klas(W.seed));
+  const hn = hand && S.goods[hand] > 0;
+  show('hand', !!hn && !b && !W.tg && !W.drv() && !W.mount() && !W.held());
+  if (hn) iconBtn('hand', 'G:' + hand, S.goods[hand], (W.lure ? 'Schowaj przynętę: ' : 'Wab przysmakiem: ') + goodName(hand));
+  if (last.lu !== !!W.lure) {
+    last.lu = !!W.lure;
+    $('hand').setAttribute('aria-pressed', !!W.lure);
+  }
   if (cardA && !$('card').hidden && performance.now() - cardT > 600) {
     cardT = performance.now();
     const q = W.ani && W.ani(cardA.i);
@@ -1741,7 +1754,7 @@ const TITLE = { goods: 'Zbiory', seeds: 'Nasiona', mat: 'Materiały', inv: 'Do p
             ? TOOLS[k].n
             : SHOP[(t === 'inv' ? 'C:' : 'P:') + k].n,
   known = (t, k) => !!(t === 'goods' ? GOODS[k.replace('*', '')] : t === 'seeds' ? CROPS[seedKey(k)[0]] : SHOP[picOf(t, k)]);
-function tiles(L, S, types, onTap) {
+function tiles(L, S, types, onTap, mark) {
   // kafelki jednego schowka; zwraca, ile rodzajów rzeczy pokazano
   let c = 0;
   for (const t of types) {
@@ -1765,7 +1778,11 @@ function tiles(L, S, types, onTap) {
       e.append(el('span', '', nameOf(t, k)));
       if (onTap) {
         e.onclick = () => onTap(t, k, n);
-        e.ariaLabel = `Przełóż: ${nameOf(t, k)}, ${n}`;
+        e.ariaLabel = `${mark ? 'Wybierz' : 'Przełóż'}: ${nameOf(t, k)}, ${n}`;
+      }
+      if (mark && mark(t, k)) {
+        e.classList.add('sel');
+        e.append(el('i', '', t === 'seeds' ? 'wybrane' : 'w ręce'));
       }
       g.append(e);
       c++;
@@ -1802,7 +1819,18 @@ function bags() {
     L.append(b);
   }
   const plain = { ...S, seeds: Object.fromEntries(Object.entries(S.seeds).filter(([k]) => seedClass(k) < 0)) };
-  let c = tiles(L, plain, ['tools', 'goods', 'seeds']);
+  const mark = (t, k) => (t === 'goods' ? hand === k : W.seed === k),
+    pick = (t, k) => {
+      if (t === 'seeds') W.seed = k;
+      else if (tempts(k)) equip(k);
+      else return app.toast('Żadne zwierzę tego nie je, więc nie da się tym wabić.');
+      const y = L.scrollTop;
+      bags();
+      L.scrollTop = y;
+    };
+  let c = 0;
+  L.append(el('p', 'mut', 'Dotknij przysmaku, żeby wziąć go do ręki, albo nasion, żeby nimi siać.'));
+  c += tiles(L, plain, ['goods', 'seeds'], pick, mark);
   {
     const l = seedList().filter((k) => seedClass(k) >= 0);
     c += l.length;
@@ -1829,7 +1857,7 @@ function bags() {
       );
     }
   }
-  c += tiles(L, S, ['mat', 'inv', 'plans']);
+  c += tiles(L, S, ['tools', 'mat', 'inv', 'plans']);
   if (!c) L.append(el('p', '', 'Pusto. Zbierz marchew i rozpakuj skrzynię z nabrzeża.'));
 }
 let boxCell = null,

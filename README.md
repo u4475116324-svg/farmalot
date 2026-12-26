@@ -43,7 +43,7 @@ Pokój działa, dopóki gospodarz ma grę otwartą i na wierzchu. Gospodarzem na
 - **Stan zwierzęcia** (dotknij je dwa razy): najedzenie, napojenie, pielęgnacja, zaufanie, waga i szacowana wartość. Zadbane daje więcej mleka i wełny i drożej się sprzedaje.
 - **Zaniedbane zwierzę** (długo bez wody albo karmy) słabnie, a po kilku minutach pada. Wcześniej gra ostrzega. Zdrowie wraca po nakarmieniu i napojeniu.
 - **Sprzedaż zwierzęcia:** przyprowadź je na linie albo przynieś do Skupu.
-- **Wabienie:** gdy masz w torbie coś, co lubi zwierzę w pobliżu, pojawia się przycisk **Wab przysmakiem**. Zwierzęta idą za tobą, także przez furtkę, i co chwilę zjadają porcję. Im wyższa klasa plonu, tym dalej działa, tym więcej sztuk idzie i tym szybciej rośnie zaufanie. Dzikie przychodzą, gdy ruszasz się powoli.
+- **Wabienie:** otwórz torbę i dotknij przysmaku, żeby wziąć go do ręki. Mała ikona obok przycisków włącza i wyłącza wabienie (na komputerze klawisz **Q**). Zwierzęta idą za tobą, także przez furtkę, i co chwilę zjadają porcję. Im wyższa klasa plonu, tym dalej działa, tym więcej sztuk idzie i tym szybciej rośnie zaufanie. Dzikie przychodzą, gdy ruszasz się powoli.
 - **Konie** szkolisz, jeżdżąc na ujeżdżalni.
 - **Maszyny:** ciągnik ciągnie pług, siewnik i przyczepę; kombajn kosi pszenicę i kukurydzę do big bagów; ładowarka wozi big bagi i zgarnia obornik.
 

@@ -3,6 +3,7 @@
 // Świat gry. Gospodarz (albo gra solo) liczy wszystko; goście wysyłają polecenia i dostają wyniki.
 import * as THREE from 'three';
 import * as K from '../grafika/models.js';
+import { goodModel } from '../grafika/goods.js';
 import { clamp, lerp, turnTo } from '../grafika/engine.js';
 import { PARTS, SHOP } from '../dane/parts.js';
 import { N, TOOLS, CROPS, GOODS, MATS, KINDS, BUILDS, STAGES, LANDS, COLORS, aniName, best } from '../dane/data.js';
@@ -42,6 +43,11 @@ export class Player {
           const m = K.tool(t);
           m.rotation.x = Math.PI / 2;
           m.position.z = 0.04;
+          G.hold.add(m);
+        } else if (typeof t === 'string' && t.startsWith('G:') && GOODS[t.slice(2).replace('*', '')]) {
+          const m = goodModel(t); // przysmak, którym wabisz
+          m.scale.setScalar(0.55);
+          m.position.set(0, -0.08, 0.1);
           G.hold.add(m);
         }
       },
@@ -345,7 +351,7 @@ export class Player {
   stop() {
     this.job = null;
     this.prog = 0;
-    this.me.setTool(null);
+    this.me.setTool(this.lure ? 'G:' + this.lure : null);
   }
   others(list) {
     // inni gracze: [{id,n,c,P}]
@@ -472,7 +478,7 @@ export class Player {
       return [dn, null];
     }
     const treat = (a) => {
-      const g = KINDS[a.k].like.find((q) => S.goods[q] > 0);
+      const g = [this.hand, ...KINDS[a.k].like].find((q) => S.goods[q] > 0 && KINDS[a.k].like.includes(q)); // najpierw to, co w ręce
       return g ? this.mk('treat', 'Poczęstuj', ['treat', a.i, g], { sub: GOODS[g].n, ai: a.i, act: 2 }) : null;
     };
     for (const p of S.pal)

@@ -78,7 +78,10 @@ export class Commands {
         this.spent = 0;
       }
     } else if (t === 'lure') {
-      if (a[0] === this.myId) this.lure = a[1];
+      if (a[0] === this.myId) {
+        this.lure = a[1];
+        if (!this.job) this.me.setTool(a[1] ? 'G:' + a[1] : null);
+      }
     } else if (t === 'rise') this.rise(a[0]);
     else if (t === 'cert') {
       if (a[0] === this.myId) (A.certs ||= {})[a[1]] = a[2];
