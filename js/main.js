@@ -8,7 +8,7 @@ import { SHOP, shopModel } from './parts.js';
 import { Net } from './net.js';
 import { slug, lobby } from './room-p2p.js';
 
-const VER = '0.6.2', $ = (id) => document.getElementById(id), cv = $('c'), show = (id, on) => ($(id).hidden = !on), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+const VER = '0.6.3', $ = (id) => document.getElementById(id), cv = $('c'), show = (id, on) => ($(id).hidden = !on), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const SCENES = { gra: null, maszyny: machines, archipelag: islands };
 let r;
 try { r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); } catch (e) { $('load').textContent = 'Ta przeglądarka nie włączyła grafiki 3D (WebGL). Otwórz stronę w Chrome albo w aplikacji na telefonie.'; throw e; }
@@ -70,20 +70,20 @@ function label() {
   if (W.isGame) {
     const a = new THREE.Vector3(W.saleAt[0], 2.95, W.saleAt[1]), b = new THREE.Vector3(W.boardAt[0], 2.2, W.boardAt[1]); add(el('div', 'who', 'Skup'), () => a); add(el('div', 'who', 'Zamówienia'), () => b);
     const v = new THREE.Vector3(); add(el('div', 'ring'), () => { const d = W.job.d, m = W.me.G.position; return v.set(d.x ?? m.x, 1.9, d.z ?? m.z); }, () => !W.job, { ring: () => W.prog });
-    for (const L of LANDS) { if (W.s.own.includes(L.id)) continue; const v2 = new THREE.Vector3(), h = N / 2, d = () => { const m = W.me.G.position; return Math.max(Math.abs(L.x - m.x), Math.abs(L.z - m.z)) - h; }; tag(L.name, L.price, () => { const m = W.me.G.position; return v2.set(clamp(m.x, L.x - h + 2, L.x + h - 2), 0, clamp(m.z, L.z - h + 2, L.z + h - 2)); }, () => W.send('buy', L.id), () => !W.canBuy(L) || d() > 6 || W.build); }
   }
 }
 
 /* ---------- podpisy zagrody i zwierzęcia: stałe miejsce na ekranie i linia do celu ---------- */
 const tip = { a: null, p: null, t: -9, av: new THREE.Vector3(), pv: new THREE.Vector3() };
-{ const T = $('tips'); tip.ae = el('div', 'tip'); tip.an = el('b'); tip.ad = Array.from({ length: 5 }, () => el('i')); tip.ae.append(tip.an, ...tip.ad); tip.pe = el('div', 'tip pen'); tip.pb = el('b'); tip.pi = el('span'); tip.pe.append(tip.pb, tip.pi); T.append(tip.ae, tip.pe); }
+{ const T = $('tips'); tip.ae = el('div', 'tip'); tip.an = el('b'); tip.ad = Array.from({ length: 5 }, () => el('i')); tip.ae.append(tip.an, ...tip.ad); tip.pe = el('div', 'tip pen'); tip.pb = el('b'); tip.pi = el('span'); tip.pe.append(tip.pb, tip.pi); tip.le = el('div', 'tip pen'); tip.lb = el('b'); tip.li = el('span'); tip.le.append(tip.lb, tip.li); tip.lv = new THREE.Vector3(); T.append(tip.ae, tip.pe, tip.le); }
 const put = (e, v) => { if (e.textContent !== v) e.textContent = v; };
 function tips() {
   const on = W.isGame && !W.build && !W.me.sit && !openN && $('card').hidden; let a = null, m = W.me.G.position; if (on) { let d0 = 3.4; const L = W.led(); for (const q of W.s.ani) { const g = W.AV.get(q.i)?.G.position; if (!g || q.held || q.ride) continue; const d = Math.hypot(g.x - m.x, g.z - m.z) - (q === L ? 3 : 0) - (W.sel1 && W.sel1.key === 'a' + q.i ? 20 : 0) - (q === tip.a ? 0.5 : 0); if (d < d0) { d0 = d; a = q; } } }
   tip.a = a; tip.ae.hidden = !a; if (a) { const g = W.AV.get(a.i).G.position; tip.av.set(g.x, (a.k === 'horse' ? 1.3 : KINDS[a.k].big ? 0.9 : 0.4) * (a.ag === undefined ? 1 : 0.6), g.z); put(tip.an, a.wild ? aniName(a) + ', dzikie' : aniName(a) + (a.n2 < 0.3 ? ', chce pić' : a.n1 < 0.3 ? ', chce jeść' : KINDS[a.k].big && a.n3 < 0.25 ? ', brudne' : '')); const h = Math.round(a.T * 5); if (tip.h !== h) { tip.h = h; tip.ad.forEach((q, i) => (q.className = i < h ? 'on' : '')); } }
   if (!on) tip.p = null; else if (Math.abs(W.t - tip.t) > 0.5) { tip.t = W.t; let bd = 3.5, bp = null; for (const P of W.pens) { const d = P === W.penOf(m.x, m.z) ? 0 : Math.hypot(P.x - m.x, P.z - m.z) - Math.sqrt(P.n) / 2; if (d < bd) { const x = W.penText(P); if (x) { bd = d; bp = [P, x]; } } } tip.p = bp; if (bp) { put(tip.pb, bp[1][0]); put(tip.pi, bp[1][1]); tip.pv.set(bp[0].x, 0.1, bp[0].z); } }
-  tip.pe.hidden = !tip.p; if (tip.a || tip.p) $('tips').style.top = Math.round($('quest').hidden ? topB() : $('quest').getBoundingClientRect().bottom + 9) + 'px';
-  for (const [i, e, v, ok] of [['l1', tip.ae, tip.av, tip.a], ['l2', tip.pe, tip.pv, tip.p]]) { const l = $(i); l.style.display = ok ? '' : 'none'; if (!ok) continue; const r = e.getBoundingClientRect(), [x, y] = px(v), sx = clamp(x, r.left + 14, r.right - 14), sy = r.bottom; l.setAttribute('d', `M${sx.toFixed(1)} ${sy.toFixed(1)}L${x.toFixed(1)} ${y.toFixed(1)}`); }
+  let L = null; if (on) { let bd = 4.5; const h = N / 2; for (const q of LANDS) { if (W.s.own.includes(q.id) || !W.canBuy(q)) continue; const dx = Math.abs(q.x - m.x) - h, dz = Math.abs(q.z - m.z) - h, d = Math.hypot(Math.max(0, dx), Math.max(0, dz)); if (d < bd) { bd = d; L = q; } } if (L) { const c = W.s.coins; put(tip.lb, L.name); put(tip.li, c >= L.price ? `cena ${L.price}, możesz kupić` : `cena ${L.price}, brakuje ${L.price - c}`); tip.lv.set(clamp(m.x, L.x - h + 1, L.x + h - 1), 0, clamp(m.z, L.z - h + 1, L.z + h - 1)); } } tip.le.hidden = !L;
+  tip.pe.hidden = !tip.p; if (tip.a || tip.p || L) $('tips').style.top = Math.round($('quest').hidden ? topB() : $('quest').getBoundingClientRect().bottom + 9) + 'px';
+  for (const [i, e, v, ok] of [['l1', tip.ae, tip.av, tip.a], ['l2', tip.pe, tip.pv, tip.p], ['l3', tip.le, tip.lv, L]]) { const l = $(i); l.style.display = ok ? '' : 'none'; if (!ok) continue; const r = e.getBoundingClientRect(), [x, y] = px(v), sx = clamp(x, r.left + 14, r.right - 14), sy = r.bottom; l.setAttribute('d', `M${sx.toFixed(1)} ${sy.toFixed(1)}L${x.toFixed(1)} ${y.toFixed(1)}`); }
 }
 const topB = () => $('menuB').getBoundingClientRect().bottom + 8;
 
