@@ -8,7 +8,7 @@ import { SHOP, shopModel } from './parts.js';
 import { Net } from './net.js';
 import { slug, lobby } from './room-p2p.js';
 
-const VER = '0.6', $ = (id) => document.getElementById(id), cv = $('c'), show = (id, on) => ($(id).hidden = !on), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+const VER = '0.6.1', $ = (id) => document.getElementById(id), cv = $('c'), show = (id, on) => ($(id).hidden = !on), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const SCENES = { gra: null, maszyny: machines, archipelag: islands };
 let r;
 try { r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); } catch (e) { $('load').textContent = 'Ta przeglądarka nie włączyła grafiki 3D (WebGL). Otwórz stronę w Chrome albo w aplikacji na telefonie.'; throw e; }
@@ -246,4 +246,12 @@ async function boot() {
   load(!OWN && first in SCENES ? first : 'gra', s && s.v === 3 ? { s } : {}); step(0.016); draw(); $('load').remove(); net.init().then(() => { const n = invite(); if (n && net.state === 'rooms') { $('rN').value = n; openSheet('crew'); app.toast('Zaproszenie do pokoju „' + n + '”. Wpisz imię i hasło, jeśli jest.'); } }); if (OWN && !who.n) openSheet('crew');
 if (window.__manual) window.__k = { step, draw, load, tap, app, net, S, r, scene, setLv: (n) => { lv = n; setDpr(); }, get lv() { return lv; }, px, hud, press, release, second, openSheet, icons, ICON, goal: () => goal, get W() { return W; }, setHour: (n) => { hour = n; setHour(true); } }; else requestAnimationFrame((t) => { lt = t; requestAnimationFrame(loop); });
 }
+/* ---------- nowa wersja na stronie: przeglądarka trzyma stare pliki do 10 minut, więc pytam o numer z pominięciem pamięci ---------- */
+let told = '';
+async function fresh(start) {
+  if (OWN || !/^https?:/.test(location.protocol) || !(/\.github\.io$/.test(location.hostname) || window.__fresh)) return; let v = ''; try { const q = await fetch('wersja.txt?' + Date.now(), { cache: 'no-store' }); if (q.ok) v = (await q.text()).trim(); } catch (e) { return; }
+  if (!/^\d+(\.\d+)+$/.test(v) || v === VER) return; const go = () => { if (W && W.isGame) W.save(); location.replace(location.pathname + '?v=' + v + location.hash); }, tried = new URLSearchParams(location.search).get('v') === v;
+  if (start && !tried) return go(); if (told === v || tried) return; told = v; app.toast(net.mode ? `Jest nowa wersja ${v}. Po grze odśwież stronę.` : `Jest nowa wersja ${v}. Odśwież stronę, zapis zostanie.`);
+}
+fresh(true); setInterval(() => !document.hidden && fresh(), 300000); document.addEventListener('visibilitychange', () => !document.hidden && fresh());
 boot();
