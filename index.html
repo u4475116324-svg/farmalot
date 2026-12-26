@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Farmalot prototyp gry</title>
+<meta name="claude:search" content="Grywalny prototyp gry 3D o uprawie roli, hodowli i budowie gospodarstwa na wyspach, w widoku izometrycznym, solo albo na żywo ze znajomymi. Gałka steruje postacią, przyciski to praca narzędziami, orka, siew, budowa domów z planów, noszenie kur i prowadzenie krów na linie. Klimat Minecrafta i gier farmerskich.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
+<style>
+/* Farmalot: turkus morza prowadzi, białe tabliczki, burak jako jedyny akcent, kukurydza tylko na monety */
+:root{color-scheme:light;--ink:#1d2b26;--plate:#fff;--edge:#c9d3cd;--beet:#b8244f;--beet2:#8b1639;--corn:#f2b92c;--sea:#2f9ea3;--mint:#e6ece8;--sb:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--sea);color:var(--ink);font:500 16px/1.35 "Baloo 2","Trebuchet MS",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--corn);outline-offset:2px}
+[hidden]{display:none!important}
+.plate{background:var(--plate);border-radius:14px;box-shadow:0 4px 0 var(--edge),0 10px 24px rgba(12,40,45,.22)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
+#load{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;color:#fff;font-weight:700;font-size:20px;text-align:center;padding:30px}
+#top{position:fixed;inset:12px 12px auto;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:start;pointer-events:none}
+#menuB{pointer-events:auto;min-height:48px;padding:6px 14px 4px;text-align:left;line-height:1}
+#menuB b{display:block;font-size:22px;font-weight:800}
+#menuB small{font-size:13px}
+#purse{display:grid;gap:9px;justify-items:end}
+.num{display:flex;align-items:center;gap:8px;padding:5px 13px 3px 10px;font-weight:800;font-size:20px;line-height:1.25;font-variant-numeric:tabular-nums}
+.num i,.tag i,.coin{width:19px;height:19px;border-radius:50%;background:var(--corn);box-shadow:inset 0 0 0 3px #d9971a;flex:none;display:inline-block}
+#bag,#team{pointer-events:auto;min-height:40px}#bag svg,#team svg{width:22px;height:22px;flex:none}#teamN:empty{display:none}
+#quest{padding:7px 14px 6px;font-size:15px;line-height:1.25;justify-self:center;max-width:440px;pointer-events:none}
+#quest b{color:var(--beet);font-weight:800;white-space:nowrap}
+#purse{display:flex}
+@media (max-width:760px){#quest{grid-column:1/-1;grid-row:2;justify-self:stretch;max-width:none}#purse{grid-column:3;gap:7px}.num{padding-inline:9px 11px;font-size:18px;gap:6px}}
+</style>
+<canvas id="c" tabindex="0" aria-label="Scena 3D z wyspą"></canvas>
+<div id="load">Wynurzam wyspę z morza…</div>
+<header id="top">
+  <button id="menuB" class="plate" aria-haspopup="dialog"><b>Farmalot</b><small>0.5, menu</small></button>
+  <div id="quest" class="plate" aria-live="polite" hidden><span id="qt"></span> <b id="qp"></b></div>
+  <div id="purse">
+    <button id="team" class="plate num" aria-label="Graj ze znajomymi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="7" r="4" fill="#b8244f"/><path d="M1 21c0-9 14-9 14 0z" fill="#b8244f"/><circle cx="17" cy="8.5" r="3.2" fill="#3f8f8f"/><path d="M12.5 21c0-7.500 10.500-7.500 10.500 0z" fill="#3f8f8f"/></svg><span id="teamN"></span></button>
+    <button id="bag" class="plate num" aria-label="Torba"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10h20l-2.600 11H4.600z" fill="#c98f5a"/><path d="M2 9h20v3.400H2z" fill="#8a5b3b"/><path d="M6 9c0-9 12-9 12 0" fill="none" stroke="#8a5b3b" stroke-width="2"/></svg><span id="bagN">0</span></button>
+    <div class="plate num"><i></i><span id="coin">0</span></div>
+  </div>
+</header>
+<style>
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#labels>*{position:absolute;left:0;top:0;will-change:transform;white-space:nowrap}
+.who{padding:0 8px;border-radius:8px;background:rgba(29,43,38,.78);color:#fff;font-size:13px;font-weight:700;line-height:20px}
+.who.me{background:var(--beet)}
+.tag{pointer-events:auto;display:grid;justify-items:center;min-height:48px;padding:5px 14px 3px;border-radius:12px;background:#fff;font-weight:800;font-size:17px;line-height:1.2;box-shadow:0 4px 0 var(--edge),0 8px 18px rgba(12,40,45,.25)}
+.tag span{display:flex;align-items:center;gap:6px}
+.tag b{font-weight:700;font-size:14px}
+.tag.no span{color:#6b7a73}.tag.no i{filter:grayscale(.7)}
+.pop{font-weight:800;font-size:19px;color:#fff;text-shadow:0 2px 0 rgba(20,40,40,.6),0 0 6px rgba(20,40,40,.4)}
+#toast{position:fixed;left:50%;top:148px;transform:translateX(-50%);width:max-content;max-width:min(420px,calc(100vw - 32px));padding:8px 16px 6px;border-radius:12px;background:var(--ink);color:#fff;font-weight:700;font-size:15px;line-height:1.25;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+.ring{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle,#fff 34%,transparent 36%),conic-gradient(var(--corn) calc(var(--p)*1%),rgba(29,43,38,.6) 0);box-shadow:0 0 0 2px #fff}
+.who i{display:inline-block;width:8px;height:8px;margin-left:3px;border-radius:3px;background:rgba(255,255,255,.3)}.who i.on{background:#ff8fb0}
+#dir{position:fixed;left:0;top:0;width:38px;height:38px;margin:-19px;pointer-events:none}
+</style>
+<div id="labels"></div>
+<svg id="dir" viewBox="-20 -20 40 40" aria-hidden="true" hidden><circle r="17" fill="#fff"/><path d="M11 0-6-8v16z" fill="#b8244f"/></svg>
+<div id="toast" role="status"></div>
+<style>
+#stick{position:fixed;left:22px;bottom:calc(26px + var(--sb));width:136px;height:136px;border-radius:50%;background:rgba(255,255,255,.3);box-shadow:inset 0 0 0 3px rgba(255,255,255,.75),0 6px 20px rgba(12,40,45,.2);touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px;border-radius:50%;background:#fff;box-shadow:0 5px 0 var(--edge),0 8px 16px rgba(12,40,45,.3)}
+#acts{position:fixed;right:0;bottom:var(--sb);width:220px;height:230px;pointer-events:none}
+#acts button{position:absolute;pointer-events:auto;display:grid;place-content:center;justify-items:center;border-radius:50%;background:#fff;font-weight:700;font-size:14px;line-height:1.05;box-shadow:0 5px 0 var(--edge),0 10px 20px rgba(12,40,45,.26);touch-action:none;padding:2px}
+#acts button:active{transform:translateY(4px);box-shadow:0 1px 0 var(--edge)}
+#acts svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#main{right:18px;bottom:26px;width:100px;height:100px}
+#acts #main{background:var(--beet);color:#fff;font-size:17px;font-weight:800;box-shadow:0 6px 0 var(--beet2),0 12px 24px rgba(12,40,45,.34)}
+#acts #main:active{box-shadow:0 2px 0 var(--beet2)}
+#acts #main.dim{background:#8d6b77;box-shadow:0 6px 0 #6d505b}
+#main::before{content:"";position:absolute;inset:-6px;border-radius:50%;background:conic-gradient(var(--corn) calc(var(--p,0)*1%),transparent 0);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 6px),#000 calc(100% - 5px));mask:radial-gradient(closest-side,transparent calc(100% - 6px),#000 calc(100% - 5px));pointer-events:none}
+#a1 small{font-size:13px;line-height:1.05;max-width:66px;text-align:center}
+#main small{font-size:13px;font-weight:700;line-height:1.1;max-width:84px;text-align:center}
+#a1{right:132px;bottom:22px;width:74px;height:74px}
+#a2{right:116px;bottom:108px;width:68px;height:68px}
+#a3{right:28px;bottom:144px;width:68px;height:68px}
+#acts #a3.on{background:var(--ink);color:#fff;box-shadow:0 5px 0 #0b1411}
+#seed{position:fixed;right:18px;bottom:calc(228px + var(--sb));min-height:44px;padding:5px 14px 3px;border-radius:12px;font-weight:700;font-size:15px}
+#kit{position:fixed;left:0;right:0;bottom:calc(228px + var(--sb));display:grid;gap:7px;pointer-events:none}
+#kitN{justify-self:center;padding:4px 14px 2px;border-radius:10px;background:var(--ink);color:#fff;font-weight:700;font-size:14px;line-height:1.3;max-width:calc(100vw - 32px);text-align:center}
+#kitL{display:flex;gap:8px;overflow-x:auto;padding:4px 14px 10px;scrollbar-width:none;pointer-events:auto;touch-action:pan-x;justify-content:safe center}
+#kitL::-webkit-scrollbar{display:none}
+#kitL button{position:relative;flex:none;width:68px;height:68px;padding:0;border-radius:14px;background:var(--mint);box-shadow:0 4px 0 var(--edge);overflow:hidden;touch-action:pan-x}
+#kitL img{width:100%;height:100%;display:block;pointer-events:none}
+#kitL b{position:absolute;right:3px;bottom:2px;min-width:22px;padding:0 5px;border-radius:7px;background:var(--ink);color:#fff;font-size:14px;line-height:20px;text-align:center}
+#kitL [aria-pressed=true]{box-shadow:0 0 0 4px var(--beet),0 6px 0 3px var(--beet2)}
+#card{position:fixed;left:12px;right:12px;top:150px;margin:auto;max-width:420px;padding:10px 14px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px}
+#card h2{margin:0;font-size:20px;line-height:1.1;font-weight:800}
+#card p{grid-column:1/-1;margin:0;font-size:15px;line-height:1.3}
+#card dl{grid-column:1/-1;margin:6px 0 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 12px;font-size:15px;align-items:center}
+#card dt,#card dd{margin:0}
+#card dd{display:flex;gap:4px}
+#card dd s{height:10px;flex:1;max-width:44px;border-radius:4px;background:#dde5e0}
+#card dd s.on{background:var(--beet)}
+#shut{height:44px;margin:-8px -12px -8px 0;background:none;font-size:15px;font-weight:700;text-decoration:underline;padding:0 12px}
+@media (min-width:700px){#kit,#seed{bottom:calc(18px + var(--sb))}#kit{left:180px;right:236px}#seed{right:232px}}
+@media (max-height:480px){#stick{width:116px;height:116px;bottom:calc(14px + var(--sb))}#acts{transform:scale(.86);transform-origin:100% 100%}#card,#toast{top:66px}}
+</style>
+<div id="stick" aria-hidden="true"><div id="knob"></div></div>
+<div id="kit" hidden><div id="kitN"></div><div id="kitL"></div></div>
+<button id="seed" class="plate" hidden></button>
+<div id="acts">
+  <button id="a3" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M14 6l5 5-2 2-5-5zM12 9L4 17l3 3 8-8M12 4l3 3"/></svg><span id="a3t">Buduj</span></button>
+  <button id="a2" hidden><svg viewBox="0 0 24 24"><path d="M12 16V5M7 10l5-5 5 5M4 20h16"/></svg><span>Zabierz</span></button>
+  <button id="a1"><svg viewBox="0 0 24 24" id="a1i"><path d="M19 12a7 7 0 1 1-2.2-5.1M19 3v4.5h-4.5"/></svg><span id="a1t">Obróć</span><small id="a1s"></small></button>
+  <button id="main" class="dim"><span id="mt">Akcja</span><small id="ms"></small></button>
+</div>
+<section id="card" class="plate" hidden aria-live="polite"><h2 id="ct"></h2><button id="shut">Zamknij</button><p id="cp"></p><dl id="cd"></dl></section>
+<style>
+.sheet{position:fixed;inset:0;margin:auto;width:min(560px,calc(100vw - 20px));height:min(760px,calc(100% - 24px));display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+.sheet.short{height:max-content;max-height:calc(100% - 24px)}
+.sheet header{display:flex;justify-content:space-between;align-items:center;padding:12px 6px 6px 18px}
+.sheet h2{margin:0;font-size:26px;line-height:1;font-weight:800}
+.sheet .x{min-height:44px;padding:0 14px;background:none;font-weight:700;text-decoration:underline}
+.list{overflow-y:auto;padding:2px 18px 14px;touch-action:pan-y;overscroll-behavior:contain}
+.list h3{margin:14px 0 2px;font-size:18px;font-weight:800;color:var(--beet)}
+.list p{margin:0;font-size:15px;line-height:1.3}
+.row{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:9px 0;border-bottom:2px solid var(--mint)}
+.row img{width:64px;height:64px;border-radius:12px;background:var(--mint)}
+.row strong{font-weight:800;font-size:17px;line-height:1.15}
+.row em{font-style:normal;font-weight:700;display:flex;align-items:center;gap:5px;margin-top:2px;font-size:15px}
+.row em .coin{width:15px;height:15px}
+#shop{grid-template-rows:auto auto minmax(0,1fr) auto}
+.cats{display:flex;gap:7px;overflow-x:auto;padding:4px 18px 10px;scrollbar-width:none;touch-action:pan-x}.cats::-webkit-scrollbar{display:none}
+.cats button{flex:none;min-height:44px;padding:4px 14px 2px;border-radius:11px;background:var(--mint);font-weight:700;box-shadow:0 3px 0 var(--edge)}
+.cats [aria-pressed=true]{background:var(--beet);color:#fff;box-shadow:0 3px 0 var(--beet2)}
+.sw{width:44px;height:44px;margin:10px;border-radius:12px;box-shadow:inset 0 -6px 0 rgba(0,0,0,.12)}
+.two{display:flex;gap:7px}.two button,.one1{min-height:44px;padding:4px 12px 2px;border-radius:11px;background:var(--mint);font-weight:700;box-shadow:0 3px 0 var(--edge)}.one1:disabled{opacity:.45}
+.wide3{grid-template-columns:44px 40px 44px;justify-content:start;margin:4px 0 2px}#p2p label{display:block;margin:10px 0 2px}#pL:not(:empty){margin-top:12px}
+.wide{width:100%;margin:12px 0 4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:9px;margin-top:6px}
+.grid div{background:var(--mint);border-radius:12px;padding:6px 6px 5px;text-align:center;font-size:14px;line-height:1.15;font-weight:700}.grid img{width:58px;height:58px;display:block;margin:auto}.grid .sw{margin:7px auto;width:40px;height:40px}.grid b{color:var(--beet);font-size:17px;display:block}
+label{font-weight:700;font-size:15px}input{width:100%;height:46px;padding:4px 14px 2px;border:3px solid var(--edge);border-radius:12px;background:#fff;color:var(--ink);font:700 17px/1 "Baloo 2","Trebuchet MS",sans-serif;user-select:text;-webkit-user-select:text}textarea{width:100%;height:150px;margin-top:10px;padding:10px 12px;border:3px solid var(--edge);border-radius:12px;background:#fff;color:var(--ink);font:500 16px/1.3 ui-monospace,monospace;resize:none;user-select:text;-webkit-user-select:text;touch-action:pan-y}input:focus,textarea:focus{outline:0;border-color:var(--beet)}
+.dots{display:flex;gap:9px;margin:10px 0 12px}.dots button{width:44px;height:44px;border-radius:50%;border:4px solid #fff;box-shadow:0 0 0 2px var(--edge)}.dots [aria-pressed=true]{box-shadow:0 0 0 4px var(--ink)}
+.opts.one{grid-template-columns:1fr;margin-top:12px}.opts .go{color:#fff;background:var(--beet);box-shadow:0 4px 0 var(--beet2)}.opts .go:disabled{background:#93a29a;box-shadow:0 4px 0 #75837c}
+.peer{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:2px solid var(--mint);font-weight:700}.peer u{width:26px;height:26px;border-radius:50%}
+.list p+p{margin-top:8px}
+.step{display:grid;grid-template-columns:44px 26px 44px;align-items:center;text-align:center;font-weight:800;font-size:18px}
+.step button{height:44px;border-radius:11px;background:var(--mint);font-weight:800;font-size:22px;line-height:1;box-shadow:0 3px 0 var(--edge)}
+.step button:disabled{opacity:.4}
+.sheet footer{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 18px 18px;background:var(--mint)}
+.go{min-height:50px;padding:6px 20px 4px;border-radius:13px;background:var(--beet);color:#fff;font-weight:800;font-size:18px;box-shadow:0 4px 0 var(--beet2)}
+.go:disabled{background:#93a29a;box-shadow:0 4px 0 #75837c}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:8px 0 4px}
+.opts button{min-height:50px;padding:5px 8px 3px;border-radius:12px;background:var(--mint);font-weight:700;line-height:1.15;box-shadow:0 4px 0 var(--edge)}
+.opts [aria-pressed=true]{background:var(--beet);color:#fff;box-shadow:0 4px 0 var(--beet2)}
+#veil{position:fixed;inset:0;background:rgba(14,40,46,.45)}
+@media (max-width:420px){.row{grid-template-columns:54px minmax(0,1fr) auto;gap:4px 10px}.row img{width:54px;height:54px}.step{grid-template-columns:40px 22px 40px}.list{padding-inline:14px}}
+</style>
+<div id="veil" hidden></div>
+<section id="shop" class="sheet plate" role="dialog" aria-labelledby="shH" hidden>
+  <header><h2 id="shH">Zamówienie na statek</h2><button class="x" data-close>Zamknij</button></header>
+  <div class="cats" id="shC"></div>
+  <div class="list" id="shL"></div>
+  <footer><div id="shS" aria-live="polite"></div><button class="go" id="shGo">Zamów</button></footer>
+</section>
+<section id="sell" class="sheet plate" role="dialog" aria-labelledby="seH" hidden>
+  <header><h2 id="seH">Skup</h2><button class="x" data-close>Zamknij</button></header>
+  <div class="list" id="seL"></div>
+  <footer><div>Nawóz zostaje u ciebie. Zostaw też przysmaki dla zwierząt.</div><button class="go" id="seGo">Sprzedaj wszystko</button></footer>
+</section>
+<section id="craft" class="sheet plate" role="dialog" aria-labelledby="crH" hidden>
+  <header><h2 id="crH">Warsztat</h2><button class="x" data-close>Zamknij</button></header>
+  <div class="list" id="crL"></div><span></span>
+</section>
+<section id="bags" class="sheet plate" role="dialog" aria-labelledby="baH" hidden>
+  <header><h2 id="baH">Torba i magazyn</h2><button class="x" data-close>Zamknij</button></header>
+  <div class="list" id="baL"></div><span></span>
+</section>
+<section id="crew" class="sheet plate short" role="dialog" aria-labelledby="ceH" hidden>
+  <header><h2 id="ceH">Graj ze znajomymi</h2><button class="x" data-close>Zamknij</button></header>
+  <div class="list">
+    <label for="nick">Twoje imię w grze</label><input id="nick" maxlength="14" autocomplete="off" placeholder="np. Kuba">
+    <div class="dots" id="cols" role="group" aria-label="Kolor koszuli"></div>
+    <div id="p2p" hidden>
+      <div class="opts" role="tablist"><button id="pJ" aria-pressed="true">Dołącz</button><button id="pH" aria-pressed="false">Załóż pokój</button></div>
+      <label for="rN">Nazwa pokoju</label><input id="rN" maxlength="24" autocomplete="off" placeholder="np. wiejska ekipa">
+      <label for="rP" id="rPl">Hasło, jeśli pokój je ma</label><input id="rP" maxlength="40" autocomplete="off" placeholder="może być puste">
+      <div id="pX" hidden><label for="rM">Ilu graczy najwyżej</label><div class="step wide3"><button id="rMm" aria-label="Mniej">−</button><span id="rM">4</span><button id="rMp" aria-label="Więcej">+</button></div>
+      <button id="rL" class="one1 wide" aria-pressed="false">Pokaż na liście pokoi: nie</button></div>
+      <button id="rGo" class="go wide">Dołącz</button>
+      <div id="pL"></div>
+    </div>
+    <div id="inR" hidden><p id="inT"></p><button id="inC" class="one1 wide">Skopiuj zaproszenie</button></div>
+    <p id="ceS"></p><div id="ceL"></div>
+    <div class="opts one"><button id="ceGo" class="go">Otwórz swoją wyspę</button></div>
+    <claude-share hidden><button class="one1 wide">Zaproś znajomych do strony</button></claude-share>
+    <p id="ceT">Każdy potrzebuje konta Claude i otwartej tej strony. Zaprosić możesz przyciskiem udostępniania. Do próby wystarczysz sam: otwórz grę na telefonie i na komputerze.</p>
+  </div><span></span>
+</section>
+<section id="save" class="sheet plate short" role="dialog" aria-labelledby="svH" hidden>
+  <header><h2 id="svH">Przenieś zapis</h2><button class="x" data-close>Zamknij</button></header>
+  <div class="list">
+    <p>Skopiuj ten tekst i wklej go w tym samym miejscu na innym urządzeniu albo na własnym serwerze, potem naciśnij Wczytaj.</p>
+    <textarea id="svT" aria-label="Tekst zapisu" spellcheck="false"></textarea>
+    <div class="opts"><button id="svC">Kopiuj</button><button id="svL">Wczytaj</button></div>
+  </div><span></span>
+</section>
+<section id="menu" class="sheet plate short" role="dialog" aria-labelledby="meH" hidden>
+  <header><h2 id="meH">Farmalot, prototyp 0.5</h2><button class="x" data-close>Zamknij</button></header>
+  <div class="list">
+    <p>Lewy kciuk chodzi, prawy pracuje. Dotknij przycisku akcji i stój, aż pierścień się zapełni. Przytrzymaj, żeby robić kolejne pola po kolei. Lekko wychylona gałka to cichy krok, dzikie zwierzęta się go nie boją.</p>
+    <p>Na komputerze: WSAD, E akcja, F druga akcja, B budowanie, R obrót, X zabranie, Shift cichy krok.</p>
+    <div class="opts"><button id="hour">Pora: dzień</button><button id="gfx">Grafika: ulepszona</button><button id="turn">Obróć kamerę</button><button id="again">Zacznij od nowa</button><button id="fps">Licznik klatek: wyłączony</button><button id="sv">Zapis: przenieś</button></div>
+    <h3 id="mk">Co pokazać</h3>
+    <div class="opts"><button id="t-gra" aria-pressed="true">Gra</button><button id="t-maszyny" aria-pressed="false">Makieta: maszyny</button><button id="t-archipelag" aria-pressed="false">Makieta: archipelag</button></div>
+    <claude-comment hidden><button class="one1 wide">Komentarze do strony</button></claude-comment>
+    <p id="saT">Gospodarstwo zapisuje się samo w tej przeglądarce.</p>
+  </div><span></span>
+</section>
+<script src="config.js"></script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+// Katalog komponentów do budowania. y=0 to spód elementu, środek kratki w 0,0. Obrót r=0 patrzy w stronę +z.
+import * as THREE from 'three';
+import * as K from './models.js';
+import { Kit, M } from './engine.js';
+import { TOOLS, CROPS, MATS, KINDS, BUILDS } from './data.js';
+import { wholeModel } from './buildings.js';
+
+const { WOOD, DWOOD, BEET } = K;
+// h: wysokość; step: można na tym stanąć i budować wyżej; solid: blokuje przejście; pass: gracz przechodzi, zwierzęta nie
+export const PARTS = {
+  fence: { n: 'Płot', d: 'Zatrzymuje zwierzęta. Do słupka przywiążesz linę.', cat: 'Zagroda i ogród', pack: 16, price: 20, h: 0.7, solid: 1, link: 1,
+    draw: ({ g }, still) => { g.box(0, 0, 0, 0.16, 0.7, 0.16, '#c99762'); if (still) { for (const x of [-0.45, 0.45]) g.box(x, 0, 0, 0.14, 0.64, 0.14, '#c99762'); for (const y of [0.22, 0.46]) g.box(0, y, 0, 1.0, 0.1, 0.07, '#d9ab77'); } } },
+  gate: { n: 'Furtka', d: 'Przejście w płocie dla ludzi, nie dla kur.', cat: 'Zagroda i ogród', pack: 2, price: 14, h: 0.7, pass: 1, link: 1,
+    draw: ({ g }, still) => { if (still) { for (const x of [-0.45, 0.45]) g.box(x, 0, 0, 0.16, 0.8, 0.16, DWOOD); for (const y of [0.18, 0.46]) g.box(0, y, 0, 0.76, 0.11, 0.07, '#f2b92c'); g.box(0, 0.32, 0, 0.8, 0.09, 0.06, '#f2b92c', { rz: 0.35 }); } } },
+  plot: { n: 'Grządka', d: '', h: 0.1, flat: 1, hid: 1,
+    draw: (k) => K.soil(k, 0, 0, 0.94, 0.94) },
+  lamp: { n: 'Latarnia', d: 'Świeci wieczorem i w nocy.', cat: 'Zagroda i ogród', pack: 3, price: 18, h: 1.4, solid: 1,
+    draw: (k) => { K.lantern(k, -0.1, 0, 1.45); } },
+  turbine: { n: 'Wiatraczek', d: 'Daje prąd maszynom w promieniu 6 kratek.', cat: 'Mechanizmy', pack: 1, price: 60, h: 2.6, solid: 1, range: 6, mech: 1,
+    draw: ({ g }, still) => { K.pole(g, 2.45); g.box(0, 2.42, 0, 0.24, 0.22, 0.42, '#e6ecef'); if (still) { g.box(0, 2.44, 0.26, 0.2, 0.2, 0.2, BEET); for (let i = 0; i < 3; i++) g.box(0, 2.54, 0.28, 0.2, 1.0, 0.06, '#ffffff', { rz: i * 2.094, ao: 0 }); } } },
+  sprinkler: { n: 'Zraszacz', d: 'Podlewa grządki dwie kratki dookoła. Potrzebuje prądu.', cat: 'Mechanizmy', pack: 2, price: 50, h: 0.6, solid: 1, range: 2, need: 1, mech: 1,
+    draw: ({ g }, still) => { g.cyl(0, 0, 0, 0.3, 0.26, 0.14, '#8b8480', 8); g.cyl(0, 0.12, 0, 0.1, 0.08, 0.36, '#4a5257', 7); g.box(0.2, 0.05, 0.12, 0.16, 0.2, 0.16, '#f2b92c'); if (still) { g.box(0, 0.54, 0, 0.62, 0.07, 0.09, '#4b93b8'); g.cyl(0, 0.46, 0, 0.09, 0.07, 0.12, '#4b93b8', 7); } } },
+  belt: { n: 'Taśma', d: 'Wiezie towar w stronę, w którą idziesz przy układaniu. Prądu nie potrzebuje.', cat: 'Mechanizmy', pack: 12, price: 48, h: 0.34, face: 1, flat: 1, belt: 1,
+    draw: ({ g }, still) => { g.box(0, 0.12, 0, 0.74, 0.12, 1.0, '#3b4145', { ch: 0.01 }); for (const s of [-1, 1]) { g.box(s * 0.42, 0.08, 0, 0.09, 0.22, 1.0, '#f2b92c', { ch: 0.02 }); for (const z of [-0.36, 0.36]) g.box(s * 0.38, 0, z, 0.1, 0.12, 0.1, '#6f7a80'); } if (still) for (const s of [-1, 1]) for (const z of [-0.2, 0.2]) g.box(s * 0.12, 0.24, z, 0.34, 0.012, 0.09, '#ffd64a', { ry: s * 0.7, ch: 0 }); } },
+  arm: { n: 'Ramię', d: 'Zbiera dojrzałe grządki dookoła i odkłada przed siebie: na taśmę, do przetwórni albo skupu.', cat: 'Mechanizmy', pack: 1, price: 110, h: 1.6, solid: 1, range: 1, need: 1, face: 1, mech: 1,
+    draw: ({ g }, still) => { g.cyl(0, 0, 0, 0.42, 0.38, 0.12, '#8b8480', 9); g.box(0, 0.02, 0.4, 0.2, 0.1, 0.16, '#ffd64a'); if (still) { g.cyl(0, 0.1, 0, 0.28, 0.24, 0.24, '#4a5257', 9); g.box(0, 0.3, 0, 0.3, 0.3, 0.3, '#f28c28'); g.box(0, 0.46, 0.0, 0.17, 0.92, 0.17, '#f28c28', { rx: -0.25 }); g.box(0, 1.28, -0.24, 0.13, 0.8, 0.13, '#f28c28', { rx: 1.95 }); g.box(0, 0.78, 0.52, 0.3, 0.1, 0.12, '#4a5257'); for (const s of [-1, 1]) g.box(s * 0.15, 0.64, 0.52, 0.04, 0.16, 0.12, '#4a5257'); } } },
+  mill: { n: 'Przetwórnia', d: 'Zamienia plon w przetwory warte dwa razy więcej. Wydaje je przodem.', cat: 'Mechanizmy', pack: 1, price: 140, h: 1.3, solid: 1, need: 1, face: 1, mech: 1,
+    draw: ({ g, w }) => { g.box(0, 0, 0, 0.99, 0.14, 0.99, '#6f7a80'); g.box(0, 0.12, -0.02, 0.9, 0.92, 0.86, '#3f8f8f', { ch: 0.07 }); g.box(0, 1.02, -0.02, 0.96, 0.1, 0.92, '#fff4e6'); g.cyl(-0.2, 1.1, -0.12, 0.12, 0.27, 0.26, '#c9d2d6', 8); g.cyl(0.26, 1.1, -0.2, 0.08, 0.08, 0.42, '#4a5257', 8); g.box(0, 0.16, 0.41, 0.6, 0.42, 0.06, '#22282b'); g.box(0, 0.62, 0.42, 0.44, 0.26, 0.05, '#fff4e6'); w.box(0.1, 0.7, 0.45, 0.1, 0.1, 0.03, '#ffd27a'); w.box(-0.1, 0.7, 0.45, 0.1, 0.1, 0.03, '#7be08a'); } },
+};
+export const ORDER = Object.keys(PARTS).filter((k) => !PARTS[k].hid);
+
+const kitCache = new Map();
+export const flushParts = () => kitCache.clear();
+export function geos(id, still) { // siatki jednego elementu, wspólne dla wszystkich egzemplarzy
+  const key = id + (still ? '!' : ''); let r = kitCache.get(key);
+  if (!r) { const k = new Kit(id.length * 5 + 3); (PARTS[id] ? PARTS[id].draw : EXTRA[id])(k, still); r = [[k.g, M.solid], [k.l, M.leaf], [k.w, M.glow], [k.q, M.glass]].filter((q) => q[0].p.length).map(([a, mat]) => ({ geo: a.geometry(), mat })); kitCache.set(key, r); }
+  return r;
+}
+export const model = (id, still = true, mat) => { const G = new THREE.Group(); for (const p of geos(id, still)) { const m = new THREE.Mesh(p.geo, mat || p.mat); m.castShadow = !mat; m.receiveShadow = !mat; G.add(m); } return G; };
+
+// rzeczy, których się nie zamawia, ale rysuje się je tak samo
+export const EXTRA = {
+  rail: ({ g }) => { for (const y of [0.22, 0.46]) g.box(0, y, 0.25, 0.07, 0.1, 0.5, '#d9ab77'); },
+  gatepost: ({ g }) => { for (const x of [-0.45, 0.45]) g.box(x, 0, 0, 0.16, 0.8, 0.16, DWOOD); },
+  cleat: ({ g }) => { for (const s of [-1, 1]) g.box(s * 0.12, 0, 0, 0.34, 0.014, 0.09, '#ffd64a', { ry: s * 0.7, ch: 0, ao: 0 }); },
+  crate: ({ g }) => { g.box(0, 0, 0, 0.5, 0.26, 0.42, '#ffffff'); for (const b of [-1, 1]) g.box(0, 0.13, b * 0.2, 0.53, 0.09, 0.05, '#fff4e6'); },
+  fill: ({ g }) => { for (let i = 0; i < 6; i++) g.blob(-0.15 + (i % 3) * 0.15, 0.2, -0.09 + ((i / 3) | 0) * 0.18, 0.18, 0.18, 0.18, '#ffffff', { j: 0.1 }); },
+  egg: ({ g }) => { g.box(0, 0, 0, 0.3, 0.07, 0.3, '#d9b86a'); g.blob(0, 0.04, 0, 0.17, 0.22, 0.17, '#fff7ea'); },
+  pallet: (k) => K.pallet(k),
+  dung: (k) => K.dungG(k),
+  stump: ({ g }) => { g.cyl(0, -0.02, 0, 0.27, 0.21, 0.24, '#8a5b3b', 7); g.cyl(0, 0.21, 0, 0.18, 0.18, 0.03, '#e2b98a', 7); },
+  rock: (k) => K.rock(k, 0, 0, 1.15, '#a19d9a'),
+};
+for (const t of ['round', 'pine', 'birch', 'apple', 'gold']) EXTRA['t_' + t] = (k) => K.tree(k, 0, 0, t, 1);
+
+// jednorodna partia egzemplarzy
+export class Batch {
+  constructor(root, id, tint) { this.root = root; this.id = id; this.tint = tint; this.cap = 0; this.m = []; this.o = new THREE.Object3D(); this.c = new THREE.Color(); }
+  set(a) {
+    if (a.length > this.cap) { for (const m of this.m) { this.root.remove(m); m.dispose(); } this.cap = Math.max(32, a.length * 2); this.m = geos(this.id).map((p) => { const m = new THREE.InstancedMesh(p.geo, p.mat, this.cap); m.castShadow = p.mat !== M.glow && p.mat !== M.glass; m.receiveShadow = p.mat !== M.glow; m.frustumCulled = false; this.root.add(m); return m; }); }
+    const o = this.o; a.forEach((q, i) => { o.position.set(q.x, q.y, q.z); o.rotation.y = q.r || 0; const s = q.s ?? 1; o.scale.set(s, q.sy ?? s, s); o.updateMatrix(); for (const m of this.m) { m.setMatrixAt(i, o.matrix); if (this.tint) m.setColorAt(i, this.c.set(q.c || '#ffffff')); } });
+    for (const m of this.m) { m.count = a.length; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+  }
+}
+
+/* ---------- katalog zamówień: T narzędzia, S nasiona, A zwierzęta, P plany, M materiały, C elementy ---------- */
+export const SHOP = {};
+for (const [k, t] of Object.entries(TOOLS)) SHOP['T:' + k] = { n: t.n, d: t.d, pack: 1, price: t.price, cat: 'Narzędzia', small: 1 };
+for (const [k, c] of Object.entries(CROPS)) SHOP['S:' + k] = { n: 'Nasiona: ' + c.n, d: `Rośnie ${c.T} sekund, podlane połowę tego. Sztuka warta ${c.v}.`, pack: 8, price: c.seed, cat: 'Nasiona', small: 1 };
+for (const [k, b] of Object.entries(BUILDS)) { const q = {}; for (const e of b.need) for (const m in e) q[m] = (q[m] || 0) + e[m]; SHOP['P:' + k] = { n: 'Plan: ' + b.n.toLowerCase(), d: `${b.d} Materiały: ${Object.entries(q).map(([m, n]) => MATS[m].n + ' ' + n).join(', ')}.`, pack: 1, price: b.price, cat: 'Plany budynków', small: 1 }; }
+for (const [k, m] of Object.entries(MATS)) SHOP['M:' + k] = { n: m.N, d: m.d, pack: m.pack, price: m.price, cat: 'Materiały' };
+for (const [k, a] of Object.entries(KINDS)) SHOP['A:' + k] = { n: a.n, d: a.d + (a.big ? ' Zejdzie na nabrzeże, do domu prowadzisz ją na linie.' : ''), pack: 1, price: a.price, cat: 'Zwierzęta' };
+for (const k of ORDER) SHOP['C:' + k] = { n: PARTS[k].n, d: PARTS[k].d, pack: PARTS[k].pack, price: PARTS[k].price, cat: PARTS[k].cat };
+export function shopModel(id) {
+  const [t, k] = id.split(':'), G = new THREE.Group(); if (t === 'C') return model(k); if (t === 'P') { G.add(wholeModel(k)); return G; } if (t === 'A') { G.add(K.animal(k)); return G; }
+  if (t === 'T') { const m = K.tool(k); m.rotation.set(0.25, 0.9, 0.5); G.add(m); return G; } if (t === 'M') { const q = new Kit(3); K.matPile(q, k); q.build(G); return G; }
+  const m = new THREE.Mesh(K.crop(k), M.leaf); G.add(m); return G;
+}
+export function cargo(p) { // to, co stoi na palecie
+  const G = new THREE.Group(), [t, k] = p.t.split(':'); if (t === 'A') return K.cage(k); G.add(model('pallet', false));
+  if (p.t === 'box') { const q = new Kit(6); q.g.box(0, 0.14, 0, 0.86, 0.58, 0.8, '#c98f5a'); for (const y of [0.18, 0.4]) for (const s of [-1, 1]) { q.g.box(0, y, s * 0.41, 0.92, 0.12, 0.05, '#d9ab77'); q.g.box(s * 0.44, y, 0, 0.05, 0.12, 0.86, '#d9ab77'); } q.g.box(0, 0.7, 0, 0.94, 0.09, 0.88, '#8a5b3b'); q.g.box(0, 0.35, 0.43, 0.3, 0.2, 0.05, '#f2b92c'); q.build(G); }
+  else if (t === 'M') { const q = new Kit(3); q.at(0, 0.14, 0, 0, (q) => K.matPile(q, k), 0.95); q.build(G); }
+  else if (t === 'C') { const d = PARTS[k], big = d.mech && !d.belt && k !== 'sprinkler', n = big ? 1 : Math.min(p.n, 8), s = big ? Math.min(0.8, 1.5 / Math.max(1, d.h)) : 0.42; for (let i = 0; i < n; i++) { const m = model(k); m.scale.setScalar(s); if (big) m.position.y = 0.14; else if (k === 'fence' || k === 'gate') m.position.set(0, 0.14 + (i % 2) * 0.32, -0.32 + (i >> 1) * 0.2); else m.position.set(-0.24 + (i % 2) * 0.48, 0.14 + ((i / 4) | 0) * Math.max(0.09, d.h * s), -0.24 + (((i / 2) | 0) % 2) * 0.48); G.add(m); } }
+  return G;
+}
