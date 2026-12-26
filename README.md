@@ -48,6 +48,7 @@ Pobierz repo (**Code → Download ZIP**), zainstaluj [Node.js](https://nodejs.or
 | --- | --- |
 | `config.js` | ustawienia: limit graczy, TURN, wspólny identyfikator gry |
 | `js/farm.js` | zagrody, potrzeby i rozmnażanie zwierząt, jazda konna, pojazdy, big bagi |
+| `js/herd.js` | rysowanie zwierząt partiami, żeby duże stado nie spowalniało gry |
 | `js/vehicles.js` | modele i parametry maszyn |
 | `js/data.js` | liczby: narzędzia, czasy pracy, rośliny, zwierzęta, budynki |
 | `js/game.js` | świat i zasady; liczy je tylko gospodarz |

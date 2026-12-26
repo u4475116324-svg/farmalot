@@ -8,7 +8,7 @@ import { N, CROPS, GOODS, KINDS, KG, FEED, TOOLS, aniName, worth, goodName, best
 import * as BL from './buildings.js';
 
 const R = Math.random, FL = Math.floor, key = (x, z) => x + ',' + z, un = (k) => k.split(',').map(Number), DIR = [[0, 1], [1, 0], [0, -1], [-1, 0]];
-const inc = (o, k, n = 1) => { o[k] = (o[k] || 0) + n; if (o[k] <= 0) delete o[k]; }, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), MAXPEN = 300, MAXANI = 70;
+const inc = (o, k, n = 1) => { o[k] = (o[k] || 0) + n; if (o[k] <= 0) delete o[k]; }, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), MAXPEN = 300, MAXANI = 150;
 const HOMES = { coop: 'kurnik', barn: 'obora', stable: 'stajnia' };
 
 export const Farm = {
