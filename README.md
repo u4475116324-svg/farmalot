@@ -50,9 +50,11 @@ Pokój działa, dopóki gospodarz ma grę otwartą i na wierzchu. Gospodarzem na
 
 - **Każde zwierzę ma własny zestaw 20 genów** (po jednym od matki i ojca): kolor, wzór, grzywa, długość futra, wielkość, budowa, nogi, białe znaczenia, długość życia, płodność, wydajność i odporność. Cechy ukryte nie są widoczne, ale mogą wyjść u młodych. Karta zwierzęcia je wymienia.
 - **Wzory:** łaty, cętki, rozetki, prążki, pas, podpalania, nakrapianie, żyrafie łaty, marmurek i inne. Różowe, miętowe, tęczowe i inne bajkowe kolory mają tylko kucyki i alpaki.
-- **Rzadkość:** zwykłe, ładne, rzadkie, wyjątkowe, legendarne. Rzadsze jest więcej warte. **Stado** (menu albo torba) pokazuje wszystkie twoje zwierzęta.
+- **Klasa od 1 do 10** mówi, jak rzadki jest cały zestaw genów. Karta podaje też szansę, np. „1 na 14”. Progi: 1 na 3, 6, 20, 100, tysiąc, 25 tysięcy, 2 miliony, 630 milionów i bilion. Wyższe klasy da się osiągnąć tylko hodowlą przez wiele pokoleń, a im wyższa cecha, tym rzadziej mutacja ją poprawia. **Stado** (menu albo torba) pokazuje wszystkie twoje zwierzęta.
+- **Wycena** ma trzy części: gatunek, geny (rzadkość) i praca hodowcy (pokolenie, szkolenie, opieka). Wiek i zły stan ją obniżają.
 - **Wiek:** rok zwierzęcia to 30 minut gry. Każde ma własną długość życia zapisaną w genach, dobra opieka ją wydłuża, zaniedbanie skraca.
-- **Jakość plonu** zależy od podlewania i nawożenia. Lepszy plon jest droższy i lepszy jako karma.
+- **Rośliny też mają geny:** kolor, wielkość, smak, plenność, tempo wzrostu i odporność na suszę. Gdy obok siebie rosną dwie różne rośliny tego samego gatunku, z nasion często wychodzi mieszaniec. Lepsze nasiona leżą w torbie osobno jako **odmiany** (do ośmiu na gatunek). Chcesz zachować czystą odmianę, siej ją z dala od innych.
+- **Klasa plonu od 1 do 10** zależy od opieki (podlewanie i nawóz) oraz smaku odmiany. Samą opieką dojdziesz do klasy 5, dalej potrzebna jest dobra odmiana. Lepszy plon jest droższy i lepszy jako karma.
 - **Karma rodziców wpływa na młode.** Przy korycie i w budynku wybierasz, co sypiesz. Mieszanki pół na pół działają najmocniej:
 
 | Mieszanka | Skutek u młodych |
@@ -82,6 +84,8 @@ Pobierz repo (**Code → Download ZIP**), zainstaluj [Node.js](https://nodejs.or
 | `js/farm.js` | zagrody, potrzeby i rozmnażanie zwierząt, jazda konna, pojazdy, big bagi |
 | `js/dock.js` | własne wyspy graczy, cumowanie, role i osobne magazyny |
 | `js/genes.js` | geny, dziedziczenie, wzory, rzadkość, mieszanki karmy |
+| `js/odds.js` | tabele szans, liczy je `narzedzia/szanse.mjs` |
+| `js/plants.js` | geny roślin, odmiany, klasy plonów |
 | `js/fauna.js` | modele zwierząt i rysowanie umaszczenia |
 | `js/cert.js` | numery i podpisy zwierząt |
 | `js/herd.js` | rysowanie zwierząt partiami, żeby duże stado nie spowalniało gry |
