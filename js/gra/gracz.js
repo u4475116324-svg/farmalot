@@ -8,7 +8,7 @@ import { clamp, lerp, turnTo } from '../grafika/engine.js';
 import { PARTS, SHOP } from '../dane/parts.js';
 import { N, TOOLS, CROPS, GOODS, MATS, KINDS, BUILDS, STAGES, LANDS, COLORS, aniName, best } from '../dane/data.js';
 import * as BL from '../grafika/buildings.js';
-import { XB } from './wild.js';
+import { XB, EDGE } from './wild.js';
 import { VEH } from '../grafika/vehicles.js';
 import { seatY } from '../grafika/fauna.js';
 import { plant, seedName } from '../genetyka/plants.js';
@@ -894,6 +894,7 @@ export class Player {
       add(xz(...b), ...b, 1, 36, 'Zamówienia', b === this.boardAt ? { open: 'shop', near: 3.6 } : null);
       add(xz(...q), ...q, 1, 44, 'Skup', q === this.saleAt ? { open: 'sell', near: 3.8 } : null);
     }
+    if (this.xG) add('xboat', EDGE - 2.2, 0, 0.6, 60, 'Łódź do portu', { open: 'exp', near: 7 });
     add('boat', 18, 6.9, 0.5, 44, 'Łódź na wyprawę', { open: 'exp', near: 5 });
     if (this.v.tools.can)
       for (const [X, Z, r] of this.wet)

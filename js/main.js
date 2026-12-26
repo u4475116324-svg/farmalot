@@ -18,7 +18,7 @@ import { offers, THEMES, WAY, XB, SNACK } from './gra/wild.js';
 import { slot, unbox, homePart, MAXSLOT } from './gra/dock.js';
 import { slug, lobby } from './siec/room-p2p.js';
 
-const VER = '0.15.0',
+const VER = '0.15.1',
   $ = (id) => document.getElementById(id),
   cv = $('c'),
   show = (id, on) => ($(id).hidden = !on),
@@ -949,7 +949,8 @@ function choose(e) {
   if (e.open) {
     const m = W.me.G.position;
     if (Math.hypot(e.x - m.x, e.z - m.z) < e.near) return app.open(e.open, e.at);
-    if (e.open === 'exp') return app.toast('Podejdź bliżej do łodzi.');
+    if (e.open === 'exp')
+      return app.toast(e.x > XB ? 'Podejdź bliżej do łodzi albo dotknij zegara wyprawy u góry.' : 'Podejdź bliżej do łodzi.');
   }
   const same = W.sel1 && W.sel1.key === e.key;
   if (same && e.key[0] === 'a') {
@@ -2006,7 +2007,30 @@ function exped() {
     gear = ['lasso', 'net', 'trap', 'cage', 'rope'];
   icons(gear.map((k) => 'T:' + k));
   L.replaceChildren();
-  const mine = W.crew({ id: W.myId, x: W.me.G.position.x, z: W.me.G.position.z });
+  const at = W.me.G.position,
+    mine = W.crew({ id: W.myId, x: at.x, z: at.z });
+  $('exp').classList.toggle('short', at.x > XB);
+  if (at.x > XB) {
+    // jesteś na wyprawie: powrót z każdego miejsca
+    const far = W.farFromBoat(at),
+      lost = far ? mine.filter((a) => a.fr) : [],
+      go = mine.filter((a) => !lost.includes(a)),
+      b = el('button', 'go wide', 'Wróć do portu'),
+      names = (l) => l.map((a) => aniName(a).toLowerCase()).join(', ');
+    b.onclick = () => {
+      openSheet(null);
+      W.tg = null;
+      W.send('exback');
+    };
+    L.append(
+      el('p', '', go.length ? `Wracają z tobą: ${names(go)}.` : lost.length ? '' : 'Nie prowadzisz teraz żadnych zwierząt.'),
+      ...(lost.length
+        ? [el('p', 'bill bad', `Zostaną na brzegu, bo jesteś daleko od łodzi: ${names(lost)}. Doprowadź je do łodzi albo włóż do klatek.`)]
+        : []),
+      b,
+    );
+    return;
+  }
   if (ex) {
     const b = el('button', 'one1', 'Dołącz');
     b.onclick = () => toBoat('exjoin');
@@ -2069,9 +2093,9 @@ $('tkG').onclick = async () => {
   keyUi(ok ? '' : 'Ten klucz nie pasuje do tej wersji gry.');
 };
 TEST.wznow();
+$('xt').onclick = () => openSheet('exp');
 $('exB').onclick = () => {
-  openSheet(null);
-  W.send('exback');
+  openSheet('exp');
 };
 $('sv').onclick = () => openSheet('save');
 $('myI').onclick = () => openSheet('isl');
@@ -2691,6 +2715,13 @@ setInterval(() => {
 let win = 0,
   cnt = 0,
   rest = 2;
+let errN = 0;
+addEventListener('error', (e) => {
+  // zamiast cichej awarii: krótki opis, który można mi przesłać
+  if (!e.message || errN++ > 2) return;
+  const f = (e.filename || '').split('/').pop().split('?')[0];
+  app.toast(`Błąd gry ${VER}: ${e.message} (${f}:${e.lineno}). Zrób zrzut ekranu i odśwież stronę.`);
+});
 function loop(t) {
   requestAnimationFrame(loop);
   if (t - lt < 10) return; // ekran 120 Hz: wystarczy 60 klatek, reszta tylko grzeje telefon

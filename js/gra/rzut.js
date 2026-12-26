@@ -29,8 +29,8 @@ export class Throwing {
       z: g ? g.z - m.z : Math.cos(this.look) * 4,
       go: h ? [this.lvx || 0, this.lvz || 0] : null, // wierzchowiec biegnie dalej, gdy celujesz
     };
+    this.tg.t = 0;
     this.reach();
-    this.app.aimOn?.();
   }
   reach() {
     const T = this.tg,
@@ -83,6 +83,7 @@ export class Throwing {
       this.vx = T.go[0];
       this.vz = T.go[1];
     }
+    if ((T.t += dt) > 15) this.tg = null; // zapomniane celowanie samo się wyłącza
     this.reach();
   }
   // czy cel zostanie trafiony, jeśli zwierzę nie zmieni kierunku

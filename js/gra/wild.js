@@ -498,6 +498,9 @@ export const Wild = {
     this.hop(pl, EDGE + 2.2, 0);
     this.say('toast', `${o.T.n}: wyprawa rusza. Kto jest w porcie, może dołączyć przy łodzi.`);
   },
+  farFromBoat(p) {
+    return Math.hypot(p.x - EDGE, p.z) > 8;
+  },
   farBoat(pl) {
     if (Math.hypot(pl.x - 18, pl.z - 4) <= 7.5) return false;
     this.say('to', pl.id, 'Podejdź bliżej do łodzi.');
@@ -518,7 +521,7 @@ export const Wild = {
   c_exback(pl) {
     // wraca się od łodzi albo z menu, z każdego miejsca, ale wtedy bez zwierząt prowadzonych na linie, które zostały daleko
     if (pl.x < XB) return;
-    const far = Math.hypot(pl.x - EDGE, pl.z) > 8,
+    const far = this.farFromBoat(pl),
       n = this.crew(pl).filter((a) => a.ride !== pl.id && !(far && a.fr)).length;
     for (const a of this.s.ani)
       if (a.ls && a.ls.includes(pl.id)) {
@@ -1185,17 +1188,18 @@ export const Wild = {
         ),
       hs = this.mount(),
       cap = hs && hs.sd && this.inHand(this.myId).length && this.tackAct(hs);
-    if (this.tg)
+    const boat = m.x > XB && Math.hypot(m.x - EDGE - 0.4, m.z) < 3.6;
+    if (this.tg && !boat)
       return [
         at(m.x + this.tg.x, m.z + this.tg.z, { label: 'Rzuć', sub: RZUT[this.tg.k].n, time: 0, run: () => this.throwNow() }),
         at(m.x, m.z, { label: 'Anuluj', time: 0, run: () => (this.tg = null) }),
       ];
-    if (m.x > XB && Math.hypot(m.x - EDGE - 0.4, m.z) < 3.4) {
+    if (boat) {
       const X = m.x + Math.sin(this.look) * 0.75,
         Z = m.z + Math.cos(this.look) * 0.75,
         lz = S.ani.find((a) => a.ls && a.ls.includes(this.myId));
       return [
-        at(EDGE + 0.4, 0, { label: 'Wracaj', sub: 'do portu', time: 0.8, cmd: ['exback'] }),
+        at(EDGE + 0.4, 0, { label: 'Wracaj', sub: 'do portu', time: 0, run: () => (this.tg = null), cmd: ['exback'] }),
         h
           ? at(X, Z, { label: 'Postaw', time: 0, cmd: ['drop', X, Z] })
           : lz
@@ -1405,3 +1409,4 @@ function packModel(l) {
   G.add(g.mesh());
   return G;
 }
+export { EDGE };
