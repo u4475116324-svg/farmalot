@@ -13,11 +13,15 @@ export const TOOLS = {
   rope: { n: 'Lina', d: 'Do pętania i prowadzenia dużych zwierząt.', price: 15 },
   bucket: { n: 'Wiadro', d: 'Potrzebne do dojenia krów i kóz.', price: 24 },
   shears: { n: 'Nożyce', d: 'Do strzyżenia owiec.', price: 28 },
+  fork: { n: 'Widły', d: 'Ładują obornik ponad dwa razy szybciej i po pięć porcji naraz.', price: 26, craft: { wood: 2, stone: 2 } },
+  scythe: { n: 'Kosa', d: 'Kosisz nią trawę na siano, czyli karmę dla zwierząt.', price: 32, craft: { wood: 3, stone: 2 } },
+  brush: { n: 'Szczotka', d: 'Czyste zwierzę ma lepszą kondycję, więcej daje i jest więcej warte.', price: 14, craft: { wood: 2 } },
+  barrow: { n: 'Taczka', d: 'Przewieziesz nią big baga bez ładowarki, tylko wolniej.', price: 45, craft: { wood: 6, stone: 2 } },
 };
 // ile sekund trwa czynność: gołymi rękami (hand) albo narzędziem; brak hand = bez narzędzia się nie da
 export const WORK = {
   till: { hand: 9, hoe: 1.8 }, sow: { hand: 0.9 }, water: { can: 1 }, refill: { can: 1.8 }, fert: { hand: 1.6 }, harvest: { hand: 3.5, sickle: 1 },
-  chop: { axe: 5.5, saw: 3.2 }, stump: { axe: 4 }, mine: { pick: 5 }, apple: { hand: 3.4, basket: 1.7 }, egg: { basket: 0.8 }, dung: { hand: 2.2 },
+  chop: { axe: 5.5, saw: 3.2 }, stump: { axe: 4 }, mine: { pick: 5 }, apple: { hand: 3.4, basket: 1.7 }, egg: { basket: 0.8 }, dung: { hand: 2.2, fork: 0.9 }, mow: { scythe: 1.3 }, brush: { brush: 3 }, pour: { can: 1.6 }, sellani: { hand: 2.2 }, feed: { hand: 1 }, bag: { barrow: 1.4 }, scoop: { hand: 1.2 }, pet: { hand: 1.4 },
   milk: { bucket: 4 }, shear: { shears: 4.5 }, carry: { hand: 1 }, rope: { rope: 2 }, treat: { hand: 0.8 }, unpack: { hand: 1.6 }, deliver: { hand: 1.2 }, build: { hand: 5, hammer: 2.2 }, sleep: { hand: 2 }, quick: { hand: 0 }, off: { hand: 0.6 },
 };
 export function best(act, tools) { // najszybszy sposób, na jaki cię stać
@@ -32,22 +36,31 @@ export const CROPS = {
   tomato: { n: 'pomidor', v: 17, T: 110, c: '#e5342f', seed: 24, p: [[-0.23, -0.2], [0.22, 0.22], [0.2, -0.24]], s: 0.95 },
   corn: { n: 'kukurydza', v: 20, T: 130, c: '#f7cf3e', seed: 28, p: [[-0.23, -0.2], [0.22, 0.05], [-0.15, 0.26]], s: 0.95 },
 };
-export const GOODS = { ...CROPS, apple: { n: 'jabłko', v: 7, c: '#d92f3a' }, egg: { n: 'jajko', v: 9, c: '#fff7ea' }, milk: { n: 'mleko', v: 24, c: '#e8f3fa' }, wool: { n: 'wełna', v: 32, c: '#fffdf6' }, dung: { n: 'nawóz', v: 2, c: '#6b4630' } };
+CROPS.wheat = { n: 'pszenica', v: 6, T: 80, c: '#e3b85c', seed: 16, pack: 24, grain: 1, p: [[-0.24, -0.22], [0.22, -0.24], [-0.2, 0.22], [0.24, 0.2], [0, 0]], s: 0.95 }; CROPS.corn.grain = 1;
+export const GOODS = { ...CROPS, hay: { n: 'siano', v: 2, c: '#d9c25a' }, apple: { n: 'jabłko', v: 7, c: '#d92f3a' }, egg: { n: 'jajko', v: 9, c: '#fff7ea' }, milk: { n: 'mleko', v: 24, c: '#e8f3fa' }, wool: { n: 'wełna', v: 32, c: '#fffdf6' }, dung: { n: 'obornik', v: 2, c: '#6b4630' } };
 export const worth = (k) => (k.endsWith('*') ? GOODS[k.slice(0, -1)].v * 2 : GOODS[k].v);
 export const goodName = (k) => (k.endsWith('*') ? GOODS[k.slice(0, -1)].n + ', przetwór' : GOODS[k].n);
 export const MATS = { wood: { n: 'drewno', N: 'Drewno', d: 'Belki i deski na budynki. Zetniesz je też sam.', pack: 12, price: 40 }, stone: { n: 'kamień', N: 'Kamień', d: 'Na fundamenty. W kamieniołomie jest go pod dostatkiem.', pack: 10, price: 42 }, glass: { n: 'szkło', N: 'Szkło', d: 'Tafle do szklarni. Tylko ze statku.', pack: 8, price: 60 } };
 
 // sp: szybkość, big: na linie, reszta na ręce, like: przysmaki, stub: upór
+// g: gatunek przy rozmnażaniu, m: samiec, b: młode, br: sekundy do narodzin, pet: zwierzę domowe
 export const KINDS = {
-  hen2: { n: 'Kura zielononóżka', sp: 1.1, like: ['corn', 'cabbage', 'carrot'], price: 25, egg: 60, d: 'Niesie mniej, ale sama szuka karmy.' },
-  hen: { n: 'Kura leghorn', sp: 1.1, like: ['corn', 'cabbage', 'carrot'], price: 32, egg: 42, d: 'Dużo białych jaj.' },
-  duck: { n: 'Kaczka', sp: 1, like: ['cabbage', 'corn'], price: 28, egg: 65, d: 'Znosi jajka i nie rusza grządek.' },
-  sheep: { n: 'Owca', big: 1, sp: 0.6, like: ['cabbage', 'carrot', 'apple'], stub: 0.6, price: 110, wool: 90, d: 'Wełna co półtorej minuty.' },
-  goat: { n: 'Koza', big: 1, sp: 0.8, like: ['cabbage', 'apple', 'carrot', 'corn', 'beet'], stub: 1, price: 120, milk: 80, d: 'Mleko i charakterek. Najbardziej uparta.' },
-  pig: { n: 'Świnia', big: 1, sp: 0.6, like: ['apple', 'beet', 'corn', 'carrot', 'cabbage', 'tomato'], stub: 0.7, price: 130, d: 'Zostawia najwięcej nawozu.' },
-  cowred: { n: 'Krowa polska czerwona', big: 1, sp: 0.5, like: ['apple', 'carrot', 'beet'], stub: 0.75, price: 190, milk: 75, d: 'Spokojna i odporna.' },
-  cow: { n: 'Krowa czarno-biała', big: 1, sp: 0.5, like: ['apple', 'carrot', 'beet'], stub: 0.8, price: 215, milk: 55, d: 'Rekordzistka mleka.' },
+  hen2: { n: 'Kura zielononóżka', m: 'Kogut zielononóżka', b: 'Kurczak', g: 'kury', br: 90, sp: 1.1, like: ['corn', 'wheat', 'cabbage', 'carrot'], price: 25, egg: 60, d: 'Niesie mniej, ale sama szuka karmy.' },
+  hen: { n: 'Kura leghorn', m: 'Kogut leghorn', b: 'Kurczak', g: 'kury', br: 90, sp: 1.1, like: ['corn', 'wheat', 'cabbage', 'carrot'], price: 32, egg: 42, d: 'Dużo białych jaj.' },
+  duck: { n: 'Kaczka', m: 'Kaczor', b: 'Kaczątko', g: 'kaczki', br: 100, sp: 1, like: ['cabbage', 'corn', 'wheat'], price: 28, egg: 65, d: 'Znosi jajka i nie rusza grządek.' },
+  sheep: { n: 'Owca', m: 'Baran', b: 'Jagnię', g: 'owce', br: 150, big: 1, sp: 0.6, like: ['cabbage', 'hay', 'carrot', 'apple'], stub: 0.6, price: 110, wool: 90, d: 'Wełna co półtorej minuty.' },
+  goat: { n: 'Koza', m: 'Kozioł', b: 'Koźlę', g: 'kozy', br: 150, big: 1, sp: 0.8, like: ['cabbage', 'apple', 'hay', 'carrot', 'corn', 'beet'], stub: 1, price: 120, milk: 80, d: 'Mleko i charakterek. Najbardziej uparta.' },
+  pig: { n: 'Świnia', m: 'Knur', b: 'Prosię', g: 'świnie', br: 140, big: 1, sp: 0.6, like: ['apple', 'beet', 'corn', 'wheat', 'carrot', 'cabbage', 'tomato'], stub: 0.7, price: 130, d: 'Zostawia najwięcej obornika.' },
+  cowred: { n: 'Krowa polska czerwona', m: 'Byk polski czerwony', b: 'Cielę', g: 'krowy', br: 200, big: 1, sp: 0.5, like: ['apple', 'hay', 'carrot', 'beet'], stub: 0.75, price: 190, milk: 75, d: 'Spokojna i odporna.' },
+  cow: { n: 'Krowa czarno-biała', m: 'Byk czarno-biały', b: 'Cielę', g: 'krowy', br: 200, big: 1, sp: 0.5, like: ['apple', 'hay', 'carrot', 'beet'], stub: 0.8, price: 215, milk: 55, d: 'Rekordzistka mleka.' },
+  horse: { n: 'Klacz', m: 'Ogier', b: 'Źrebię', g: 'konie', br: 240, big: 1, sp: 0.8, like: ['apple', 'carrot', 'hay'], stub: 0.5, price: 320, ride: 1, d: 'Gdy ci zaufa, dosiądziesz jej i pojedziesz.' },
+  dog: { n: 'Pies', m: 'Pies', pet: 1, sp: 1.4, like: ['egg', 'milk'], price: 90, d: 'Chodzi za tobą. Kury trzymają się od niego z daleka, a krowy przy nim mniej się upierają.' },
+  cat: { n: 'Kot', m: 'Kot', pet: 1, sp: 0.9, like: ['milk', 'egg'], price: 60, d: 'Pogłaskany poprawia humor: przez półtorej minuty pracujesz szybciej.' },
 };
+export const aniName = (a) => { const K = KINDS[a.k]; return a.ag !== undefined && K.b ? K.b : a.sx === 'm' ? K.m : K.n; };
+// waga dorosłego zwierzęcia w kilogramach
+export const KG = { hen2: 2.1, hen: 1.9, duck: 3, sheep: 68, goat: 54, pig: 190, cowred: 560, cow: 650, horse: 520, dog: 21, cat: 4 };
+export const FEED = ['hay', 'wheat', 'corn', 'cabbage', 'beet', 'carrot'];
 
 // etapy: materiały na fundament, szkielet, ściany i dach; work: ile razy trzeba popracować na etap
 export const STAGES = ['fundament', 'szkielet', 'ściany', 'dach'];
@@ -55,6 +68,9 @@ export const BUILDS = {
   coop: { n: 'Kurnik', d: 'Zanieś kury do środka: niosą się tu dwa razy szybciej i nie chodzą po grządkach.', w: 4, d2: 4, price: 60, need: [{ stone: 4 }, { wood: 6 }, { wood: 6 }, { wood: 4 }], work: 2 },
   workshop: { n: 'Warsztat', d: 'Przy stole zrobisz narzędzia z drewna i kamienia zamiast je kupować.', w: 5, d2: 5, price: 90, need: [{ stone: 8 }, { wood: 8 }, { stone: 6, wood: 4 }, { wood: 6 }], work: 3 },
   green: { n: 'Szklarnia', d: 'W środku zaorasz grządki, które rosną dwa razy szybciej i nie wysychają.', w: 6, d2: 5, price: 130, need: [{ stone: 6 }, { wood: 6 }, { glass: 8 }, { glass: 8 }], work: 3 },
+  shed: { n: 'Wiata na maszyny', d: 'Miejsce na sześć maszyn. Odstawiony tu pojazd dostaje serwis i przez trzy minuty jeździ szybciej.', w: 10, d2: 6, price: 120, need: [{ stone: 6 }, { wood: 14 }, { wood: 6 }, { wood: 12 }], work: 3 },
+  stable: { n: 'Stajnia', d: 'Boksy dla koni i miejsce, w którym mogą mieć źrebięta.', w: 8, d2: 6, price: 170, need: [{ stone: 12 }, { wood: 12 }, { stone: 6, wood: 8 }, { wood: 10 }], work: 4 },
+  arena: { n: 'Ujeżdżalnia', d: 'Jeździj tu na koniu, a będzie się szkolił: wyszkolony biegnie szybciej, nie zrzuca i jest dużo więcej wart.', w: 12, d2: 9, price: 150, need: [{ stone: 6 }, { wood: 10 }, { wood: 8 }, { wood: 4 }], work: 2 },
   barn: { n: 'Obora', d: 'Krowy, kozy i owce w boksach szybciej dają mleko i wełnę.', w: 8, d2: 6, price: 160, need: [{ stone: 10 }, { wood: 12 }, { wood: 12 }, { wood: 10 }], work: 4 },
 };
 

@@ -20,6 +20,16 @@ Pokój działa, dopóki gospodarz ma grę otwartą i na wierzchu. Gospodarzem na
 - Gracze w jednym pokoju widzą nawzajem swoje adresy IP.
 - W części sieci komórkowych bezpośrednie połączenie się nie uda. Pomaga Wi-Fi albo serwer TURN wpisany w `config.js`.
 
+## Zwierzęta i maszyny w skrócie (0.6)
+
+- **Zagroda** powstaje sama, gdy zamkniesz krąg z płotu, murku, żywopłotu, furtek i bram. Podpis nad nią mówi, czego brakuje.
+- **Młode** pojawiają się, gdy w zagrodzie, kurniku, oborze albo stajni jest dorosła para, karma, woda i miejsce.
+- **Karma:** kosą kosisz siano, nadaje się też zboże i część warzyw. Wodę lejesz konewką do poidła.
+- **Stan zwierzęcia** (stuknij je): najedzenie, napojenie, pielęgnacja, zaufanie, waga i szacowana wartość. Zadbane daje więcej mleka i wełny i drożej się sprzedaje.
+- **Sprzedaż zwierzęcia:** przyprowadź je na linie albo przynieś do Skupu.
+- **Konie** szkolisz, jeżdżąc na ujeżdżalni.
+- **Maszyny:** ciągnik ciągnie pług, siewnik i przyczepę; kombajn kosi pszenicę i kukurydzę do big bagów; ładowarka wozi big bagi i zgarnia obornik.
+
 ## Własny serwer w domu
 
 Pobierz repo (**Code → Download ZIP**), zainstaluj [Node.js](https://nodejs.org) i uruchom `start.bat` (Windows) albo `start.sh` (Linux, Mac). Znajomi w tej samej sieci wpisują adres, który pokaże się w oknie. Wspólna wyspa zapisuje się w `zapis.json`. Serwer nie ma haseł, więc nie wystawiaj go wprost do internetu.
@@ -29,6 +39,8 @@ Pobierz repo (**Code → Download ZIP**), zainstaluj [Node.js](https://nodejs.or
 | Plik | Co zawiera |
 | --- | --- |
 | `config.js` | ustawienia: limit graczy, TURN, wspólny identyfikator gry |
+| `js/farm.js` | zagrody, potrzeby i rozmnażanie zwierząt, jazda konna, pojazdy, big bagi |
+| `js/vehicles.js` | modele i parametry maszyn |
 | `js/data.js` | liczby: narzędzia, czasy pracy, rośliny, zwierzęta, budynki |
 | `js/game.js` | świat i zasady; liczy je tylko gospodarz |
 | `js/net.js` | synchronizacja gospodarza i gości |

@@ -35,7 +35,7 @@ export class Net {
   guests() { return this.peers().filter((p) => p.presence.m === 'g' && p.presence.g === this.me); }
   crew() { return this.mode === 'h' ? this.guests() : this.mode === 'g' ? this.peers().filter((p) => p.peer === this.host || (p.presence.m === 'g' && p.presence.g === this.host)) : []; }
 
-  start(W) { if (!this.room || !this.me) return; this.mode = 'h'; this.live = true; const old = W.myId; W.myId = this.me; for (const a of W.s.ani) { if (a.held === old) a.held = this.me; if (a.rope && a.rope.p === old) a.rope.p = this.me; } this.ack = {}; this.jobs.clear(); this.hello(); this.app.netUi(); }
+  start(W) { if (!this.room || !this.me) return; this.mode = 'h'; this.live = true; const old = W.myId; W.myId = this.me; for (const a of W.s.ani) { for (const k of ['held', 'ride', 'fo']) if (a[k] === old) a[k] = this.me; if (a.rope && a.rope.p === old) a.rope.p = this.me; } for (const v of W.s.veh) if (v.dr === old) v.dr = this.me; for (const b of W.s.bags) if (b.on === 'p' + old) b.on = 'p' + this.me; this.ack = {}; this.jobs.clear(); this.hello(); this.app.netUi(); }
   join(peer) { this.mode = 'g'; this.host = peer; this.live = true; this.q = []; this.n = 0; this.parts = null; this.wait = 0; this.room.presence({ n: this.app.name(), c: this.app.color(), m: 'g', g: peer, need: 1, q: [], P: null, a: null, k: null }).catch(() => {}); this.app.netUi(); }
   leave(why) { const g = this.mode === 'g'; this.mode = null; this.live = false; this.host = null; this.parts = null; if (this.room) this.room.presence({ m: null, g: null, need: null, q: null, P: null, a: null, k: null }).catch(() => {}); if (this.ad) { this.ad(); this.ad = null; } if (this.room && this.room.p2p) this.drop(); this.app.netUi(); if (g) this.app.back(why); else if (why) this.app.toast(why); }
   push(name, a) { this.q.push([++this.n, name, ...a]); if (this.q.length > 24) this.q.shift(); this.room.presence({ q: this.q }).catch(() => {}); }
@@ -62,8 +62,11 @@ export class Net {
     if (this.mode === 'h') this.serve(W);
     if (this.ad && (this.adT = (this.adT || 0) + dt) > 4) { this.adT = 0; this.ad(); }
     if (this.t <= 0 && conn) { this.t = this.mode === 'h' && this.guests().length > 4 ? 0.12 : 0.09; const m = W.me, g = m.G.position, o = { P: [Math.round(g.x * 20), Math.round(g.z * 20), Math.round(m.G.rotation.y * 20), Math.round((m.v || 0) * 10), m.act | 0, Math.round(W.prog * 100), m.tool] };
-      if (this.mode === 'h') { o.a = W.s.ani.slice(0, 110).map((a) => [a.i, Math.round(a.x * 20), Math.round(a.z * 20), Math.round(a.r * 20), a.eat ? 1 : 0]); o.k = this.ack; } else o.q = this.q; this.room.presence(o).catch(() => {}); }
+      if (this.mode === 'h') { o.a = this.moved(W); o.k = this.ack; } else o.q = this.q; this.room.presence(o).catch(() => {}); }
     if (this.mode === 'h' && this.tw <= 0 && conn) { this.tw = 0.16; this.flush(W); }
+  }
+  moved(W) { // wysyłam tylko zwierzęta, które się ruszają, a stojące po kolei, po trzy naraz
+    const S = (this.sent ||= new Map()), l = W.s.ani, out = [], n = l.length; this.rr = ((this.rr || 0) + 3) % Math.max(1, n); l.forEach((a, j) => { const v = [a.i, Math.round(a.x * 20), Math.round(a.z * 20), Math.round(a.r * 20), a.eat ? 1 : 0], k = v.join(), o = S.get(a.i); if (!o || o.k !== k) S.set(a.i, { k, n: 5 }); else if (o.n > 0) o.n--; else if ((j - this.rr + n) % n > 2) return; out.push(v); }); if (S.size > n * 2 + 20) S.clear(); return out;
   }
   serve(W) { // polecenia gości
     for (const p of this.guests()) { const q = p.presence.q; if (!Array.isArray(q) || p.presence.need) continue; let a = this.ack[p.peer] || 0; for (const e of q) if (Array.isArray(e) && num(e[0]) > a) { a = num(e[0]); if (typeof e[1] === 'string' && W.O.has(p.peer)) W.exec(p.peer, e[1], e.slice(2)); } this.ack[p.peer] = a; }
@@ -75,11 +78,11 @@ export class Net {
     if (!this.guests().length) { W.dc.clear(); W.ch = {}; W.out.length = 0; return; }
     const now = W.t, d = {}, ks = [...W.dc]; W.dc.clear(); if (ks.length) this.again.push([now + 1.5, ks]); while (this.again.length && this.again[0][0] < now) ks.push(...this.again.shift()[1]); // każda zmiana leci dwa razy
     this.roll += 0.16; if (this.roll > 0.6 && ks.length < 20) { this.roll = 0; const all = [...W.C.keys()]; this.ri = (this.ri || 0) % Math.max(1, all.length); ks.push(...all.slice(this.ri, this.ri + 24)); this.ri += 24; }
-    const full = now - this.ts > 4; if (full) this.ts = now; const c = W.ch; W.ch = {}; if (c.s || full) { d.s = {}; for (const k of ST) d.s[k] = W.s[k]; } if (c.b || full) d.b = W.s.bld; if (c.i || full) d.i = W.s.items.map((e) => ({ i: e.i, k: e.k, x: +e.x.toFixed(2), z: +e.z.toFixed(2) })); if (c.p || full) d.p = W.s.pal; if (c.a || full) d.a = W.s.ani.map((a) => W.aniData(a)); if (c.h) d.h = [W.ship.st, +W.ship.t.toFixed(3), W.ship.q]; if (W.out.length) d.f = W.out.splice(0, 12);
+    const full = now - this.ts > 4; if (full) this.ts = now; const c = W.ch; W.ch = {}; if (c.s || full) { d.s = {}; for (const k of ST) d.s[k] = W.s[k]; } if (c.b || full) d.b = W.s.bld; if (c.i || full) d.i = W.s.items.map((e) => ({ i: e.i, k: e.k, ...(e.n > 1 ? { n: e.n } : {}), x: +e.x.toFixed(2), z: +e.z.toFixed(2) })); if (c.p || full) d.p = W.s.pal; if (c.a || full) d.a = W.s.ani.map((a) => W.aniData(a)); if (c.v || full) d.v = W.vehData(1); if (c.g || full) d.g = W.bagData(1); if (c.h) d.h = [W.ship.st, +W.ship.t.toFixed(3), W.ship.q]; if (W.out.length) d.f = W.out.splice(0, 12);
     if (c.p) W.syncPals();
     const uni = [...new Set(ks)].map((k) => { const [x, z] = k.split(',').map(Number); return [x, z, W.cell(x, z)]; }); let cur = [], len = 0; const send = (o) => { if (Object.keys(o).length) this.emit('w', o); };
     for (const e of uni) { const l = JSON.stringify(e).length + 1; if (len + l > 3000) { send({ c: cur }); cur = []; len = 0; } cur.push(e); len += l; } if (cur.length) send({ c: cur });
-    let o = {}, L = 0; for (const k of ['s', 'b', 'i', 'p', 'h', 'f', 'a']) if (d[k]) { const l = JSON.stringify(d[k]).length; if (k === 'a' && l > 3000) { this.big(d.a); continue; } if (L + l > 3000) { send(o); o = {}; L = 0; } o[k] = d[k]; L += l; } send(o);
+    let o = {}, L = 0; for (const k of ['s', 'b', 'i', 'p', 'h', 'f', 'v', 'g', 'a']) if (d[k]) { const l = JSON.stringify(d[k]).length; if (k === 'a' && l > 3000) { this.big(d.a); continue; } if (L + l > 3000) { send(o); o = {}; L = 0; } o[k] = d[k]; L += l; } send(o);
   }
   big(a) { this.ab = (this.ab || 0) + 1; for (let i = 0; i < a.length; i += 20) this.emit('w', { a2: [this.ab, i, a.length, a.slice(i, i + 20)] }); }
 }

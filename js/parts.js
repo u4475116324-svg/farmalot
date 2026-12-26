@@ -3,15 +3,28 @@ import * as THREE from 'three';
 import * as K from './models.js';
 import { Kit, M } from './engine.js';
 import { TOOLS, CROPS, MATS, KINDS, BUILDS } from './data.js';
+import { VEH, vehicle } from './vehicles.js';
 import { wholeModel } from './buildings.js';
 
 const { WOOD, DWOOD, BEET } = K;
 // h: wysokość; step: można na tym stanąć i budować wyżej; solid: blokuje przejście; pass: gracz przechodzi, zwierzęta nie
+const MUR = (g) => { g.box(0, 0, 0.36, 0.4, 0.27, 0.32, '#b0aca8', { ch: 0.05 }); g.box(0, 0.26, 0.35, 0.36, 0.26, 0.34, '#9f9c9a', { ch: 0.05 }); g.box(0, 0.5, 0.36, 0.46, 0.1, 0.32, '#c2bbb5', { ch: 0.02 }); };
 export const PARTS = {
-  fence: { n: 'Płot', d: 'Zatrzymuje zwierzęta. Do słupka przywiążesz linę.', cat: 'Zagroda i ogród', pack: 16, price: 20, h: 0.7, solid: 1, link: 1,
+  fence: { n: 'Płot', d: 'Zamknięty krąg z ogrodzenia sam staje się zagrodą. Do słupka przywiążesz linę.', cat: 'Ogrodzenia', pack: 16, price: 20, h: 0.7, solid: 1, link: 1,
     draw: ({ g }, still) => { g.box(0, 0, 0, 0.16, 0.7, 0.16, '#c99762'); if (still) { for (const x of [-0.45, 0.45]) g.box(x, 0, 0, 0.14, 0.64, 0.14, '#c99762'); for (const y of [0.22, 0.46]) g.box(0, y, 0, 1.0, 0.1, 0.07, '#d9ab77'); } } },
-  gate: { n: 'Furtka', d: 'Przejście w płocie dla ludzi, nie dla kur.', cat: 'Zagroda i ogród', pack: 2, price: 14, h: 0.7, pass: 1, link: 1,
+  gate: { n: 'Furtka', d: 'Wąskie przejście w ogrodzeniu dla ludzi i zwierząt na linie.', cat: 'Ogrodzenia', pack: 2, price: 14, h: 0.7, pass: 1, link: 1,
     draw: ({ g }, still) => { if (still) { for (const x of [-0.45, 0.45]) g.box(x, 0, 0, 0.16, 0.8, 0.16, DWOOD); for (const y of [0.18, 0.46]) g.box(0, y, 0, 0.76, 0.11, 0.07, '#f2b92c'); g.box(0, 0.32, 0, 0.8, 0.09, 0.06, '#f2b92c', { rz: 0.35 }); } } },
+  brama: { n: 'Brama', d: 'Szeroka na trzy kratki, przejadą nią maszyny. Zwierzęta luzem nie przejdą. Przyciskiem Obróć ustawisz kierunek.', cat: 'Ogrodzenia', pack: 1, price: 26, h: 0.8, pass: 1, link: 1, wide: 1,
+    draw: ({ g }, still) => { for (const s of [-1, 1]) { g.box(s * 1.42, 0, 0, 0.2, 1.05, 0.2, DWOOD); g.box(s * 1.42, 1.05, 0, 0.26, 0.09, 0.26, BEET); } if (still) for (const y of [0.16, 0.42, 0.68]) g.box(0, y, 0, 2.7, 0.11, 0.07, '#d9ab77'); } },
+  bramb: { n: 'Brama', hid: 1, h: 0.1, pass: 1, link: 1, wide: 1, draw: ({ g }) => g.box(0, -0.2, 0, 0.1, 0.1, 0.1, DWOOD) },
+  hedge: { n: 'Żywopłot', d: 'Zielone ogrodzenie. Zamyka zagrodę tak samo jak płot.', cat: 'Ogrodzenia', pack: 10, price: 24, h: 0.9, solid: 1, link: 1,
+    draw: ({ l }, still) => { l.blob(0, -0.04, 0, 0.66, 0.92, 0.66, '#5aa548', { sw: 0.02 }); if (still) for (const s of [-1, 1]) l.blob(s * 0.3, -0.04, 0.02, 0.5, 0.84, 0.58, '#529b41', { sw: 0.02, ry: 0.1 }); } },
+  murek: { n: 'Kamienny murek', d: 'Najtrwalsze ogrodzenie zagrody.', cat: 'Ogrodzenia', pack: 10, price: 30, h: 0.7, solid: 1, link: 1,
+    draw: ({ g }, still) => { g.box(0, 0, 0, 0.52, 0.3, 0.52, '#a8a5a2', { ch: 0.05 }); g.box(0, 0.29, 0, 0.48, 0.28, 0.48, '#b4b0ab', { ch: 0.05 }); g.box(0, 0.56, 0, 0.58, 0.12, 0.58, '#c9c2bc', { ch: 0.03 }); if (still) for (const s of [-1, 1]) g.at(0, 0, 0, (s * Math.PI) / 2, (g) => MUR(g)); } },
+  trough: { n: 'Koryto', d: 'Nasyp siana, zboża albo warzyw. Zwierzęta w zagrodzie jedzą z niego same, a najedzona para ma młode.', cat: 'Zagroda i ogród', pack: 1, price: 18, h: 0.4, solid: 1,
+    draw: ({ g }) => { g.box(0, 0.1, 0, 0.96, 0.12, 0.5, WOOD); for (const s of [-1, 1]) { g.box(0, 0.16, s * 0.24, 0.98, 0.26, 0.07, WOOD); g.box(s * 0.46, 0, 0, 0.1, 0.42, 0.56, DWOOD); } } },
+  poidlo: { n: 'Poidło', d: 'Napełniasz je konewką. W kurniku, oborze i stajni woda jest na miejscu.', cat: 'Zagroda i ogród', pack: 1, price: 16, h: 0.4, solid: 1,
+    draw: ({ g }) => { g.box(0, 0, 0, 0.92, 0.12, 0.62, '#8b949a'); for (const s of [-1, 1]) { g.box(0, 0.1, s * 0.29, 0.94, 0.28, 0.08, '#aab3b8'); g.box(s * 0.44, 0.1, 0, 0.08, 0.28, 0.6, '#aab3b8'); } } },
   plot: { n: 'Grządka', d: '', h: 0.1, flat: 1, hid: 1,
     draw: (k) => K.soil(k, 0, 0, 0.94, 0.94) },
   lamp: { n: 'Latarnia', d: 'Świeci wieczorem i w nocy.', cat: 'Zagroda i ogród', pack: 3, price: 18, h: 1.4, solid: 1,
@@ -41,6 +54,8 @@ export const model = (id, still = true, mat) => { const G = new THREE.Group(); f
 // rzeczy, których się nie zamawia, ale rysuje się je tak samo
 export const EXTRA = {
   rail: ({ g }) => { for (const y of [0.22, 0.46]) g.box(0, y, 0.25, 0.07, 0.1, 0.5, '#d9ab77'); },
+  murseg: ({ g }) => MUR(g),
+  hedgeseg: ({ l }) => l.blob(0, -0.04, 0.36, 0.56, 0.84, 0.5, '#529b41', { sw: 0.02 }),
   gatepost: ({ g }) => { for (const x of [-0.45, 0.45]) g.box(x, 0, 0, 0.16, 0.8, 0.16, DWOOD); },
   cleat: ({ g }) => { for (const s of [-1, 1]) g.box(s * 0.12, 0, 0, 0.34, 0.014, 0.09, '#ffd64a', { ry: s * 0.7, ch: 0, ao: 0 }); },
   crate: ({ g }) => { g.box(0, 0, 0, 0.5, 0.26, 0.42, '#ffffff'); for (const b of [-1, 1]) g.box(0, 0.13, b * 0.2, 0.53, 0.09, 0.05, '#fff4e6'); },
@@ -48,6 +63,9 @@ export const EXTRA = {
   egg: ({ g }) => { g.box(0, 0, 0, 0.3, 0.07, 0.3, '#d9b86a'); g.blob(0, 0.04, 0, 0.17, 0.22, 0.17, '#fff7ea'); },
   pallet: (k) => K.pallet(k),
   dung: (k) => K.dungG(k),
+  woda: ({ g }) => g.quad(0, 0.3, 0, 0.82, 0.5, '#4fb6c4', { j: 0 }),
+  mown: ({ g }) => g.quad(0, 0.012, 0, 0.98, 0.98, '#b9dc74', { j: 0.03 }),
+  feed: ({ g }) => { g.box(0, 0.2, 0, 0.84, 0.14, 0.4, '#d9c25a', { ch: 0.04 }); for (let i = 0; i < 5; i++) g.box(-0.32 + i * 0.16, 0.33, (i % 2) * 0.12 - 0.06, 0.22, 0.03, 0.05, '#ecd97a', { ry: i, ch: 0 }); },
   stump: ({ g }) => { g.cyl(0, -0.02, 0, 0.27, 0.21, 0.24, '#8a5b3b', 7); g.cyl(0, 0.21, 0, 0.18, 0.18, 0.03, '#e2b98a', 7); },
   rock: (k) => K.rock(k, 0, 0, 1.15, '#a19d9a'),
 };
@@ -66,18 +84,19 @@ export class Batch {
 /* ---------- katalog zamówień: T narzędzia, S nasiona, A zwierzęta, P plany, M materiały, C elementy ---------- */
 export const SHOP = {};
 for (const [k, t] of Object.entries(TOOLS)) SHOP['T:' + k] = { n: t.n, d: t.d, pack: 1, price: t.price, cat: 'Narzędzia', small: 1 };
-for (const [k, c] of Object.entries(CROPS)) SHOP['S:' + k] = { n: 'Nasiona: ' + c.n, d: `Rośnie ${c.T} sekund, podlane połowę tego. Sztuka warta ${c.v}.`, pack: 8, price: c.seed, cat: 'Nasiona', small: 1 };
+for (const [k, c] of Object.entries(CROPS)) SHOP['S:' + k] = { n: 'Nasiona: ' + c.n, d: `Rośnie ${c.T} sekund, podlane połowę tego. Sztuka warta ${c.v}.${c.grain ? ' Skosi ją też kombajn.' : ''}`, pack: c.pack || 8, price: c.seed, cat: 'Nasiona', small: 1 };
 for (const [k, b] of Object.entries(BUILDS)) { const q = {}; for (const e of b.need) for (const m in e) q[m] = (q[m] || 0) + e[m]; SHOP['P:' + k] = { n: 'Plan: ' + b.n.toLowerCase(), d: `${b.d} Materiały: ${Object.entries(q).map(([m, n]) => MATS[m].n + ' ' + n).join(', ')}.`, pack: 1, price: b.price, cat: 'Plany budynków', small: 1 }; }
 for (const [k, m] of Object.entries(MATS)) SHOP['M:' + k] = { n: m.N, d: m.d, pack: m.pack, price: m.price, cat: 'Materiały' };
-for (const [k, a] of Object.entries(KINDS)) SHOP['A:' + k] = { n: a.n, d: a.d + (a.big ? ' Zejdzie na nabrzeże, do domu prowadzisz ją na linie.' : ''), pack: 1, price: a.price, cat: 'Zwierzęta' };
+for (const [k, a] of Object.entries(KINDS)) { const d = a.d + (a.big ? ' Zejdzie na nabrzeże, dalej prowadzisz na linie.' : ''); SHOP['A:' + k] = { n: a.n, d, pack: 1, price: a.price, cat: 'Zwierzęta' }; if (!a.pet) SHOP[`A:${k}:m`] = { n: a.m, d: 'Samiec. Potrzebny, żeby w zagrodzie pojawiły się młode.', pack: 1, price: Math.round((a.price * 0.8) / 5) * 5, cat: 'Zwierzęta' }; }
+for (const [k, v] of Object.entries(VEH)) SHOP['V:' + k] = { n: v.n, d: v.d, pack: 1, price: v.price, cat: 'Maszyny' };
 for (const k of ORDER) SHOP['C:' + k] = { n: PARTS[k].n, d: PARTS[k].d, pack: PARTS[k].pack, price: PARTS[k].price, cat: PARTS[k].cat };
 export function shopModel(id) {
-  const [t, k] = id.split(':'), G = new THREE.Group(); if (t === 'C') return model(k); if (t === 'P') { G.add(wholeModel(k)); return G; } if (t === 'A') { G.add(K.animal(k)); return G; }
+  const [t, k, x] = id.split(':'), G = new THREE.Group(); if (t === 'C') return model(k); if (t === 'V') { G.add(vehicle(k)); return G; } if (t === 'P') { G.add(wholeModel(k)); return G; } if (t === 'A') { G.add(K.creature(k, x === 'm')); return G; }
   if (t === 'T') { const m = K.tool(k); m.rotation.set(0.25, 0.9, 0.5); G.add(m); return G; } if (t === 'M') { const q = new Kit(3); K.matPile(q, k); q.build(G); return G; }
   const m = new THREE.Mesh(K.crop(k), M.leaf); G.add(m); return G;
 }
 export function cargo(p) { // to, co stoi na palecie
-  const G = new THREE.Group(), [t, k] = p.t.split(':'); if (t === 'A') return K.cage(k); G.add(model('pallet', false));
+  const G = new THREE.Group(), [t, k, x] = p.t.split(':'); if (t === 'A') return K.cage(k, x === 'm'); if (t === 'V') { const v = vehicle(k); v.scale.setScalar(0.55); v.position.y = 0.14; v.rotation.y = 0.6; G.add(v); } G.add(model('pallet', false));
   if (p.t === 'box') { const q = new Kit(6); q.g.box(0, 0.14, 0, 0.86, 0.58, 0.8, '#c98f5a'); for (const y of [0.18, 0.4]) for (const s of [-1, 1]) { q.g.box(0, y, s * 0.41, 0.92, 0.12, 0.05, '#d9ab77'); q.g.box(s * 0.44, y, 0, 0.05, 0.12, 0.86, '#d9ab77'); } q.g.box(0, 0.7, 0, 0.94, 0.09, 0.88, '#8a5b3b'); q.g.box(0, 0.35, 0.43, 0.3, 0.2, 0.05, '#f2b92c'); q.build(G); }
   else if (t === 'M') { const q = new Kit(3); q.at(0, 0.14, 0, 0, (q) => K.matPile(q, k), 0.95); q.build(G); }
   else if (t === 'C') { const d = PARTS[k], big = d.mech && !d.belt && k !== 'sprinkler', n = big ? 1 : Math.min(p.n, 8), s = big ? Math.min(0.8, 1.5 / Math.max(1, d.h)) : 0.42; for (let i = 0; i < n; i++) { const m = model(k); m.scale.setScalar(s); if (big) m.position.y = 0.14; else if (k === 'fence' || k === 'gate') m.position.set(0, 0.14 + (i % 2) * 0.32, -0.32 + (i >> 1) * 0.2); else m.position.set(-0.24 + (i % 2) * 0.48, 0.14 + ((i / 4) | 0) * Math.max(0.09, d.h * s), -0.24 + (((i / 2) | 0) % 2) * 0.48); G.add(m); } }

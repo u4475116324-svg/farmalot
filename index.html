@@ -40,7 +40,7 @@ button:focus-visible{outline:3px solid var(--corn);outline-offset:2px}
 <canvas id="c" tabindex="0" aria-label="Scena 3D z wyspą"></canvas>
 <div id="load">Wynurzam wyspę z morza…</div>
 <header id="top">
-  <button id="menuB" class="plate" aria-haspopup="dialog"><b>Farmalot</b><small>0.5, menu</small></button>
+  <button id="menuB" class="plate" aria-haspopup="dialog"><b>Farmalot</b><small>0.6, menu</small></button>
   <div id="quest" class="plate" aria-live="polite" hidden><span id="qt"></span> <b id="qp"></b></div>
   <div id="purse">
     <button id="team" class="plate num" aria-label="Graj ze znajomymi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="7" r="4" fill="#b8244f"/><path d="M1 21c0-9 14-9 14 0z" fill="#b8244f"/><circle cx="17" cy="8.5" r="3.2" fill="#3f8f8f"/><path d="M12.5 21c0-7.500 10.500-7.500 10.500 0z" fill="#3f8f8f"/></svg><span id="teamN"></span></button>
@@ -53,6 +53,7 @@ button:focus-visible{outline:3px solid var(--corn);outline-offset:2px}
 #labels>*{position:absolute;left:0;top:0;will-change:transform;white-space:nowrap}
 .who{padding:0 8px;border-radius:8px;background:rgba(29,43,38,.78);color:#fff;font-size:13px;font-weight:700;line-height:20px}
 .who.me{background:var(--beet)}
+.pen{width:max-content;padding:3px 9px 4px;border-radius:9px;background:rgba(255,247,234,.94);color:#1d2b26;font-size:13px;line-height:16px;text-align:center;max-width:230px;white-space:normal!important}.pen b{display:block;font-weight:800}.pen span{font-weight:500}
 .tag{pointer-events:auto;display:grid;justify-items:center;min-height:48px;padding:5px 14px 3px;border-radius:12px;background:#fff;font-weight:800;font-size:17px;line-height:1.2;box-shadow:0 4px 0 var(--edge),0 8px 18px rgba(12,40,45,.25)}
 .tag span{display:flex;align-items:center;gap:6px}
 .tag b{font-weight:700;font-size:14px}
@@ -207,7 +208,7 @@ label{font-weight:700;font-size:15px}input{width:100%;height:46px;padding:4px 14
   </div><span></span>
 </section>
 <section id="menu" class="sheet plate short" role="dialog" aria-labelledby="meH" hidden>
-  <header><h2 id="meH">Farmalot, prototyp 0.5</h2><button class="x" data-close>Zamknij</button></header>
+  <header><h2 id="meH">Farmalot, prototyp 0.6</h2><button class="x" data-close>Zamknij</button></header>
   <div class="list">
     <p>Lewy kciuk chodzi, prawy pracuje. Dotknij przycisku akcji i stój, aż pierścień się zapełni. Przytrzymaj, żeby robić kolejne pola po kolei. Lekko wychylona gałka to cichy krok, dzikie zwierzęta się go nie boją.</p>
     <p>Na komputerze: WSAD, E akcja, F druga akcja, B budowanie, R obrót, X zabranie, Shift cichy krok.</p>
