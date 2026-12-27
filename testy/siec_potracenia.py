@@ -31,7 +31,7 @@ with sync_playwright() as p:
     V=q(A,'V'); q(B,"(()=>{const p=__k.W.me.G.position;p.x=0;p.z=-10.6})()"); B.wait_for_timeout(700)
     q(B,f"__k.W.send('in',{V})"); B.wait_for_timeout(900)
     q(B,"(()=>{const W=__k.W,r=W.runMe.bind(W);window.LG=[];W.runMe=(dt,q)=>{W.vx=0;W.vz=window.GO?4.7:0;r(dt,q);LG.push(+W.vs.toFixed(1))};window.GO=1})()")
-    B.wait_for_timeout(2600); q(B,"window.GO=0"); B.wait_for_timeout(600)
+    B.wait_for_timeout(3600); q(B,"window.GO=0"); B.wait_for_timeout(600)
     print('prędkość gościa',q(B,"LG.filter((v,i)=>i%6==0).join(' ')")); print('komunikat',q(B,"document.querySelector('#toast').textContent"))
     print('krowa u gosp',q(A,"JSON.stringify(__k.W.s.ani.map(a=>[a.k,+a.hl.toFixed(2),+a.T.toFixed(2),a.zt]))"),'u gościa',q(B,"JSON.stringify(__k.W.s.ani.map(a=>[a.k,+a.hl.toFixed(2)]))"),'trawa u gościa',q(B,"__k.W.grassAt(1,1)"))
     print('błędy',err); b.close()

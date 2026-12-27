@@ -87,16 +87,28 @@ export class Loads {
       if (near && v.st && bulk(v.st))
         this.withF(f, () => {
           // wracasz do wózka: to, co na nim leży, znów masz pod ręką
-          for (const [t, k, n] of this.all(v.st)) this.take1(t, k, n, v.st.gq?.[k]);
+          v.pt = {};
+          for (const [t, k, n] of this.all(v.st)) {
+            this.take1(t, k, n, v.st.gq?.[k]);
+            v.pt[t + ':' + k] = n;
+          }
           v.st = null;
           this.tx('s', 'v');
         });
-      if (!near && v.nr)
+      if (!near && (v.nr || (v.nr === undefined && v.pt)))
         this.withF(f, () => {
-          // odchodzisz: nadmiar zostaje na wózku
-          let over = bulk(this.s) - this.bagMax(f);
+          // odchodzisz: na wózku zostaje to, co na niego położono, a potem nadmiar ponad udźwig
           const T = (v.st ||= {}),
-            l = this.all(this.s).sort((a, b) => b[2] * SIZE[b[0]] - a[2] * SIZE[a[0]]);
+            put = this.onCart(v, this.s);
+          v.pt = null;
+          for (const [t, k, n] of put) {
+            const q = Math.min(n, Math.floor((VEH[v.t].hold - bulk(T)) / SIZE[t] + 1e-6));
+            if (q < 1) continue;
+            stPut(T, t, k, q, this.s.gq[k]);
+            inc(this.s[t], k, -q);
+          }
+          let over = bulk(this.s) - this.bagMax(f);
+          const l = this.all(this.s).sort((a, b) => b[2] * SIZE[b[0]] - a[2] * SIZE[a[0]]);
           for (const [t, k, n] of l) {
             const room = VEH[v.t].hold - bulk(T),
               q = Math.min(n, Math.ceil(Math.min(over, room) / SIZE[t]));
@@ -110,6 +122,46 @@ export class Loads {
         });
       v.nr = near;
     }
+  }
+  // to, co leży na wózku stojącym obok: część wspólnego zapasu, z której jeszcze nie skorzystano
+  onCart(v, S) {
+    return Object.entries(v.pt || {})
+      .map(([e, n]) => {
+        const i = e.indexOf(':'),
+          t = e.slice(0, i),
+          k = e.slice(i + 1);
+        return [t, k, Math.min(n, (S[t] && S[t][k]) || 0)];
+      })
+      .filter((e) => e[2] > 0 && SIZE[e[0]]);
+  }
+  c_cart(pl, i, l) {
+    // z torby na wózek (l: lista rzeczy) albo z wózka do torby (bez listy)
+    const v = this.veh(i);
+    if (!v || !VEH[v.t].hold || (v.f || null) !== this.cf || Math.hypot(v.x - pl.x, v.z - pl.z) > 5) return;
+    if (!Array.isArray(l)) v.pt = null;
+    else {
+      const P = (v.pt ||= {});
+      let room = VEH[v.t].hold - this.onCart(v, this.s).reduce((s, e) => s + e[2] * SIZE[e[0]], 0);
+      for (const [t, k, n] of l.slice(0, 40)) {
+        const have = SIZE[t] && typeof k === 'string' && Object.hasOwn(this.s[t], k) ? this.s[t][k] : 0,
+          was = Math.min(P[t + ':' + k] || 0, have),
+          q = Math.min(FL(num(n)), have - was, Math.floor(room / (SIZE[t] || 1) + 1e-6));
+        if (q < 1) continue;
+        P[t + ':' + k] = was + q;
+        room -= q * SIZE[t];
+      }
+    }
+    this.tx('v');
+    this.say('fx', v.x, 0.7, v.z, 6, '#d3a06c', 1, 0.09);
+  }
+  // przycisk przy wózku: zabierz z niego albo połóż na nim
+  cartAct(v) {
+    const on = this.onCart(v, this.v),
+      n = Math.ceil(on.reduce((s, e) => s + e[2] * SIZE[e[0]], 0)),
+      up = on.length ? [] : this.surplus();
+    if (on.length) return { label: 'Weź do torby', sub: `z wózka ${n}`, time: 0.6, cmd: ['cart', v.i], once: 1 };
+    if (up.length) return { label: 'Połóż rzeczy', sub: 'z torby na wózek', time: 0.6, cmd: ['cart', v.i, up], once: 1 };
+    return null;
   }
   take1(t, k, n, q) {
     if (t === 'goods') this.gain(k, n, q ?? 0.5);
@@ -206,7 +258,7 @@ export class Loads {
   c_bagon(pl, i, t) {
     const b = this.bag(i),
       v = this.veh(t);
-    if (!b || !b.on || !v || !(VEH[v.t].cap > 0) || this.used(t) + (b.ty === 'bale' ? 0.5 : 1) > VEH[v.t].cap) return;
+    if (!b || !b.on || !v || v.bk || !(VEH[v.t].cap > 0) || this.used(t) + (b.ty === 'bale' ? 0.5 : 1) > VEH[v.t].cap) return;
     b.on = 'v' + t;
     this.tx('g');
   }
@@ -448,9 +500,17 @@ export class Loads {
         if (!this.pour(u, B, pl)) return;
       } else {
         const T = (u.st ||= {}),
-          n = Math.min(B.n, FL(VEH[u.t].hold - bulk(T)));
-        if (!(VEH[u.t].hold > 0) || n < 1) return this.say('to', pl.id, 'Tu już nic się nie zmieści.');
-        stPut(T, 'goods', B.k, n, B.q);
+          // gdy stoisz obok, na wózku leży wszystko ponad twój udźwig
+          n = Math.min(B.n, FL(u.nr ? this.spare() : VEH[u.t].hold - bulk(T)));
+        if (!(VEH[u.t].hold > 0) || n < 1) return this.say('to', pl.id, 'Wózek jest pełny.');
+        if (u.nr) {
+          // stoisz obok, więc towar jest od razu pod ręką, ale leży na wózku
+          this.gain(B.k, n, B.q ?? 0.5);
+          const P = (u.pt ||= {}),
+            e = 'goods:' + B.k;
+          P[e] = Math.min(P[e] || 0, this.s.goods[B.k] - n) + n;
+        } else stPut(T, 'goods', B.k, n, B.q);
+        if (!bulk(T)) u.st = null;
         B.n -= n;
       }
     } else if (w === 'b') {
@@ -571,7 +631,7 @@ export class Loads {
     if (this.atSale(o.sale || 4.5) && this.loadValue(b)) return [{ ...A, label: 'Sprzedaj', sub: s, time: 1.2, cmd: ['sellbags', on] }, dn];
     const t = this.nearVeh(x, z, 2.3, (u) => VEH[u.t].cap > 0 && 'v' + u.i !== on && !u.pu);
     if (t) {
-      const full = this.used(t.i) + (b.ty === 'bale' ? 0.5 : 1) > VEH[t.t].cap;
+      const full = !!t.bk || this.used(t.i) + (b.ty === 'bale' ? 0.5 : 1) > VEH[t.t].cap;
       return [
         {
           ...A,
@@ -579,7 +639,7 @@ export class Loads {
           sub: full ? 'brak miejsca' : `${s}, zajęte ${this.used(t.i)} z ${VEH[t.t].cap}`,
           time: 0.9,
           cmd: ['bagon', b.i, t.i],
-          miss: full ? 'Przyczepa jest pełna.' : null,
+          miss: t.bk ? 'Na przyczepie leży towar luzem. Najpierw go wysyp.' : full ? 'Przyczepa jest pełna.' : null,
           ...(o.hop ? { run: () => this.jump() } : {}),
         },
         dn,
@@ -609,9 +669,13 @@ export class Loads {
       if (!B) return [{ ...A, label: 'Łyżka', sub: 'wjedź w obornik albo hałdę', time: 0 }, sw];
       const s = `${GOODS[B.k].n} ${B.n}`,
         dn = { ...A, label: 'Wysyp', sub: s, time: 0.6, cmd: ['tipb', v.i, 'g'] };
-      if (this.atSale(5.5) && B.k !== 'dung') return [{ ...A, label: 'Sprzedaj', sub: s, time: 1, cmd: ['sellbags', 'b' + v.i] }, dn];
       const u = this.nearVeh(x, z, 2.2, (q) => VEH[q.t].hold > 0 || VEH[q.t].bulk > 0);
-      if (u) return [{ ...A, label: VEH[u.t].bulk ? 'Na przyczepę' : 'Na wózek', sub: s, time: 0.8, cmd: ['tipb', v.i, 'c', u.i] }, dn];
+      if (u)
+        return [
+          { ...A, label: VEH[u.t].bulk || u.t === 'cart' ? 'Na przyczepę' : 'Na taczkę', sub: s, time: 0.8, cmd: ['tipb', v.i, 'c', u.i] },
+          dn,
+        ];
+      if (this.atSale(5.5) && B.k !== 'dung') return [{ ...A, label: 'Sprzedaj', sub: s, time: 1, cmd: ['sellbags', 'b' + v.i] }, dn];
       const h = FEED.includes(B.k) && this.feeder(x, z);
       if (h && (h.p.f || 0) < h.cap - 4) return [{ ...A, label: 'Do koryta', sub: s, time: 0.8, cmd: ['bagfeed', -v.i, x, z] }, dn];
       const q = this.nearBoxAt(x, z);

@@ -139,7 +139,7 @@ export class Crashes {
       }
       if (a.rope || a.held || v < 0.8) continue;
       const ahead = lon * s - hl;
-      if (ahead < -1 || Math.abs(lat) > hw + ra + 0.9 || ahead / v > 1.25) continue;
+      if (ahead < -1 || Math.abs(lat) > hw + ra + 0.9 || ahead / v > 1.05) continue;
       near = 1;
       const [wake, panic] = WAKE[kin(a)] || [0.4, 0.15];
       if (!a.rc) {
@@ -164,7 +164,7 @@ export class Crashes {
   crash(a, c, rel, s, kgV, pow) {
     const kg = Math.max(1, a.kg || 50),
       pet = KINDS[a.k].pet,
-      hurt = (0.45 * (rel - 2) ** 2 * pow) / (8 + kg ** 0.6),
+      hurt = (0.8 * (rel - 2) ** 2 * pow) / (8 + kg ** 0.6),
       low = pet ? 0.15 : 0; // pies i kot zawsze wyjdą z tego żywe
     a.hc = this.t + 1.3;
     a.hl = Math.max(low, (a.hl ?? 1) - hurt);

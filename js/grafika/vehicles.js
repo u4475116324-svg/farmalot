@@ -11,6 +11,20 @@ const { part } = K,
   RIM = '#f2b92c';
 // acc: przyspieszenie, hamowanie i toczenie bez gazu (m/s²)
 // sp: szybkość, turn: najszybszy obrót na sekundę, arc: najmniejszy promień skrętu
+// połowa szerokości i długości bryły do zderzeń (bez dyszla, wideł i łyżki)
+export const BOX = {
+  quad: [0.5, 0.7],
+  tractor: [0.78, 1.08],
+  loader: [0.72, 0.95],
+  combine: [1.35, 1.5],
+  trailer: [0.72, 1.05],
+  tipper: [0.78, 1.08],
+  cart: [0.55, 0.68],
+  barrow: [0.3, 0.5],
+  baler: [0.85, 0.7],
+  plough: [1.25, 0.3],
+  seeder: [1.2, 0.32],
+};
 // hold: ile sztuk dokłada do udźwigu, gdy stoi obok, cap: ile mieści dużych ładunków, bed: wysokość podłogi, push: pchana ręcznie, tak daleko przed tobą
 export const VEH = {
   barrow: {
@@ -39,8 +53,8 @@ export const VEH = {
     n: 'Quad',
     d: 'Najszybszy środek transportu po wyspach.',
     price: 240,
-    sp: 8.2,
-    acc: [5.2, 10, 3],
+    sp: 5.7,
+    acc: [3.8, 8, 2.4],
     turn: 3.6,
     arc: 1.25,
     rad: 0.5,
@@ -51,8 +65,8 @@ export const VEH = {
     n: 'Ciągnik',
     d: 'Ciągnie pług, siewnik i przyczepę.',
     price: 520,
-    sp: 5.4,
-    acc: [2.5, 6.5, 2.2],
+    sp: 3.8,
+    acc: [1.9, 5.5, 1.8],
     turn: 2.6,
     arc: 1.6,
     rad: 0.72,
@@ -63,8 +77,8 @@ export const VEH = {
     n: 'Ładowarka',
     d: 'Widłami podnosi baloty, palety i big bagi, łyżką zbiera obornik i hałdy. Układa wszystko na przyczepie.',
     price: 640,
-    sp: 4.6,
-    acc: [2.8, 6.5, 2.6],
+    sp: 3.2,
+    acc: [2, 5.5, 2],
     turn: 2.6,
     arc: 1.4,
     rad: 0.72,
@@ -75,8 +89,8 @@ export const VEH = {
     n: 'Kombajn',
     d: 'Kosi dojrzałą pszenicę i kukurydzę pasem trzech kratek. Ziarno wysypuje do big baga.',
     price: 980,
-    sp: 3.6,
-    acc: [1.7, 5, 2],
+    sp: 2.5,
+    acc: [1.3, 4.2, 1.6],
     turn: 1.8,
     arc: 1.9,
     rad: 0.9,
@@ -85,7 +99,8 @@ export const VEH = {
   },
   trailer: {
     n: 'Przyczepa',
-    d: 'Mieści cztery big bagi albo palety, a balotów osiem. Podepnij ją do ciągnika.',
+    d: 'Mieści cztery big bagi albo palety, osiem balotów, albo 80 sztuk luzem z łyżki. Podepnij ją do ciągnika.',
+    bulk: 80,
     price: 260,
     tow: 1,
     len: 2.0,
@@ -278,12 +293,17 @@ export function vehicle(t) {
     H.position.set(0, -0.36, 0.42);
     B.add(H);
     F.add(B);
-    let tilt = 0;
-    G.gear = (b, n, c) => {
+    let tilt = 0,
+      was = 0,
+      pour = 0;
+    G.gear = (b, n, c, dt) => {
       forks.visible = !b;
       B.visible = b;
       H.visible = n > 0;
-      tilt = b && n > 0 ? 0.3 : 0;
+      if (b && n < was - 0.01) pour = 0.8; // wysypuje: łyżka przechyla się w dół
+      was = n;
+      pour -= dt;
+      tilt += ((pour > 0 ? -0.95 : b && n > 0 ? 0.3 : 0) - tilt) * Math.min(1, dt * 9);
       if (n > 0) {
         H.scale.set(0.62, 0.35 + 0.5 * n, 0.4);
         H.paint(c);
@@ -357,8 +377,9 @@ export function vehicle(t) {
     const H = heap('#c9a06a');
     H.position.set(0, 0.5, 0.1);
     G.add(H);
-    G.fill = (n) => {
+    G.fill = (n, c) => {
       H.visible = n > 0;
+      if (n > 0) H.paint(c || '#c9a06a');
       H.scale.set(0.36, 0.3 + 0.35 * n, 0.46);
     };
     G.fill(0);
@@ -400,7 +421,18 @@ export function vehicle(t) {
       ),
     );
     G.add(...L);
-    G.fill = (n) => L.forEach((m, i) => (m.visible = n > [0, 0.35, 0.7][i]));
+    const H = heap('#e3b85c');
+    H.position.set(0, 0.38, 0);
+    G.add(H);
+    // c: kolor towaru luzem; bez niego widać skrzynki
+    G.fill = (n, c) => {
+      H.visible = n > 0 && !!c;
+      if (H.visible) {
+        H.scale.set(0.47, 0.6 + 0.6 * n, 0.62);
+        H.paint(c);
+      }
+      L.forEach((m, i) => (m.visible = !c && n > [0, 0.35, 0.7][i]));
+    };
     G.fill(0);
   } else if (t === 'baler') {
     const P = new THREE.Group();
@@ -453,6 +485,17 @@ export function vehicle(t) {
       ),
     );
     W.push(wheel(G, 0.32, 0.2, -0.62, -0.32), wheel(G, 0.32, 0.2, 0.62, -0.32));
+    const H = heap('#e3b85c');
+    H.position.set(0, 0.5, 0);
+    G.add(H);
+    G.fillB = (n, c) => {
+      H.visible = n > 0;
+      if (n > 0) {
+        H.scale.set(0.64, 0.35 + n * 0.6, 1);
+        H.paint(c);
+      }
+    };
+    G.fillB(0);
   } else {
     const P = new THREE.Group();
     G.add(P);

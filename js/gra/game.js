@@ -18,7 +18,8 @@ import { Crashes } from './potracenia.js';
 import { Pasture } from './pastwisko.js';
 import { Loads } from './ladunki.js';
 import { Silos } from './silos.js';
-import { VEH } from '../grafika/vehicles.js';
+import { Bumps } from './zderzenia.js';
+import { VEH, BOX } from '../grafika/vehicles.js';
 import { flushFauna } from '../grafika/fauna.js';
 import { plant, tintable, MP } from '../genetyka/plants.js';
 import { Dock } from './dock.js';
@@ -496,11 +497,17 @@ export class Game extends World {
         if (h && Math.abs(x - i - 0.5) < h + r && Math.abs(z - j - 0.5) < h + r) return false;
       }
     for (const v of this.s.veh) {
-      if (v.pu || (who === 3 && (v.i === this.dvi || v.i === this.dvh))) continue;
+      if (v.pu || who === 3) continue; // pojazd z pojazdem: zderzenia.js
       const m = this.VV && this.VV.get(v.i),
         g = m ? m.G.position : v,
-        d = VEH[v.t].rad * 0.8 + r * 0.8;
-      if ((x - g.x) ** 2 + (z - g.z) ** 2 < d * d) return false;
+        a = m ? m.G.rotation.y : v.r,
+        dx = x - g.x,
+        dz = z - g.z,
+        [hw, hl] = BOX[v.t];
+      if (dx * dx + dz * dz > (hw + hl + r) ** 2) continue;
+      const u = Math.max(0, Math.abs(dx * Math.cos(a) - dz * Math.sin(a)) - hw),
+        w = Math.max(0, Math.abs(dx * Math.sin(a) + dz * Math.cos(a)) - hl);
+      if (u * u + w * w < r * r * 0.8) return false;
     }
     if (who !== 3)
       for (const b of this.s.bags) if (!b.on && b.ty !== 'heap' && (x - b.x) ** 2 + (z - b.z) ** 2 < (0.38 + r) ** 2) return false;
@@ -1015,6 +1022,7 @@ for (const part of [
   Pasture,
   Loads,
   Silos,
+  Bumps,
 ]) {
   const { constructor: _, ...d } = Object.getOwnPropertyDescriptors(part.prototype);
   Object.defineProperties(Game.prototype, d);

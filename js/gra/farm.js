@@ -1,7 +1,7 @@
 // Zagrody, potrzeby i rozmnażanie zwierząt, jazda konna, pojazdy i big bagi. Rozszerza klasę Game.
 import { clamp, lerp } from '../grafika/engine.js';
 import { PARTS } from '../dane/parts.js';
-import { bulk, BAG } from './magazyn.js';
+import { bulk, BAG, SIZE } from './magazyn.js';
 import { VEH, vehicle } from '../grafika/vehicles.js';
 import { CROPS, GOODS, KINDS, KG, FEED, PASZE, raw, rawMix, likes, aniName, cleanName, aniLow } from '../dane/data.js';
 import * as BL from '../grafika/buildings.js';
@@ -150,6 +150,7 @@ export const Farm = {
       if (v.at) o.at = v.at;
       if (v.bk) o.bk = v.bk;
       if (v.st) o.st = v.st;
+      if (v.pt) o.pt = v.pt;
       if (v.tk && v.tk.n) o.tk = { ...v.tk, q: +(v.tk.q ?? 0.5).toFixed(2) };
       if (live && v.sv > this.t) o.svl = Math.round(v.sv - this.t);
       return o;
@@ -1067,23 +1068,25 @@ export const Farm = {
       L = S.rad * 0.75,
       ok = (x, z, r) =>
         this.free(x + Math.sin(r) * L, z + Math.cos(r) * L, S.rad * 0.8, 3) &&
-        this.free(x - Math.sin(r) * L, z - Math.cos(r) * L, S.rad * 0.8, 3);
+        this.free(x - Math.sin(r) * L, z - Math.cos(r) * L, S.rad * 0.8, 3),
+      go = (x, z, r) => ok(x, z, r) && !this.bumps(v, tow, x, z, r, q, r0);
     const stuck = !ok(q.x, q.z, r0);
-    if (stuck || ok(nx, nz, this.vr)) {
+    if (stuck ? !this.bumps(v, tow, nx, nz, this.vr, q, r0) : go(nx, nz, this.vr)) {
       if (this.isLand(FL(nx), FL(nz))) {
         q.x = nx;
         q.z = nz;
       } else this.vs = this.va = 0;
-    } else if (ok(nx, q.z, this.vr)) {
+    } else if (go(nx, q.z, this.vr)) {
       q.x = nx;
       this.vs *= 0.9;
-    } else if (ok(q.x, nz, this.vr)) {
+    } else if (go(q.x, nz, this.vr)) {
       q.z = nz;
       this.vs *= 0.9;
     } else {
+      this.thud(q);
       this.vs *= 0.2;
       this.va = 0;
-      if (!ok(q.x, q.z, this.vr)) this.vr = r0;
+      if (!go(q.x, q.z, this.vr)) this.vr = r0;
     }
     G.rotation.y = this.vr;
     this.look = this.vr;
@@ -1249,10 +1252,27 @@ export const Farm = {
       }
       if (v.t === 'loader') {
         const B = v.at === 'l',
-          up = B ? (v.dr && m.sp > 0.1 && (!v.bk || v.bk.n < 40) ? 0 : v.bk ? 0.5 : 0.25) : this.loadOn('v' + v.i) ? 1 : 0;
+          u =
+            B &&
+            v.dr &&
+            v.bk &&
+            this.nearVeh(x + Math.sin(r) * 1.75, z + Math.cos(r) * 1.75, 2.6, (q) => VEH[q.t].hold > 0 || VEH[q.t].bulk > 0),
+          up = u
+            ? u.t === 'tipper'
+              ? 1.45
+              : 1
+            : B
+              ? v.dr && m.sp > 0.1 && (!v.bk || v.bk.n < 40)
+                ? 0
+                : v.bk
+                  ? 0.5
+                  : 0.25
+              : this.loadOn('v' + v.i)
+                ? 1
+                : 0;
         m.k = lerp(m.k, up, Math.min(1, dt * 3));
         m.G.lift(m.k);
-        m.G.gear(B, v.bk ? v.bk.n / 40 : 0, v.bk && (GOODS[v.bk.k].c || '#7d5237'));
+        m.G.gear(B, v.bk ? v.bk.n / 40 : 0, v.bk && (GOODS[v.bk.k].c || '#7d5237'), dt);
       }
       if (m.G.fill) this.viewFill(v, m, t);
       if (v.dr && Math.abs(m.sp) > 0.4 && v.t !== 'quad' && R() < dt * 7)
@@ -1322,9 +1342,20 @@ export const Farm = {
     if ((m.fT || 0) > t) return;
     m.fT = t + 0.4 + R() * 0.2;
     const S = VEH[v.t];
-    let n = v.st ? bulk(v.st) : 0;
-    if (!n && (v.f || null) === this.here && this.carts(this.here).includes(v)) n = Math.max(0, bulk(this.v) - BAG);
-    m.G.fill(clamp(n / S.hold));
+    let n = 0,
+      l = [];
+    if (v.st) {
+      n = bulk(v.st);
+      l = this.all(v.st);
+    } else if ((v.f || null) === this.here && this.carts(this.here).includes(v)) {
+      const on = this.onCart(v, this.v),
+        w = on.reduce((s, e) => s + e[2] * SIZE[e[0]], 0);
+      n = Math.max(w, bulk(this.v) - BAG);
+      l = w ? on : this.all(this.v);
+    }
+    // kolor ładunku: największy zapas, jeśli to plon albo inny towar luzem
+    const top = l.reduce((a, e) => (!a || e[2] * SIZE[e[0]] > a[2] * SIZE[a[0]] ? e : a), null);
+    m.G.fill(clamp(n / S.hold), top && top[0] === 'goods' ? GOODS[top[1].replace('*', '')]?.c || '#e3b85c' : null);
   },
   spawnVeh(t) {
     const S = VEH[t],
@@ -1379,7 +1410,7 @@ export const Farm = {
           ? { label: 'Podepnij', sub: VEH[b.t].n.toLowerCase(), time: 0.8, cmd: ['hitch', v.i, b.i], x: b.x, z: b.z, once: 1 }
           : { label: VEH[v.t].n, sub: v.t === 'quad' ? 'pełny gaz' : 'podjedź tyłem do maszyny', time: 0, once: 1 };
       } else {
-        if (tow.t === 'trailer') {
+        if (tow.t === 'trailer' && !tow.bk) {
           const n = this.s.bags.filter((b) => b.on === 'v' + tow.i).length;
           A =
             n && this.atSale(8)
@@ -1431,10 +1462,19 @@ export const Farm = {
       const S = VEH[v.t],
         n = v.st ? bulk(v.st) : 0;
       if (S.push) {
-        c(g.x, g.z, 0.2, { label: 'Weź taczkę', sub: n ? `leży ${n}` : `udźwig +${S.hold}`, time: 0, cmd: ['push', v.i], once: 1 }, 0.5);
+        c(
+          g.x,
+          g.z,
+          0.2,
+          { label: 'Weź taczkę', sub: n ? `leży ${n}` : `udźwig +${S.hold}`, time: 0, cmd: ['push', v.i], once: 1 },
+          0.5,
+          this.cartAct(v),
+        );
         continue;
       }
-      if (S.bulk) {
+      const ca = v.t === 'cart' && this.cartAct(v);
+      if (ca) c(g.x, g.z, 0, ca, 0.5);
+      else if (S.bulk && !this.used(v.i)) {
         const k = this.tipKind(v);
         c(
           g.x,

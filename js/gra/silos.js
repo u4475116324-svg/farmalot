@@ -27,6 +27,10 @@ export class Silos {
   // przesypuje z B {k, n, q} na wywrotkę; zwraca, ile weszło
   pour(u, B, pl) {
     const S = VEH[u.t].bulk;
+    if (this.used(u.i)) {
+      this.say('to', pl.id, 'Na przyczepie leżą już baloty albo palety.');
+      return 0;
+    }
     if (u.bk && u.bk.k !== B.k) {
       this.say('to', pl.id, `Na przyczepie jest już ${GOODS[u.bk.k].n}. Najpierw ją opróżnij.`);
       return 0;
@@ -93,7 +97,7 @@ export class Silos {
   scanTipper(u) {
     const B = u.bk,
       A = { once: 1 };
-    if (!B) return { ...A, label: 'Wywrotka', sub: `pusta, wejdzie ${VEH[u.t].bulk}`, time: 0 };
+    if (!B) return { ...A, label: VEH[u.t].n, sub: `pusta, wejdzie ${VEH[u.t].bulk}`, time: 0 };
     const s = `${GOODS[B.k].n} ${B.n}`,
       [x, z] = this.back(u);
     if (this.atSale(8) && B.k !== 'dung') return { ...A, label: 'Sprzedaj', sub: s, time: 1.2, cmd: ['sellbags', 'b' + u.i] };
@@ -216,7 +220,7 @@ export class Silos {
       m.fl = lerp(m.fl ?? n, n, Math.min(1, dt * (n < (m.fl ?? n) ? 1.6 : 4)));
       if (v.bk) m.fc = GOODS[v.bk.k].c || '#7d5237';
       m.G.fillB(m.fl < 0.01 ? 0 : m.fl, m.fc);
-      m.G.tipB(e < 3 ? smooth(clamp(Math.min(e / 0.9, (3 - e) / 0.9))) : 0);
+      m.G.tipB?.(e < 3 ? smooth(clamp(Math.min(e / 0.9, (3 - e) / 0.9))) : 0);
       if (e > 0.5 && e < 2.2 && R() < dt * 45) {
         const r = m.G.rotation.y,
           g = m.G.position,
