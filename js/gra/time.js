@@ -31,13 +31,12 @@ export function clock(tm = 0) {
   };
 }
 // co pora roku robi z trawą, plonami i zwierzętami
-export const GRASS = [1, 1, 0.6, 0],
-  GROW = [1, 1.15, 0.7, 0],
+export const GROW = [1, 1.15, 0.7, 0],
   BIRTH = [1.35, 1.1, 0.9, 0.7];
 export const SAY = [
-  'Nadeszła wiosna. Trawa odrosła, a zwierzęta chętniej się rozmnażają.',
+  'Nadeszła wiosna. Trawa odrasta: wypuść zwierzęta, nakarmią się same i chętniej się rozmnażają.',
   'Nadeszło lato. Plony rosną najszybciej: zrób zapas siana na zimę.',
-  'Nadeszła jesień. Trawy jest coraz mniej, następna będzie zima.',
+  'Nadeszła jesień. Trawa słabnie z dnia na dzień, więc szykuj siano. Potem będzie zima.',
   'Nadeszła zima. Pod śniegiem nie ma trawy, więc zwierzęta potrzebują karmy, a grządki rosną tylko w szklarni.',
 ];
 const C = (h) => new THREE.Color(h),

@@ -14,6 +14,8 @@ import { Throwing } from './rzut.js';
 import { Storage } from './magazyn.js';
 import { Leading } from './lina.js';
 import { Exams } from './badania.js';
+import { Crashes } from './potracenia.js';
+import { Pasture } from './pastwisko.js';
 import { VEH } from '../grafika/vehicles.js';
 import { flushFauna } from '../grafika/fauna.js';
 import { plant, tintable, MP } from '../genetyka/plants.js';
@@ -914,6 +916,7 @@ export class Game extends World {
       this.grow(D);
       if (force || (this.cropN = (this.cropN + 1) % 6) === 0) this.crops(); // samo rośnięcie widać dopiero po sekundach
       this.quest();
+      this.paintGrass();
       if (this.me.G.position.x > XB && this.s.ex) this.goal = this.exGoal();
       this.lamps = this.near4();
       this.saveT = (this.saveT || 0) + D;
@@ -991,7 +994,7 @@ export class Game extends World {
   }
 }
 // Metody z osobnych plików. Kolejność ma znaczenie: późniejszy plik może nadpisać wcześniejszy.
-for (const part of [Commands, Machines, Animals, Player, Building, Quests, Saving, Throwing, Storage, Leading, Exams]) {
+for (const part of [Commands, Machines, Animals, Player, Building, Quests, Saving, Throwing, Storage, Leading, Exams, Crashes, Pasture]) {
   const { constructor: _, ...d } = Object.getOwnPropertyDescriptors(part.prototype);
   Object.defineProperties(Game.prototype, d);
 }

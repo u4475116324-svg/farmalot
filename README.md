@@ -42,13 +42,15 @@ Pokój działa, dopóki gospodarz ma grę otwartą i na wierzchu. Gospodarzem na
 
 - **Zagroda** powstaje sama, gdy zamkniesz krąg z płotu, murku, żywopłotu, furtek i bram. Podpis nad nią mówi, czego brakuje.
 - **Młode** pojawiają się, gdy w zagrodzie, kurniku, oborze albo stajni jest dorosła para, karma, woda i miejsce.
+- **Pastwisko:** od wiosny do jesieni zwierzęta na trawie karmią się same, są zdrowsze i dają do 15% więcej. Trawa się zużywa: jedno duże zwierzę potrzebuje około 14 m². Gdy jest ich za dużo, ziemia łysieje i trzeba przenieść stado albo je dokarmiać, aż trawa odrośnie. Podpis nad zagrodą pokazuje, ile jej zostało. Od późnej jesieni do wczesnej wiosny potrzebna jest karma.
 - **Karma:** kosą kosisz siano, nadaje się też zboże i część warzyw. Wodę lejesz konewką do poidła.
 - **Stan zwierzęcia** (dotknij je, potem lupę na belce): najedzenie, napojenie, pielęgnacja, zaufanie, waga i szacowana wartość. Zadbane daje więcej mleka i wełny i drożej się sprzedaje.
 - **Zaniedbane zwierzę** (długo bez wody albo karmy) słabnie, a po kilku minutach pada. Wcześniej gra ostrzega. Zdrowie wraca po nakarmieniu i napojeniu.
 - **Sprzedaż zwierzęcia:** przyprowadź je na linie albo przynieś do Skupu.
 - **Wabienie:** otwórz torbę i dotknij przysmaku, żeby wziąć go do ręki. Mała ikona obok przycisków włącza i wyłącza wabienie (na komputerze klawisz **Q**). Zwierzęta idą za tobą, także przez furtkę, i co chwilę zjadają porcję. Im wyższa klasa plonu, tym dalej działa, tym więcej sztuk idzie i tym szybciej rośnie zaufanie. Dzikie przychodzą, gdy ruszasz się powoli.
 - **Konie** szkolisz, jeżdżąc na ujeżdżalni.
-- **Jazda:** pojazd jedzie tam, gdzie wychylisz gałkę, i skręca tylko w ruchu, po łuku. Gałka do tyłu hamuje, a potem cofa.
+- **Jazda:** pojazd jedzie tam, gdzie wychylisz gałkę, i skręca tylko w ruchu, po łuku. Gałka do tyłu hamuje, a potem cofa. Każdy pojazd rozpędza się i hamuje inaczej, a z przyczepą wolniej.
+- **Potrącenia:** zwierzęta uciekają spod kół, ale przy szybkiej jeździe nie zawsze zdążą. Potrącone traci zdrowie i zaufanie, a małe albo słabe może zginąć. Psy i koty zawsze wychodzą z tego żywe.
 - **Maszyny:** ciągnik ciągnie pług, siewnik i przyczepę; kombajn kosi pszenicę i kukurydzę do big bagów; ładowarka wozi big bagi i zgarnia obornik.
 
 ## Badanie zwierząt

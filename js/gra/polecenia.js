@@ -88,6 +88,11 @@ export class Commands {
         this.lure = a[1];
         if (!this.job) this.me.setTool(a[1] ? 'G:' + a[1] : null);
       }
+    } else if (t === 'bump') {
+      if (a[0] === this.myId) {
+        this.vs *= a[1];
+        this.va = 0;
+      }
     } else if (t === 'rise') this.rise(a[0]);
     else if (t === 'cert') {
       if (a[0] === this.myId) (A.certs ||= {})[a[1]] = a[2];

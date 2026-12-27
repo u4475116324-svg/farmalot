@@ -1363,15 +1363,26 @@ export function ship() {
         g.box(0, 0, 0, 0.34, 2.5, 0.34, '#f2b92c', { ch: 0.05 });
         g.box(-0.42, 1.7, 0, 0.5, 0.5, 0.5, '#4a5257');
         g.box(0.05, 0.5, 0.3, 0.5, 0.6, 0.4, '#fff7ea', { ch: 0.05 });
-        g.box(2.35, 2.42, 0, 4.9, 0.16, 0.2, '#f2b92c');
-        g.box(2.35, 2.62, 0, 4.9, 0.06, 0.08, '#d9971a');
-        for (let i = 0; i < 10; i++) g.box(0.2 + i * 0.48, 2.52, 0, 0.05, 0.16, 0.06, '#d9971a', { rz: i % 2 ? 0.6 : -0.6, ch: 0 });
+        g.box(1.55, 2.4, 0, 3.3, 0.24, 0.26, '#f2b92c', { ch: 0.03 });
+        for (let i = 0; i < 4; i++) g.box(0.5 + i * 0.85, 2.39, 0, 0.1, 0.27, 0.29, '#d9971a', { ch: 0 });
       },
       0,
       0,
       0,
     ),
   );
+  // wysięgnik teleskopowy: dwa człony wysuwają się z pierwszego tylko tak daleko, jak trzeba
+  const X1 = part((g) => g.box(-1.35, 2.44, 0, 2.7, 0.17, 0.18, '#ffd15c', { ch: 0.02 }), 0, 0, 0),
+    X2 = part(
+      (g) => {
+        g.box(-1.2, 2.47, 0, 2.4, 0.11, 0.11, '#e6ecef', { ch: 0.02 });
+        g.box(-0.05, 2.4, 0, 0.16, 0.22, 0.24, '#4a5257', { ch: 0.03 });
+      },
+      0,
+      0,
+      0,
+    );
+  B.add(X1, X2);
   const T = part(
       (g) => {
         g.box(0, -0.1, 0, 0.34, 0.14, 0.34, '#4a5257');
@@ -1393,6 +1404,9 @@ export function ship() {
   G.hook = (yaw, r, y) => {
     B.rotation.y = yaw;
     T.position.x = L.position.x = r;
+    const end = Math.max(3.2, r + 0.22); // koniec wysięgnika
+    X2.position.x = end;
+    X1.position.x = 3.2 + (end - 3.2) * 0.5;
     L.scale.y = Math.max(0.05, 3.55 - y);
   };
   G.mast = [0, -1.45];

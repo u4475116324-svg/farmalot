@@ -8,7 +8,7 @@ import { look, randomDna, okDna, cross, diet, coat, furName, sizeName, kgOf, TIE
 import { WAY } from './wild.js';
 import { plant, seedName } from '../genetyka/plants.js';
 import { cosy } from './shelter.js';
-import { TEMPO, YEAR, GRASS, BIRTH } from './time.js';
+import { TEMPO, YEAR, BIRTH } from './time.js';
 import { issue, nice } from '../genetyka/cert.js';
 
 const R = Math.random,
@@ -26,7 +26,7 @@ const inc = (o, k, n = 1) => {
     if (o[k] <= 0) delete o[k];
   },
   wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)),
-  MAXPEN = 300,
+  MAXPEN = 700,
   MAXANI = 150;
 const HOMES = { coop: 'kurnik', barn: 'obora', stable: 'stajnia' };
 
@@ -83,6 +83,7 @@ export const Farm = {
     if (a.fr) o.fr = 1;
     if (a.star && a.wild) o.star = 1;
     if (a.nm) o.nm = a.nm;
+    if (a.gz > 0.05) o.gz = +a.gz.toFixed(2);
     if (a.xm) o.xm = a.xm; // zbadane: 1 lupą, 2 w gabinecie
     if (!lite) {
       o.d = a.d;
@@ -163,7 +164,7 @@ export const Farm = {
   prod(a) {
     const L = look(a.k, a.d),
       o = a.y / this.lifeOf(a);
-    return L.yield * (o > 0.75 ? Math.max(0.3, 1 - (o - 0.75) * 2.8) : 1);
+    return L.yield * (o > 0.75 ? Math.max(0.3, 1 - (o - 0.75) * 2.8) : 1) * (1 + 0.15 * (a.gz || 0));
   }, // wydajność z genów i wieku
   lifeOf(a) {
     return look(a.k, a.d).life * (a.li ?? 1) * (0.95 + ((a.i * 29) % 11) / 100);
@@ -463,7 +464,9 @@ export const Farm = {
             ? 'słabną, pilnie karma i woda!'
             : l.some((a) => a.n1 < 0.35)
               ? 'głodne, koryto puste'
-              : 'koryto puste, dosyp karmy'
+              : P.b || this.lushNow() < 0.15
+                ? 'koryto puste, dosyp karmy'
+                : `trawa ${Math.round(this.penGrass(P) * 100)}%, ${this.weigh(l) > this.feeds(P) * 1.15 ? 'za dużo zwierząt, dokarmiaj' : 'pasą się same'}`
           : `karma ${Math.ceil(f)}, ` +
             (!w
               ? 'brak wody'
@@ -484,25 +487,20 @@ export const Farm = {
     // co pół sekundy, tylko gospodarz
     const dt = real / TEMPO;
     const CK = this.ck,
-      GR = GRASS[CK.s];
-    const crowd = new Map(),
+      LU = this.lushNow(),
       dead = [];
-    for (const a of this.s.ani)
-      if (!a.wild) {
-        const P = this.penOf(a.x, a.z);
-        if (P) crowd.set(P, (crowd.get(P) || 0) + (KINDS[a.k].big ? 1 : 0.3));
-      }
+    this.regrow(dt);
     for (const a of this.s.ani) {
       this.fixAni(a);
       if (a.wild) continue;
       if (!a.u) this.register(a);
       const D = KINDS[a.k],
-        P = this.penOf(a.x, a.z),
-        g = a.eat && !this.bAt(a.x, a.z) && !(P && P.n / crowd.get(P) < 10) ? (dt / 50) * GR : 0;
+        P = this.penOf(a.x, a.z);
       const cold = this.chill(a),
         dark = CK.night;
       const L = look(a.k, a.d);
-      a.n1 = clamp(a.n1 - (dt / (1000 * L.tough)) * (cold ? (dark ? 2.6 : 1.7) : a.zz ? 0.5 : 1) + (a.n1 < 0.42 ? g : 0));
+      a.n1 = clamp(a.n1 - (dt / (1000 * L.tough)) * (cold ? (dark ? 2.6 : 1.7) : a.zz ? 0.5 : 1));
+      this.nibble(a, dt, LU);
       a.rs = clamp((a.rs ?? 0.8) + (a.zz === 2 ? dt / 110 : a.zz ? (cold ? -dt / 500 : dt / 260) : cosy(this, a) ? 0 : -dt / 620));
       if (cold && dark && a.hl > 0.45 && !D.pet) {
         a.hl -= dt / (700 * L.tough);
@@ -510,10 +508,10 @@ export const Farm = {
           this.cw = this.t;
           this.say('toast', `${aniName(a)} marznie na dworze. Zimą zwierzęta potrzebują kurnika, obory albo stajni.`);
         }
-      } // trawa wystarcza, żeby nie głodować, ale na młode potrzeba karmy
+      }
       a.n2 = clamp(a.n2 - dt / (800 * L.tough));
       if (!P) a.n2 = Math.max(a.n2, 0.35); // luzem znajdzie sobie wodę, w zagrodzie zależy od ciebie
-      a.n3 = clamp(a.n3 - dt / 700);
+      a.n3 = clamp(a.n3 - (dt / 700) * (1 - 0.4 * a.gz)); // na dobrym pastwisku zwierzę mniej się brudzi
       if (D.pet) {
         a.n1 = Math.max(a.n1, 0.5);
         a.n2 = Math.max(a.n2, 0.5);
@@ -590,21 +588,13 @@ export const Farm = {
       }
       if (this.cond(a) < 0.15) a.T = Math.max(0.1, a.T - dt / 400);
     }
-    for (const a of new Set(dead)) {
-      if (a.cg) this.unload(a);
-      this.unsaddle(a);
-      this.s.ani.splice(this.s.ani.indexOf(a), 1);
-      inc(this.st, 'died');
-      this.tx('a', 's');
-      this.say(
-        'toast',
+    for (const a of new Set(dead))
+      this.gone(
+        a,
         a.oldd
           ? `${aniName(a)}: odeszło ze starości, miało ${Math.floor(a.y)} lat.`
           : `${aniName(a)}: padło z ${a.n2 < 0.03 ? 'pragnienia' : 'głodu'}.`,
       );
-      delete this.s.cert[a.u];
-      this.say('fx', a.x, 0.4, a.z, 12, '#d8d2cb', 1, 0.14);
-    }
     const done = new Set();
     for (const P of [...(this.pens || [])].sort((p, q) => !!(q.b && HOMES[q.b.t]) - !!(p.b && HOMES[p.b.t]))) {
       const l =
@@ -1061,7 +1051,7 @@ export const Farm = {
       q.x = v.x;
       q.z = v.z;
       this.vr = v.r;
-      this.vs = 0;
+      this.vs = this.va = 0;
       this.gear = 1;
       this.steer = 0;
       this.low = false;
@@ -1080,10 +1070,26 @@ export const Farm = {
       e = this.gear < 0 ? wrap(a + Math.PI - this.vr) : d;
       want = this.gear < 0 ? -sp * 0.55 * m * Math.max(0.6, Math.cos(e)) : sp * m * Math.max(0.42, Math.cos(e));
     } else if (Math.abs(this.vs) < 0.3) this.gear = 1;
-    if (want * this.vs < 0)
-      this.vs -= Math.sign(this.vs) * Math.min(Math.abs(this.vs), (7 + Math.abs(this.vs) * 2) * dt); // hamowanie
-    else this.vs = lerp(this.vs, want, Math.min(1, dt * 3.2));
-    if (Math.abs(this.vs) < 0.02) this.vs = 0;
+    {
+      // rozpędzanie, toczenie i hamowanie mają własną siłę zależną od pojazdu, a samo przyspieszenie narasta płynnie
+      const [ac, br, roll] = S.acc,
+        hv = tow ? 0.72 : 1,
+        v0 = this.vs,
+        back = want * v0 < 0,
+        lim = back
+          ? br * (0.75 + 0.25 * hv)
+          : !want
+            ? roll
+            : Math.abs(want) < Math.abs(v0)
+              ? roll * 1.6
+              : ac * hv * (1.25 - 0.6 * clamp(Math.abs(v0) / S.sp)),
+        aim = clamp((want - v0) * 5, -lim, lim);
+      this.va = lerp(this.va || 0, aim, Math.min(1, dt * (back ? 14 : 8)));
+      let v1 = v0 + this.va * dt;
+      if (back && v0 * v1 <= 0) v1 = this.va = 0; // najpierw pełne zatrzymanie, potem zmiana kierunku
+      if (!want && Math.abs(v1) < 0.12) v1 = this.va = 0;
+      this.vs = v1;
+    }
     this.steer = lerp(this.steer || 0, clamp(e * 2.2, -1, 1), Math.min(1, dt * 9));
     const r0 = this.vr;
     if (this.gear * this.vs > 0) this.vr = wrap(this.vr + clamp((Math.abs(this.vs) / S.arc) * this.steer, -S.turn, S.turn) * dt);
@@ -1099,7 +1105,7 @@ export const Farm = {
       if (this.isLand(FL(nx), FL(nz))) {
         q.x = nx;
         q.z = nz;
-      } else this.vs = 0;
+      } else this.vs = this.va = 0;
     } else if (ok(nx, q.z, this.vr)) {
       q.x = nx;
       this.vs *= 0.9;
@@ -1107,7 +1113,8 @@ export const Farm = {
       q.z = nz;
       this.vs *= 0.9;
     } else {
-      this.vs = 0;
+      this.vs *= 0.2;
+      this.va = 0;
       if (!ok(q.x, q.z, this.vr)) this.vr = r0;
     }
     G.rotation.y = this.vr;
@@ -1250,7 +1257,15 @@ export const Farm = {
       g.set(x, this.bAt(x, z) ? 0.05 : 0, z);
       m.G.rotation.y = r;
       m.G.drive(d);
-      m.sp = d / Math.max(dt, 0.001);
+      {
+        // nadwozie lekko siada przy ruszaniu i nurkuje przy hamowaniu
+        const s1 = d / Math.max(dt, 0.001),
+          ac = clamp((s1 - (m.sp || 0)) / Math.max(dt, 0.004), -9, 9);
+        m.sp = s1;
+        m.lean = lerp(m.lean || 0, v.dr ? -ac * 0.0075 : 0, Math.min(1, dt * 7));
+        m.G.rotation.order = 'YXZ';
+        m.G.rotation.x = m.lean;
+      }
       if (v.t === 'loader') {
         m.k = lerp(m.k, this.s.bags.some((b) => b.on === 'v' + v.i) ? 1 : 0, Math.min(1, dt * 3));
         m.G.lift(m.k);

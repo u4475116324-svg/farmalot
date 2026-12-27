@@ -18,11 +18,12 @@ export class Animals {
     // tylko gospodarz
     const P = [this.pl(this.myId), ...[...this.O.keys()].map((i) => this.pl(i))].filter(Boolean);
     this.runLures(dt, P);
+    this.carsNow(dt);
     const dogs = this.s.ani.filter((a) => a.k === 'dog'),
       T0 = (this.sf = (this.sf || 0) + 1),
       D0 = dt,
       far = (this.cr || 40) + 2;
-    for (const a of this.s.ani) {
+    for (const a of [...this.s.ani]) {
       let dt = D0;
       if (this.mvN && this.moving(a.x, a.z)) {
         a.v = 0;
@@ -55,6 +56,7 @@ export class Animals {
         this.wildStep(a, dt, P);
         continue;
       }
+      if ((this.CA.length || a.zt > 0 || a.cvT > 0) && this.mind(a, dt)) continue;
       if (a.held) {
         const p = P.find((q) => q.id === a.held);
         if (!p) {
@@ -67,7 +69,16 @@ export class Animals {
         a.r = p.r + 1.2;
         continue;
       }
-      if (a.rope && (a.rope.p || a.rope.h)) {
+      if (a.cvT > 0 && !a.rope) {
+        // spod kół
+        a.cvT -= dt;
+        go = a.cv;
+        sp = this.runSp(a);
+        a.run = 0.4;
+        a.tg = 0;
+        a.w = 0.5;
+        if (a.fo) who = 4;
+      } else if (a.rope && (a.rope.p || a.rope.h)) {
         const p = this.leader(a, P),
           near = 1.5 + (p && p.l ? 0.3 + 0.8 * (p.n >> 1) : 0); // przypięte do siodła idą parami, jedna za drugą
         if (!p) {
@@ -191,8 +202,9 @@ export class Animals {
               const q = tied ? 1.7 : 5,
                 ox = tied ? a.rope.x : a.x,
                 oz = tied ? a.rope.z : a.z;
+              let P0 = null;
               {
-                const P = tied || a.wild ? null : this.penOf(a.x, a.z);
+                const P = (P0 = tied || a.wild ? null : this.penOf(a.x, a.z));
                 for (let g = 0; g < 8; g++) {
                   a.tx = ox + (R() - 0.5) * q * 2;
                   a.tz = oz + (R() - 0.5) * q * 2;
@@ -226,6 +238,7 @@ export class Animals {
                     }
                   }
               }
+              if (!tied && !a.wild) this.greener(a, P0);
               if (KINDS[a.k].g === 'kury' && !tied && R() < (a.n1 < 0.55 ? 0.35 : 0.06)) {
                 let b = 8,
                   best = null;

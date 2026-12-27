@@ -28,6 +28,8 @@ Gra to zwykłe moduły JavaScript i Three.js. Nie ma kroku budowania: to, co le�
 | `polecenia.js` | wszystko, o co prosi gracz (`c_*`); wykonuje tylko gospodarz |
 | `gracz.js` | ruch, praca rękami i podpowiedź na dużym przycisku |
 | `zwierzeta.js`, `farm.js`, `shelter.js`, `herd.js` | ruch zwierząt; potrzeby, zagrody, rozmnażanie i pojazdy; budynki na noc; rysowanie stada |
+| `pastwisko.js` | stan trawy (`s.gr`, kwadraty 4×4 m), zjadanie i odrastanie |
+| `potracenia.js` | ucieczka przed pojazdami i potrącenia |
 | `magazyn.js` | skrzynie, magazyn, ciężar torby i przekładanie rzeczy |
 | `badania.js` | lupa, gabinet i oko hodowcy |
 | `lina.js` | prowadzenie na linie, siodła, przypinanie zwierząt |

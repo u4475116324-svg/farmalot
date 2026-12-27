@@ -9,6 +9,7 @@ const { part } = K,
   YEL = '#f2b92c',
   GRY = '#aab3b8',
   RIM = '#f2b92c';
+// acc: przyspieszenie, hamowanie i toczenie bez gazu (m/s²)
 // sp: szybkość, turn: najszybszy obrót na sekundę, arc: najmniejszy promień skrętu
 export const VEH = {
   quad: {
@@ -16,6 +17,7 @@ export const VEH = {
     d: 'Najszybszy środek transportu po wyspach.',
     price: 240,
     sp: 8.2,
+    acc: [5.2, 10, 3],
     turn: 3.6,
     arc: 1.25,
     rad: 0.5,
@@ -26,6 +28,7 @@ export const VEH = {
     d: 'Ciągnie pług, siewnik i przyczepę.',
     price: 520,
     sp: 5.4,
+    acc: [2.5, 6.5, 2.2],
     turn: 2.6,
     arc: 1.6,
     rad: 0.72,
@@ -37,6 +40,7 @@ export const VEH = {
     d: 'Podnosi big bagi, ładuje je na przyczepę i zgarnia całe sterty obornika.',
     price: 640,
     sp: 4.6,
+    acc: [2.8, 6.5, 2.6],
     turn: 2.6,
     arc: 1.4,
     rad: 0.72,
@@ -48,6 +52,7 @@ export const VEH = {
     d: 'Kosi dojrzałą pszenicę i kukurydzę pasem trzech kratek. Ziarno wysypuje do big baga.',
     price: 980,
     sp: 3.6,
+    acc: [1.7, 5, 2],
     turn: 1.8,
     arc: 1.9,
     rad: 0.9,

@@ -9,6 +9,7 @@ import { PARTS, Batch, model, cargo } from '../dane/parts.js';
 import { GOODS, worth } from '../dane/data.js';
 import { R, V3, key, DIR, SPOTS, inc } from './wspolne.js';
 
+const REST = [-Math.PI / 2, 1.5, 3.1]; // dźwig statku w podróży: złożony, wzdłuż pokładu, hak podniesiony
 export class Machines {
   /* ================= mechanizmy ================= */
   spawn(p, x, z) {
@@ -308,7 +309,7 @@ export class Machines {
     const S = (this.ship = { G: K.ship(), st: 'away', t: 0, q: [], x: 21.75 });
     this.root.add(S.G);
     S.G.position.set(S.x, SEA, -70);
-    S.G.hook(Math.PI, 1.2, 2.6);
+    S.G.hook(...REST);
     if (this.s.order) {
       S.st = 'in';
       S.t = this.s.first ? 0.3 : 0;
@@ -380,12 +381,26 @@ export class Machines {
       mz = z - 1.45,
       deck = (o) => V3(S.x + o[0], SEA + bob + o[1], z + o[2]);
     for (const c of S.c) if (!c.done && c !== S.now) c.G.position.copy(deck(c.o));
-    if (S.st !== 'dock') return;
+    if (S.st !== 'dock') {
+      S.last = null;
+      G.hook(...REST);
+      return;
+    }
     if (!S.now) {
       const c = S.c.find((q) => !q.done),
         f = this.spots();
+      if (!c && S.last) {
+        // po rozładunku dźwig się składa, dopiero potem statek rusza
+        S.fo = (S.fo || 0) + dt / 2.2;
+        const k = smooth(clamp(S.fo)),
+          w = S.last;
+        G.hook(turnTo(w.a, REST[0], k), lerp(w.r, REST[1], k), lerp(w.y - SEA + 1.05, REST[2], Math.min(1, k * 1.8)));
+        if (S.fo < 1) return;
+        S.last = null;
+      }
       if (!c) {
         S.st = 'out';
+        S.fo = 0;
         S.t = 0;
         if (this.auth) {
           this.s.order = null;
@@ -394,7 +409,7 @@ export class Machines {
         return;
       }
       if (!f.length) {
-        G.hook(Math.PI, 1.2, 2.6);
+        if (!S.last) G.hook(...REST);
         return;
       }
       S.now = c;
@@ -414,7 +429,7 @@ export class Machines {
       lift = 1.5 * (u < 0.3 ? smooth((u - 0.15) / 0.15) : u < 0.75 ? 1 : 1 - smooth((u - 0.75) / 0.25));
     let q = { a: turnTo(a.a, e.a, T), r: lerp(a.r, e.r, T), y: lerp(a.y, e.y, T) + lift };
     if (u < 0.15) {
-      const w = S.last || { a: Math.PI, r: 1.4, y: 2 },
+      const w = S.last || { a: REST[0], r: REST[1], y: REST[2] + SEA - 1.05 },
         k = smooth(u / 0.15);
       q = { a: turnTo(w.a, a.a, k), r: lerp(w.r, a.r, k), y: lerp(w.y, a.y, k) };
     } else c.G.position.set(mx + Math.cos(q.a) * q.r, q.y, mz - Math.sin(q.a) * q.r);

@@ -91,6 +91,15 @@ export function zwierze({ $, el, face, shoot, openSheet, world, isOpen, back }) 
       g = (n, v) => line(n, Math.round((v ?? 0) * 100) + '%', bar(0, (v ?? 0) * 100, v < 0.3 ? 'v low' : 'v'));
     o.push(g('Zdrowie', a.hl ?? 1), g('Najedzenie', a.n1), g('Napojenie', a.n2));
     if (D.big) o.push(g('Pielęgnacja', a.n3));
+    if (!D.pet)
+      o.push(
+        line(
+          'Pastwisko',
+          a.gz > 0.08
+            ? `${a.gz > 0.7 ? 'bardzo dobre' : a.gz > 0.4 ? 'dobre' : 'słabe'}, wydajność +${Math.round(a.gz * 15)}%`
+            : 'nie korzysta',
+        ),
+      );
     o.push(g('Wypoczynek', a.rs ?? 0.8), g('Zaufanie', a.T));
     if (D.ride) o.push(g('Wyszkolenie', a.tr || 0));
     o.push(el('h3', '', 'Wiek i waga'));
