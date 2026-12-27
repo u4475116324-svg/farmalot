@@ -470,7 +470,7 @@ export const Farm = {
     const F = [...P.cells].map((k) => this.C.get(k)).filter(Boolean),
       f = F.filter((p) => p.t === 'trough').reduce((s, p) => s + (p.f || 0), P.b ? this.crib(P.b).f || 0 : 0),
       w = !!(P.b && HOMES[P.b.t]) || F.some((p) => p.t === 'poidlo' && p.f > 0),
-      pr = l.reduce((m, a) => Math.max(m, a.br ? a.br / KINDS[a.k].br : 0), 0),
+      pr = l.reduce((m, a) => Math.max(m, a.br ? a.br / this.brood(KINDS[a.k]) : 0), 0),
       gr = this.pairs(l),
       full = this.weigh(l) >= this.room(P);
     return [

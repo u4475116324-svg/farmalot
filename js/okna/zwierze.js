@@ -124,7 +124,13 @@ export function zwierze({ $, el, face, shoot, openSheet, world, isOpen, back }) 
     if (a.sx === 'f' && D.br) {
       o.push(line('Wpływ na młode', E.mix.length ? E.mix.map((m) => m.t).join(', ') : 'żaden, mieszaj dwie karmy'));
       if (a.br > 0)
-        o.push(line('Do narodzin', Math.round(Math.min(1, a.br / D.br) * 100) + '%', bar(0, Math.min(1, a.br / D.br) * 100, 'v')));
+        o.push(
+          line(
+            'Do narodzin',
+            Math.round(Math.min(1, a.br / W().brood(D)) * 100) + '%',
+            bar(0, Math.min(1, a.br / W().brood(D)) * 100, 'v'),
+          ),
+        );
     }
     o.push(el('h3', '', `Wartość: około ${V.sum} monet`));
     o.push(
