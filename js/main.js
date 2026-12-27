@@ -30,7 +30,7 @@ import { slot, unbox, homePart, MAXSLOT, slotKey } from './gra/dock.js';
 import { slug, lobby } from './siec/room-p2p.js';
 
 const UI = { n: 0 }; // ile razy zmieniło się coś na przyciskach i paskach
-const VER = '0.32.0',
+const VER = '0.32.1',
   $ = (id) => document.getElementById(id),
   cv = $('c'),
   // zmiana napisu albo widoczności każe telefonowi malować przycisk od nowa, więc ruszam stronę tylko wtedy, gdy coś się naprawdę zmienia
@@ -976,6 +976,7 @@ const stick = $('stick'),
   knob = $('knob'),
   S = { id: null, x: 0, y: 0, cx: 0, cy: 0, t: 0, far: 0 },
   KEY = {};
+let kbd = 0; // ostatnio sterowała klawiatura, a nie gałka
 function stickOn(e) {
   mouse = null;
   $('pick').hidden = true;
@@ -1047,6 +1048,12 @@ function drive(dt) {
     vx = (x * c + y * s) * v,
     vz = (-x * s + y * c) * v;
   if (W.isGame) {
+    // w pojeździe klawisze to pedały i kierownica: W gaz, S hamulec i wsteczny, A i D skręt
+    const kx = (KEY.a || KEY.arrowleft ? 1 : 0) - (KEY.d || KEY.arrowright ? 1 : 0),
+      ky = (KEY.w || KEY.arrowup ? 1 : 0) - (KEY.s || KEY.arrowdown ? 1 : 0);
+    if (S.id !== null) kbd = 0;
+    else if (kx || ky) kbd = 1;
+    W.keys = kbd && W.isGame ? [ky * (KEY.shift ? 0.5 : 1), kx] : null;
     W.vx = vx;
     W.vz = vz;
     if (tg && S.id !== null) W.aimBy(S.x * c + S.y * s, -S.x * s + S.y * c, dt);

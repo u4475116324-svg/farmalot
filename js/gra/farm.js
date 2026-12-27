@@ -1057,7 +1057,8 @@ export const Farm = {
     const S = VEH[v.t],
       G = this.me.G,
       q = G.position,
-      m = clamp(Math.hypot(this.vx || 0, this.vz || 0) / 4.7),
+      kd = this.keys, // klawiatura: [gaz albo hamulec, skręt w lewo albo w prawo]; gałka podaje kierunek
+      m = kd ? Math.abs(kd[0]) : clamp(Math.hypot(this.vx || 0, this.vz || 0) / 4.7),
       tow = v.h && this.veh(v.h),
       led = this.roped(v.i) && this.VV.get(v.i)?.G;
     if (this.dvi !== v.i) {
@@ -1092,7 +1093,8 @@ export const Farm = {
     if (m > 0.1) {
       const a = Math.atan2(this.vx, this.vz),
         d = wrap(a - this.vr);
-      if (Math.abs(d) > (this.gear < 0 ? 1.3 : 2)) this.gear = -1;
+      if (kd) this.gear = kd[0] < 0 ? -1 : 1;
+      else if (Math.abs(d) > (this.gear < 0 ? 1.3 : 2)) this.gear = -1;
       else this.gear = 1;
       const sp =
         S.sp *
@@ -1102,8 +1104,9 @@ export const Farm = {
         (tow ? (tow.t === 'cart' ? 0.92 : 0.85) : 1) *
         (this.low ? 0.6 : 1) *
         (v.t === 'combine' && this.cutT > t ? 0.62 : 1);
-      e = this.gear < 0 ? wrap(a + Math.PI - this.vr) : d;
-      this.wd = d;
+      e = kd ? 0 : this.gear < 0 ? wrap(a + Math.PI - this.vr) : d;
+      this.wd = kd ? 0 : d;
+      if (kd) this.bkT = 0;
       if (this.bkT > t) {
         // przód zablokowany, a gałka w bok: pojazd sam cofa i ustawia się w tę stronę
         this.gear = -1;
@@ -1132,9 +1135,15 @@ export const Farm = {
       if (!want && Math.abs(v1) < 0.12) v1 = this.va = 0;
       this.vs = v1;
     }
-    this.steer = lerp(this.steer || 0, clamp(e * 2.2, -1, 1), Math.min(1, dt * 9));
+    // z klawiatury kierownica obraca się łagodniej, a przy dużej prędkości skręca mniej; na wstecznym jak w prawdziwym aucie
+    this.steer = lerp(
+      this.steer || 0,
+      kd ? kd[1] * (1 - 0.45 * clamp(Math.abs(this.vs) / S.sp)) : clamp(e * 2.2, -1, 1),
+      Math.min(1, dt * (kd ? 6 : 9)),
+    );
     const r0 = this.vr;
-    if (this.gear * this.vs > 0) this.vr = wrap(this.vr + clamp((Math.abs(this.vs) / S.arc) * this.steer, -S.turn, S.turn) * dt);
+    if (kd) this.vr = wrap(this.vr + clamp((this.vs / S.arc) * this.steer, -Math.min(S.turn, 1.8), Math.min(S.turn, 1.8)) * dt);
+    else if (this.gear * this.vs > 0) this.vr = wrap(this.vr + clamp((Math.abs(this.vs) / S.arc) * this.steer, -S.turn, S.turn) * dt);
     const mv = this.vs * dt,
       nx = q.x + Math.sin(this.vr) * mv,
       nz = q.z + Math.cos(this.vr) * mv,
