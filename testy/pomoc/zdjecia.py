@@ -6,7 +6,7 @@ def run(jobs):
         b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--disable-component-update','--disable-background-networking','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
         for j in jobs:
             c=b.new_context(viewport={'width':j['w'],'height':j['h']},has_touch=True,device_scale_factor=j.get('s',1))
-            g=c.new_page(); g.add_init_script('window.__manual=1')
+            g=c.new_page(); g.add_init_script('window.__manual=1;window.__stara=1')
             g.on('console',lambda m:print('C',m.text[:300]) if m.type in('error','warning') and 'GPU stall' not in m.text else None); g.on('pageerror',lambda e:print('ERR',str(e)[:900]))
             t=time.time(); g.goto('http://localhost:8099/index.html#'+j['scene']); g.wait_for_function('window.__k',timeout=15000)
             g.evaluate(open('pomoc/play.js').read()+';0')

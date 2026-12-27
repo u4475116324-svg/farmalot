@@ -17,10 +17,10 @@ import { PORT } from './dock.js';
 import { loadName } from './ladunki.js';
 import { bulk } from './magazyn.js';
 import { canGrow } from './poziomy.js';
-import { R, key, FL, H, SPOTS, small, tree, xz, HOUSE } from './wspolne.js';
+import { R, key, FL, H, SPOTS, small, tree, xz } from './wspolne.js';
 
 // czynności, po których przybywa rzeczy do niesienia
-const GET = { harv: 1, chop: 1, stump: 1, mine: 1, apple: 1, item: 1, milk: 1, shear: 1, mow: 1, unpack: 1 };
+const GET = { harv: 1, log: 1, stump: 1, mine: 1, apple: 1, item: 1, milk: 1, shear: 1, mow: 1, unpack: 1 };
 
 export class Player {
   /* ================= ludzie ================= */
@@ -174,6 +174,10 @@ export class Player {
             : this.pushed()
               ? (this.loadOn('v' + this.pushed().i) ? 0.72 : 0.92) * this.heavy()
               : this.heavy();
+      const k1 = q.x > XB ? 1 : this.roadAt(q.x, q.z);
+      vx *= k1;
+      vz *= k1;
+      v *= k1;
       vx *= k;
       vz *= k;
       v *= k;
@@ -522,7 +526,7 @@ export class Player {
     if (Math.hypot(bx - px, bz - pz) < 2.4) c(bx, bz, 0.3, { label: 'Zamów', time: 0, run: () => this.app.open('shop'), once: 1 }, 1);
     if (Math.hypot(sx - px, sz - pz) < 2.6) c(sx, sz, 0.3, { label: 'Sprzedaj', time: 0, run: () => this.app.open('sell'), once: 1 }, 1.2);
     if (S.tools.can)
-      for (const [x, z, r] of this.wet)
+      for (const [x, z, r] of this.wet.concat(this.wells || []))
         if (this.can < 8)
           c(
             x,
@@ -609,6 +613,7 @@ export class Player {
         } else if (tree(p.t)) c(X, Z, 0, this.mk('chop', 'Zetnij', ['chop', x, z], { key: k }), 0.3);
         else if (p.t === 'rock') c(X, Z, 0, this.mk('mine', 'Rozbij', ['mine', x, z], { key: k }), 0.3);
         else if (p.t === 'stump') c(X, Z, -0.25, this.mk('stump', 'Wykarcz', ['stump', x, z], { key: k }), 0.1);
+        else if (p.t === 'sc_plan') this.scanPlan(c, p, x, z, X, Z);
         else if (this.cellFarm(c, p, x, z, X, Z)) continue;
         else if (led && PARTS[p.t].solid && PARTS[p.t].link)
           c(X, Z, 0.45, { label: 'Przywiąż', time: 1, cmd: ['tie', led.i, x, z], once: 1 }, 0.2, treat(led));
@@ -719,6 +724,7 @@ export class Player {
     }
     cur = null;
     let urg = null;
+    this.scanLogs(c, px, pz);
     for (const b of S.bld)
       if (b.s < 4) {
         cur = 's' + b.i;
@@ -811,8 +817,9 @@ export class Player {
         );
       else if (hb.t !== 'coop') c(e.x, e.z, -0.9, gt);
     }
-    {
-      const [x, z] = BL.toWorld(HOUSE, -2.45, -1.7);
+    for (const b of this.blds) {
+      if (b.t !== 'dom' || b.s < 4 || Math.abs(b.x + 3 - px) > 7 || Math.abs(b.z + 3 - pz) > 7) continue;
+      const [x, z] = BL.toWorld(b, -2.45, -1.7);
       c(
         x,
         z,
@@ -1021,7 +1028,7 @@ export class Player {
     if (this.xG) add('xboat', EDGE - 2.2, 0, 0.6, 60, 'Łódź do portu', { open: 'exp', near: 7 });
     add('boat', 18, 6.9, 0.5, 44, 'Łódź na wyprawę', { open: 'exp', near: 5 });
     if (this.v.tools.can)
-      for (const [X, Z, r] of this.wet)
+      for (const [X, Z, r] of this.wet.concat(this.wells || []))
         if (r < 1.5 && Math.hypot(hx - X, hz - Z) < r + 0.6) out.push({ key: xz(X, Z), x: X, z: Z, n: 'Studnia', d: 3 });
     const cx = FL(hx),
       cz = FL(hz);

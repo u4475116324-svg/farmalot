@@ -73,7 +73,9 @@ export const WORK = {
   refill: { can: 1.8 },
   fert: { hand: 1.6 },
   harvest: { hand: 3.5, sickle: 1 },
-  chop: { axe: 5.5, saw: 3.2 },
+  chop: { axe: 4.4, saw: 2.6 },
+  log: { axe: 1, saw: 0.6 },
+  pave: { hand: 0.8 },
   stump: { axe: 4 },
   mine: { pick: 5 },
   apple: { hand: 3.4, basket: 1.7 },
@@ -491,6 +493,24 @@ export const FEED = ['hay', 'sil', 'wheat', 'corn', 'cabbage', 'beet', 'carrot',
 // etapy: materiały na fundament, szkielet, ściany i dach; work: ile razy trzeba popracować na etap
 export const STAGES = ['fundament', 'szkielet', 'ściany', 'dach'];
 export const BUILDS = {
+  dom: {
+    n: 'Dom',
+    d: 'Twój dom z łóżkiem: od 18:00 prześpisz w nim noc.',
+    w: 7,
+    d2: 6,
+    price: 180,
+    need: [{ stone: 8 }, { wood: 12 }, { wood: 10 }, { wood: 8 }],
+    work: 3,
+  },
+  studnia: {
+    n: 'Studnia',
+    d: 'Woda do konewki. Postaw ją blisko pól, zwierzęta też z niej piją.',
+    w: 2,
+    d2: 2,
+    price: 45,
+    need: [{ stone: 6 }, { stone: 4 }, { wood: 4 }, { wood: 2 }],
+    work: 2,
+  },
   coop: {
     n: 'Kurnik',
     d: 'Drób sam wraca tu na noc i wychodzi rano. Śpi w cieple, niesie więcej jaj i je ze żłobu. Wejście jest otwarte, bez drzwi.',

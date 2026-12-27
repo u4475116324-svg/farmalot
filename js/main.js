@@ -3,10 +3,11 @@ import * as THREE from 'three';
 import { cfg, U, HOURS, mixHour, makeWater, MAXB, Fx, Post, clamp, lerp, smooth, turnTo } from './grafika/engine.js';
 import { Game } from './gra/game.js';
 import { wipe } from './gra/zapis.js';
+import { runGrass, grass } from './grafika/trawa.js';
 import * as SCH from './gra/schowek.js';
 import { Opady } from './grafika/opady.js';
 import { CROPS, GOODS, MATS, TOOLS, KINDS, COLORS, FEED, PASZE, goodName, aniName, aniLow, likes, BUILDS } from './dane/data.js';
-import { SHOP, shopModel } from './dane/parts.js';
+import { SHOP, shopModel, PATHS, PARTS } from './dane/parts.js';
 import { Net } from './siec/net.js';
 import { show as beast } from './grafika/fauna.js';
 import { look, TIER, TIERC } from './genetyka/genes.js';
@@ -25,7 +26,7 @@ import { slot, unbox, homePart, MAXSLOT, slotKey } from './gra/dock.js';
 import { slug, lobby } from './siec/room-p2p.js';
 
 const UI = { n: 0 }; // ile razy zmieniło się coś na przyciskach i paskach
-const VER = '0.24.1',
+const VER = '0.25.0',
   $ = (id) => document.getElementById(id),
   cv = $('c'),
   // zmiana napisu albo widoczności każe telefonowi malować przycisk od nowa, więc ruszam stronę tylko wtedy, gdy coś się naprawdę zmienia
@@ -1108,7 +1109,7 @@ function tap(x, y) {
     ray.setFromCamera(new THREE.Vector2((x / w) * 2 - 1, 1 - (y / h) * 2), cam);
     if (ray.ray.intersectPlane(pl, hit)) {
       const m = W.me.G.position;
-      if (Math.hypot(hit.x - m.x, hit.z - m.z) < 11 && W.sel && W.sel[0] === 'C') W.place(Math.floor(hit.x), Math.floor(hit.z));
+      if (Math.hypot(hit.x - m.x, hit.z - m.z) < 14 && W.sel && 'CQ'.includes(W.sel[0])) W.place(Math.floor(hit.x), Math.floor(hit.z));
     }
     return;
   }
@@ -1181,7 +1182,10 @@ const second = () => {
     show('card', false);
   },
   grab = () => {
-    if (W.build && W.tc0) {
+    if (W.build && W.pA) {
+      W.pA = null;
+      app.toast('Początek ścieżki skasowany.');
+    } else if (W.build && W.tc0) {
       const p = W.at(...W.tc0);
       if (p && (p.t.startsWith('t_') || p.t === 'rock' || p.t === 'stump'))
         app.toast('Drzewa i skały usuwa się narzędziem, poza trybem budowania.');
@@ -1364,10 +1368,11 @@ function hud() {
   if (W.goal) quest(W.goal, W.s.q);
   if (b) {
     const n = (st.find((q) => q[0] === W.sel) || [0, 0])[1],
-      P = W.sel && W.sel[0] === 'P';
-    txt('mt', P ? 'Wytycz' : 'Postaw');
-    txt('ms', n ? (P ? 'plac' : 'zostało ' + n) : 'brak');
-    $('main').classList.toggle('dim', !(n && W.okPut));
+      P = W.sel && W.sel[0] === 'P',
+      Q = W.sel && W.sel[0] === 'Q';
+    txt('mt', Q ? (W.pA ? 'Dotąd' : 'Odtąd') : P ? 'Wytycz' : 'Postaw');
+    txt('ms', Q ? (W.pA ? `kratek ${W.pvN}, masz ${n}` : 'ścieżki') : n ? (P ? 'plac' : 'zostało ' + n) : 'brak');
+    $('main').classList.toggle('dim', !((n || Q) && W.okPut));
     $('main').style.setProperty('--p', 0);
   } else {
     txt('mt', W.sel1 && W.sel1.go ? 'Idę' : a ? a.label : 'Akcja');
@@ -1458,18 +1463,18 @@ function hud() {
   const cr = net.live ? net.crew().length + 1 : 0;
   txt('teamN', cr ? String(cr) : '');
   if (b) {
-    const k = st.map((q) => q.join('')).join() + W.sel;
+    const k = st.map((q) => q.join('')).join() + W.sel + (W.sel && W.sel[0] === 'Q' ? W.rot % 3 : '');
     if (k !== kitKey) {
       kitKey = k;
-      icons(st.map((q) => q[0]));
+      icons(st.map((q) => q[0].replace('Q:', 'C:')));
       const L = $('kitL'),
         sx = L.scrollLeft;
       L.replaceChildren(
         ...st.map(([t, n]) => {
           const e = el('button'),
             i = new Image();
-          i.src = ICON[t];
-          i.alt = SHOP[t].n;
+          i.src = ICON[t.replace('Q:', 'C:')];
+          i.alt = SHOP[t.replace('Q:', 'C:')].n;
           e.append(i, el('b', '', n));
           e.setAttribute('aria-pressed', t === W.sel);
           e.onclick = () => {
@@ -1481,9 +1486,11 @@ function hud() {
       );
       L.scrollLeft = sx;
       $('kitN').textContent = st.length
-        ? SHOP[W.sel]
-          ? SHOP[W.sel].n
-          : ''
+        ? W.sel && W.sel[0] === 'Q'
+          ? 'Plan: ' + SHOP['C:' + W.sel.slice(2)].n.toLowerCase() + `, szerokość ${(W.rot % 3) + 1}`
+          : SHOP[W.sel]
+            ? SHOP[W.sel].n
+            : ''
         : 'Nie masz czego postawić. Zamów plan budynku albo płot przy tablicy.';
     }
   }
@@ -1835,7 +1842,7 @@ $('seGo').onclick = () => {
 function craft() {
   const pa = Object.entries(PASZE).filter((q) => q[1].a),
     l = Object.entries(TOOLS).filter((q) => q[1].craft);
-  icons(['M:pallet', ...l.map((q) => 'T:' + q[0]), ...pa.map((q) => 'F:' + q[0])]);
+  icons(['M:pallet', ...Object.keys(PATHS).map((k) => 'C:' + k), ...l.map((q) => 'T:' + q[0]), ...pa.map((q) => 'F:' + q[0])]);
   $('crL').replaceChildren(
     el('h3', '', 'Pasze'),
     ...pa.map(([k, f]) => {
@@ -1869,6 +1876,28 @@ function craft() {
         b,
       );
     })(),
+    el('h3', '', 'Ścieżki'),
+    ...Object.entries(PATHS).map(([k, p]) => {
+      const b = el('button', 'one1', `Zrób ${p.make}`);
+      b.disabled = Object.entries(p.craft).some(([m, n]) => (W.v.mat[m] || 0) < n);
+      b.onclick = () => {
+        W.send('mkpath', k);
+        setTimeout(craft, W.auth ? 0 : 350);
+      };
+      return row(
+        pic('C:' + k),
+        `${PARTS[k].n}${W.v.inv[k] ? `, masz ${W.v.inv[k]}` : ''}`,
+        PARTS[k].d,
+        el(
+          'em',
+          '',
+          Object.entries(p.craft)
+            .map(([m, n]) => `${MATS[m].n} ${W.v.mat[m] || 0} z ${n}`)
+            .join(', '),
+        ),
+        b,
+      );
+    }),
     el('h3', '', 'Narzędzia'),
     ...l.map(([k, t]) => {
       const b = el('button', 'one1', W.v.tools[k] ? 'Masz' : 'Zrób'),
@@ -2290,6 +2319,12 @@ const keyUi = (t) => {
     t || (on ? 'Klucz działa w tej wersji. Masz nieskończone monety na swoich wyspach.' : `Klucz pasuje tylko do wersji ${VER}.`);
   $('tkI').hidden = on;
   $('tkG').textContent = on ? 'Wyłącz klucz' : 'Włącz';
+  show('tkF', on);
+  $('tkF').textContent = 'Buduj od razu: ' + (TEST.odRazu() ? 'tak' : 'nie');
+};
+$('tkF').onclick = () => {
+  TEST.przelacz();
+  keyUi(TEST.odRazu() ? 'Budynki, rozbudowa, naprawy i ścieżki są gotowe od razu, bez materiałów. Plan nadal jest potrzebny.' : '');
 };
 $('tkB').onclick = () => openSheet('klucz');
 $('tkG').onclick = async () => {
@@ -2775,6 +2810,22 @@ $('fps').onclick = () => {
 // ostrość i efekty: gra sama schodzi niżej, gdy telefon nie wyrabia, ale wyżej wraca tylko na życzenie
 const LVN = ['najładniejsza', 'ładna', 'średnia', 'szybka', 'najszybsza'],
   lvText = () => ($('lvB').textContent = `Jakość: ${LVN[lv]} (${lv + 1} z 5)`);
+try {
+  grass.mode = localStorage.getItem('farmalot-trawa') === '0' ? 0 : 1;
+} catch (e) {
+  /* nic */
+}
+const grT = () => ($('grB').textContent = 'Trawa: ' + (grass.mode ? 'gęsta' : 'rzadka'));
+grT();
+$('grB').onclick = () => {
+  grass.mode ^= 1;
+  grT();
+  try {
+    localStorage.setItem('farmalot-trawa', String(grass.mode));
+  } catch (e) {
+    /* nic */
+  }
+};
 $('lvB').onclick = () => {
   lv = (lv + 4) % 5;
   try {
@@ -2945,6 +2996,7 @@ function step(dt) {
       p ? lamps[i].position.set(p[0], p[1], p[2]) : lamps[i].position.set(0, -60, 0);
     }
   }
+  runGrass(scene, view.x, view.z, view.zoom, lv, W.isGame && view.x < 200 && !!OV.gr);
   water.mesh.position.x = Math.round(view.x / 20) * 20;
   water.mesh.position.z = Math.round(view.z / 20) * 20;
   if (W.land.length <= MAXB) wl = W.land;
@@ -3016,7 +3068,7 @@ setInterval(() => {
   if (document.hidden && net.mode === 'h' && !window.__manual) for (let q = d; q > 0; q -= 0.05) step(Math.min(0.05, q));
 }, 200); // gospodarz w tle nadal liczy świat dla gości
 /* ---------- test wydajności (js/okna/pomiar.js) ---------- */
-const OV = { sh: 1, post: 1, ui: UI, shadowDue: () => cfg.hq && !!OV.sh && (frame + 1) % Q.se === 0 }; // co test chwilowo wyłącza
+const OV = { sh: 1, post: 1, gr: 1, ui: UI, shadowDue: () => cfg.hq && !!OV.sh && (frame + 1) % Q.se === 0 }; // co test chwilowo wyłącza
 const PT = pomiar({
   $,
   el,

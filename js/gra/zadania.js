@@ -101,6 +101,7 @@ export class Quests {
       ],
       ['Zbuduj silos przy nabrzeżu, wsyp plony i załaduj nimi statek', () => (s.bulk || 0) >= 1, () => '', null],
     ];
+    if (S.dz) this.wildQuests(Q, s, S, n, pal, site, sc);
     if (this.auth)
       while (S.q < Q.length && Q[S.q][1]()) {
         const v = S.q > 13 ? 80 : 20;
@@ -118,6 +119,63 @@ export class Quests {
     }
     this.goal = c ? { t: c[0], p: c[2](), at: c[3] && c[3]() } : { t: 'Gospodarstwo jest wasze. Rozwijajcie je po swojemu.', p: '' };
   }
+  // na dzikiej wyspie najpierw karczowanie, dom i studnia, potem dopiero pole i zagroda; dalej idzie to samo co dawniej
+  wildQuests(Q, s, S, n, pal, site, sc) {
+    const has = (t) => S.bld.some((b) => b.t === t && b.s >= 4),
+      find = (t) => {
+        const m = this.me.G.position;
+        let b = null,
+          d = 1e9;
+        for (const [k, p] of this.C)
+          if (t(p.t)) {
+            const [x, z] = un(k),
+              q = Math.hypot(x - m.x, z - m.z);
+            if (q < d) {
+              d = q;
+              b = V3(x + 0.5, t('rock') ? 1.2 : 2.6, z + 0.5);
+            }
+          }
+        return b;
+      },
+      build = (t, name) => [
+        `${name}: wytycz plac przyciskiem Buduj, donieś materiały i buduj`,
+        () => has(t),
+        () => (site ? n(site.s, 4) : S.plans[t] ? 'plan masz w torbie' : ''),
+        () => (sc ? V3(sc[0], 3, sc[1]) : null),
+      ],
+      log = (S.logs || [])[0];
+    Q.splice(
+      0,
+      11,
+      [
+        'Rozpakuj skrzynie na nabrzeżu. Są w nich narzędzia, plan domu i płot',
+        () => S.tools.axe && (S.plans.dom > 0 || S.bld.length > 0),
+        () => '',
+        () => (pal ? V3(SPOTS[pal.i][0] + 0.5, 1.2, SPOTS[pal.i][1] + 0.5) : V3(18, 1, 0)),
+      ],
+      [
+        'Zetnij siekierą trzy drzewa',
+        () => (s.chop || 0) >= 3,
+        () => n(s.chop, 3),
+        () => find((t) => t.startsWith('t_') && t !== 't_apple'),
+      ],
+      ['Porąb powalone pnie na drewno', () => (s.log || 0) >= 9, () => n(s.log, 9), () => (log ? V3(log.x, 1, log.z) : null)],
+      ['Rozbij kilofem trzy skały na kamień', () => (s.mine || 0) >= 3, () => n(s.mine, 3), () => find((t) => t === 'rock')],
+      build('dom', 'Zbuduj dom'),
+      build('studnia', 'Zbuduj studnię'),
+      ['Motyką zaoraj trzy pola na trawie i zasiej je', () => (s.till || 0) >= 3 && (s.sow || 0) >= 3, () => n(s.sow, 3), null],
+      ['Nabierz wody ze studni i podlej dwie grządki', () => (s.water || 0) >= 2, () => n(s.water, 2), null],
+      ['Zbierz plony i sprzedaj je w skupie', () => (s.sold || 0) >= 1, () => '', () => V3(13, 2.8, 7.5)],
+      ['Ogrodź zagrodę płotem i wstaw furtkę', () => this.pens.some((P) => !P.b), () => '', null],
+      [
+        'Zamów przy tablicy kury i koszyk, a potem podnieś jajko',
+        () => (s.egg || 0) >= 1,
+        () => '',
+        () => (S.tools.basket ? null : V3(13, 2.3, -7.5)),
+      ],
+      build('coop', 'Kup plan kurnika i zbuduj go'),
+    );
+  }
   rise(id) {
     // nowa wyspa wynurza się z morza
     const L = LANDS.find((q) => q.id === id);
@@ -130,6 +188,7 @@ export class Quests {
       { G, l } = this.addLand(L, this.auth, true),
       kk = key(L.x / N, L.z / N);
     this.own.delete(kk);
+    this.layGround(); // nowa ziemia na razie osobno, połączy się po wynurzeniu
     this.app.relabel();
     this.app.toast('Wyspa wynurza się z morza!');
     const wait = this.s.ani.splice(n0),
@@ -172,6 +231,7 @@ export class Quests {
         }
         this.s.ani.push(...wait);
         this.tx('a');
+        this.layGround();
         this.dirty = true;
         this.walls();
       }

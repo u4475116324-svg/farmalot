@@ -2,7 +2,7 @@
 import { wsRoom } from './room-ws.js';
 import { canP2p, p2pRoom, lobby } from './room-p2p.js';
 
-const ST = ['coins', 'inv', 'mat', 'goods', 'seeds', 'tools', 'plans', 'own', 'q', 'st', 'order', 'gq', 'tm', 'ex', 'gr', 'blk'],
+const ST = ['coins', 'inv', 'mat', 'goods', 'seeds', 'tools', 'plans', 'own', 'q', 'st', 'order', 'gq', 'tm', 'ex', 'gr', 'blk', 'logs'],
   PART = 2300;
 const num = (v, d = 0) => (Number.isFinite(+v) ? +v : d);
 

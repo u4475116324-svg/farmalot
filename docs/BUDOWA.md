@@ -33,6 +33,10 @@ Gra to zwykłe moduły JavaScript i Three.js. Nie ma kroku budowania: to, co le�
 | `ladunki.js` | big bagi, baloty, palety, hałdy; widły i łyżka, taczka, przyczepka, prasa |
 | `silos.js` | wywrotka, silos, hurtowy załadunek statku (`s.blk`) |
 | `zderzenia.js` | zderzenia pojazdów i przyczep; bryły w `BOX` (`vehicles.js`) |
+| `teren.js` | ziemia działek: sąsiednie parcele bez krawędzi, mieszanie kolorów (`toneAt`), układana od nowa po dokupieniu |
+| `slady.js` | trawa odchylana przez graczy, zwierzęta i pojazdy, wydeptywanie (`wear`, w zapisie `s.tr`) |
+| `drzewa.js` | powalanie drzew, leżące pnie (`s.logs`) i rąbanie |
+| `sciezki.js` | plan ścieżki, układanie, przyspieszenie (`roadAt`) |
 | `poziomy.js` | poziomy budynków, niszczenie i naprawy (`b.lv`, `b.du`, `b.up`), `roofAt`/`wetAt`: czy i jak bardzo tu pada; korzyści w `LIST` |
 | `worki.js` | worki, puste palety (`e`: ile w stosie, `empties()` kładzie nowe), stosy, psucie się na dworze (`SPOIL`), folia i kiszonka |
 | `magazyn.js` | skrzynie, magazyn, ciężar torby i przekładanie rzeczy |
@@ -87,7 +91,7 @@ Cel to 60 klatek na telefonie, czyli najwyżej kilka milisekund pracy procesora 
 - **Strona maluje się tylko po zmianie.** Napisy i widoczność przycisków ustawiaj przez `txt` i `show`, które pomijają powtórki. Każdy przycisk ma własną warstwę (`will-change`), bo wspólna warstwa na cały ekran dawała przycinkę przy każdej zmianie napisu.
 - **Ciężkie rzeczy rzadko.** Uprawy przeliczają się po zmianie albo co 1,5 s, zapis co 20 s w wolnej chwili (i zawsze przy wyjściu), drogi zwierząt po jednym budynku na klatkę.
 
-W menu **Test wydajności** (`js/okna/pomiar.js`) przez 80 sekund wyłącza po kolei części gry, zapisuje każdą klatkę i daje plik z logiem. Etap, w którym przycinki znikają, wskazuje winnego. `testy/wydajnosc.py` pilnuje liczby rysowań.
+W menu **Test wydajności** (`js/okna/pomiar.js`) przez 90 sekund wyłącza po kolei części gry, zapisuje każdą klatkę i daje plik z logiem. Etap, w którym przycinki znikają, wskazuje winnego. `testy/wydajnosc.py` pilnuje liczby rysowań.
 
 ## Testy
 

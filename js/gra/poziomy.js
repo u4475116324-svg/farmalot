@@ -51,7 +51,7 @@ export class Levels {
   // budynek, który naprawdę chroni to miejsce przed pogodą
   roofAt(x, z) {
     const b = this.bAt(x, z);
-    return b && b.s >= 4 && b.t !== 'arena' && cond(b) > OPEN ? b : null;
+    return b && b.s >= 4 && b.t !== 'arena' && b.t !== 'studnia' && cond(b) > OPEN ? b : null;
   }
   // jak mocno kapie w środku: zależy od ulewy i od tego, jak bardzo dach jest dziurawy
   leak(b) {
@@ -142,6 +142,10 @@ export class Levels {
   /* ---------- rozbudowa ---------- */
   c_upg(pl, i) {
     const b = this.s.bld.find((q) => q.i === i);
+    if (b && b.s >= 4 && this.fast(pl) && canGrow(b.t) && lvl(b) < TOP) {
+      this.grown(b);
+      return this.tx('b', 's');
+    }
     if (!b || b.s < 4 || b.up || !canGrow(b.t) || lvl(b) >= TOP) return;
     if (cond(b) < LEAK) return this.say('to', pl.id, 'Najpierw napraw budynek, potem go rozbudujesz.');
     b.up = { m: {}, w: 0 };
@@ -178,6 +182,10 @@ export class Levels {
   c_fix(pl, i) {
     const b = this.s.bld.find((q) => q.i === i);
     if (!b || b.s < 4 || cond(b) > 0.985) return;
+    if (this.fast(pl)) {
+      b.du = 1;
+      return this.tx('b');
+    }
     const up = Math.min(STEP, 1 - cond(b)),
       F = (b.fx ||= {}),
       all = worthAll(b),

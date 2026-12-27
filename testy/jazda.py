@@ -2,7 +2,7 @@
 from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
-    g=b.new_page(viewport={'width':393,'height':760}); g.route('**/fonts.g*/**',lambda r:r.abort()); g.on('pageerror',lambda e:print('ERR',str(e)[:900])); g.add_init_script('window.__manual=1'); g.goto('http://localhost:8099/index.html',wait_until='load'); g.wait_for_function('window.__k'); g.evaluate(open('pomoc/g0.js').read()+';0')
+    g=b.new_page(viewport={'width':393,'height':760}); g.route('**/fonts.g*/**',lambda r:r.abort()); g.on('pageerror',lambda e:print('ERR',str(e)[:900])); g.add_init_script('window.__manual=1;window.__stara=1'); g.goto('http://localhost:8099/index.html',wait_until='load'); g.wait_for_function('window.__k'); g.evaluate(open('pomoc/g0.js').read()+';0')
     print(g.evaluate("""()=>{const o=[];for(const t of ['quad','tractor','loader','combine']){__k.load('gra',{reset:1});const W=__k.W;W.C.clear();W.s.ani.length=0;W.s.pal=[];W.s.order=null;W.dirty=true;const i=G.veh(t,-4,0,0);W.me.G.position.set(-4,0,1.5);__k.step(.03);W.send('in',i);let F=[0,0];const r=W.runMe.bind(W);W.runMe=(dt,q)=>{W.vx=F[0];W.vz=F[1];r(dt,q)};const st=n=>{for(let k=0;k<n;k++)__k.step(.03)},p=()=>W.me.G.position,put=(x,z,a)=>{p().x=x;p().z=z;W.vr=a;W.vs=0;W.gear=1;W.steer=0};st(4);
       if(!W.drv()){o.push(t+' nie wsiadł');continue}
       put(-4,0,0);st(30);const h0=W.vr;F=[4.7,0];st(3);const h1=W.vr;let n=3;while(Math.abs(W.vr-Math.PI/2)>.12&&n<300){st(1);n++}const dx=p().x+4,dz=p().z;

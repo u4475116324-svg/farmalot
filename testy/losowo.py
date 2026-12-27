@@ -5,7 +5,7 @@ os.makedirs('obrazy',exist_ok=True)
 N=int(sys.argv[1]) if len(sys.argv)>1 else 40
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
-    g=b.new_page(viewport={'width':393,'height':760}); g.route('**/fonts.g*/**',lambda r:r.abort()); g.on('pageerror',lambda e:print('ERR',str(e)[:900])); g.add_init_script('window.__manual=1'); g.goto('http://localhost:8099/index.html',wait_until='load'); g.wait_for_function('window.__k'); g.evaluate(open('pomoc/g0.js').read()+';0')
+    g=b.new_page(viewport={'width':393,'height':760}); g.route('**/fonts.g*/**',lambda r:r.abort()); g.on('pageerror',lambda e:print('ERR',str(e)[:900])); g.add_init_script('window.__manual=1;window.__stara=1'); g.goto('http://localhost:8099/index.html',wait_until='load'); g.wait_for_function('window.__k'); g.evaluate(open('pomoc/g0.js').read()+';0')
     g.evaluate("""()=>{__k.load('gra',{reset:1});const W=window.W=__k.W;G.rich();W.s.pal=[];W.s.order=null;window.F=[0,0];const r=W.runMe.bind(W);W.runMe=(dt,t)=>{W.vx=F[0];W.vz=F[1];r(dt,t)};window.st=n=>{for(let k=0;k<n;k++)__k.step(.04)};window.rnd=l=>l[Math.random()*l.length|0];
       window.runda=(c)=>{const pos=W.me.G.position,log=[];W.s.coins=9999;Object.assign(W.s.tools,{lasso:1,net:9,rope:9,trap:4,cage:6,saddle:1,saddle2:1});W.s.goods={apple:30,carrot:30,hay:20};
         if(W.s.ani.length>26)W.s.ani.length=0;let h=W.s.ani.find(a=>a.k==='horse'&&!a.wild);if(!h){h=W.ani(G.ani('horse',17,3))}h.T=1;h.tr=.9;h.n1=h.n2=1;if(pos.x>250){return 'NADAL NA WYPRAWIE'}

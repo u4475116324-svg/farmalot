@@ -1,6 +1,6 @@
 // TYLKO DO TESTÓW. Klucz daje nieskończone monety w jednej wersji gry. W repo leży wyłącznie skrót klucza (SHA-256).
 // Skrót ustawia narzedzia/wydanie.py. Wydanie komercyjne (--komercyjne) zostawia go pustego: wtedy okno klucza w ogóle się nie pokazuje.
-export const SKROT = '1f8a62a704a5cd9a81759bd8dbd728cc6cee85d57b688c5e53f619c0745c08f2';
+export const SKROT = '36fc69548f146e26565f8751f04fa54545521dde3beca11d066401e72e606a30';
 export const MOZNA = SKROT.length === 64;
 const LS = 'farmalot-klucz',
   DUZO = 1e6;
@@ -37,6 +37,25 @@ export async function wznow() {
   const k = read();
   if (k && !(await odblokuj(k))) write('');
 } // klucz ze starej wersji sam znika
+// budowa od razu: razem z kluczem, bez materiałów i pracy
+const LF = 'farmalot-odrazu';
+let quick = (() => {
+  try {
+    return localStorage.getItem(LF) === '1';
+  } catch (e) {
+    return false;
+  }
+})();
+export const odRazu = () => on && quick;
+export function przelacz() {
+  quick = !quick;
+  try {
+    localStorage.setItem(LF, quick ? '1' : '');
+  } catch (e) {
+    /* nic */
+  }
+  return quick;
+}
 export function wylacz() {
   on = false;
   write('');

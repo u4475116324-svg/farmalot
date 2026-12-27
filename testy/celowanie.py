@@ -9,7 +9,7 @@ Q="()=>{const W=__k.W;__k.draw();return JSON.stringify([W.tg&&[W.tg.k,+W.tg.x.to
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
     def page(**k):
-        g=b.new_page(**k); g.route('**/fonts.g*/**',lambda r:r.abort()); g.on('pageerror',lambda e:print('ERR',str(e)[:700])); g.add_init_script('window.__manual=1'); g.goto('http://localhost:8099/index.html',wait_until='load'); g.wait_for_function('window.__k',timeout=60000); g.evaluate(open('pomoc/g0.js').read()+';0'); print(g.evaluate(START),g.evaluate(Q)); return g
+        g=b.new_page(**k); g.route('**/fonts.g*/**',lambda r:r.abort()); g.on('pageerror',lambda e:print('ERR',str(e)[:700])); g.add_init_script('window.__manual=1;window.__stara=1'); g.goto('http://localhost:8099/index.html',wait_until='load'); g.wait_for_function('window.__k',timeout=60000); g.evaluate(open('pomoc/g0.js').read()+';0'); print(g.evaluate(START),g.evaluate(Q)); return g
     g=page(viewport={'width':393,'height':760},has_touch=True,is_mobile=True); c=g.context.new_cdp_session(g)
     mid=lambda q: g.evaluate("(q)=>{const r=document.querySelector(q).getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}",q)
     T=lambda t,*l: c.send('Input.dispatchTouchEvent',{'type':t,'touchPoints':[{'x':x,'y':y,'id':i} for i,(x,y) in enumerate(l)]}) or g.wait_for_timeout(60)

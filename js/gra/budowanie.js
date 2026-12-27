@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import * as K from '../grafika/models.js';
 import { Geo, SEA } from '../grafika/engine.js';
-import { PARTS, model } from '../dane/parts.js';
+import { PARTS, PATHS, model } from '../dane/parts.js';
 import { N, LANDS } from '../dane/data.js';
 import * as BL from '../grafika/buildings.js';
 import { FL, H, DIR } from './wspolne.js';
@@ -14,9 +14,10 @@ export class Building {
   stock() {
     const s = this.v;
     return [
+      ...Object.keys(PATHS).map((k) => ['Q:' + k, s.inv[k] || 0]),
       ...Object.keys(s.plans).map((k) => ['P:' + k, s.plans[k]]),
       ...Object.keys(s.inv)
-        .filter((k) => PARTS[k])
+        .filter((k) => PARTS[k] && !PATHS[k])
         .map((k) => ['C:' + k, s.inv[k]]),
     ];
   }
@@ -29,12 +30,14 @@ export class Building {
       }
     }
     this.build = on;
+    this.pA = null;
+    if (this.pvM) this.pvM.visible = false;
     this.sel1 = null;
     this.gk = '';
     this.stop();
     if (on) {
       const l = this.stock();
-      if (!l.some((q) => q[0] === this.sel)) this.sel = l.length ? l[0][0] : null;
+      if (!l.some((q) => q[0] === this.sel)) this.sel = (l.find((q) => q[0][0] !== 'Q') || l[0] || [null])[0];
       this.st.bopen = 1;
     }
   }
@@ -64,6 +67,7 @@ export class Building {
   place(x, z) {
     if (!this.sel) return;
     const [t, k] = this.sel.split(':');
+    if (t === 'Q') return this.pathPick(x, z);
     if (t === 'P') {
       if (!this.okSite(k, x, z, this.rot)) {
         this.app.toast(
@@ -129,6 +133,17 @@ export class Building {
       return;
     }
     const [t, k] = this.sel.split(':');
+    if (this.pvM) this.pvM.visible = false;
+    if (t === 'Q') {
+      this.ghostG.visible = false;
+      this.gk = '';
+      this.mark.visible = true;
+      this.mark.position.set(x + 0.5, 0.06, z + 0.5);
+      this.pathView(x, z);
+      this.okPut = !!this.pA || this.pathOk(x, z, k);
+      return;
+    }
+    this.pA = null;
     if (this.gk !== this.sel) {
       this.gk = this.sel;
       this.ghostG.clear();

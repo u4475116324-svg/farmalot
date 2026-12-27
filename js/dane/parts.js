@@ -147,6 +147,75 @@ export const PARTS = {
       }
     },
   },
+  sc_zwir: {
+    n: 'Ścieżka żwirowa',
+    d: 'Tania nawierzchnia. Idziesz i jedziesz po niej szybciej, a trawa się nie wydeptuje.',
+    cat: 'Ścieżki',
+    pack: 20,
+    price: 14,
+    h: 0.04,
+    flat: 1,
+    draw: ({ g, r }) => {
+      g.box(0, -0.03, 0, 1, 0.06, 1, '#c9b99b', { ch: 0, ao: 0 });
+      for (let i = 0; i < 9; i++)
+        g.box(
+          -0.36 + (i % 3) * 0.36 + (r() - 0.5) * 0.2,
+          0.025,
+          -0.36 + ((i / 3) | 0) * 0.36 + (r() - 0.5) * 0.2,
+          0.13,
+          0.03,
+          0.11,
+          i % 2 ? '#b3a284' : '#ddcfb3',
+          { ry: r() * 3, ch: 0 },
+        );
+    },
+  },
+  sc_kam: {
+    n: 'Chodnik z kamienia',
+    d: 'Równe płyty. Najszybsza nawierzchnia dla ludzi i maszyn.',
+    cat: 'Ścieżki',
+    pack: 16,
+    price: 30,
+    h: 0.05,
+    flat: 1,
+    draw: ({ g }) => {
+      g.box(0, -0.03, 0, 1, 0.05, 1, '#8f8b86', { ch: 0, ao: 0 });
+      for (const [x, z, w, d, c] of [
+        [-0.25, -0.25, 0.46, 0.46, '#b9b4ae'],
+        [0.25, -0.3, 0.46, 0.36, '#aaa59f'],
+        [-0.3, 0.25, 0.36, 0.46, '#a7a29d'],
+        [0.21, 0.2, 0.54, 0.54, '#c2bdb6'],
+      ])
+        g.box(x, 0, z, w, 0.055, d, c, { ch: 0.015 });
+    },
+  },
+  sc_des: {
+    n: 'Pomost z desek',
+    d: 'Drewniane deski, dobre na błoto przy zagrodach.',
+    cat: 'Ścieżki',
+    pack: 16,
+    price: 24,
+    h: 0.06,
+    flat: 1,
+    draw: ({ g }) => {
+      for (const x of [-0.36, 0.36]) g.box(x, -0.03, 0, 0.1, 0.05, 1, DWOOD, { ch: 0 });
+      for (let i = 0; i < 4; i++) g.box(0, 0.015, -0.375 + i * 0.25, 0.98, 0.05, 0.22, i % 2 ? WOOD : '#d0995f', { ch: 0.012 });
+    },
+  },
+  sc_plan: {
+    n: 'Plan ścieżki',
+    d: '',
+    h: 0.02,
+    flat: 1,
+    hid: 1,
+    draw: ({ g }) => {
+      for (const s of [-1, 1]) {
+        g.box(s * 0.42, 0, 0, 0.05, 0.03, 0.5, '#ffffff', { ch: 0, ao: 0 });
+        g.box(0, 0, s * 0.42, 0.5, 0.03, 0.05, '#ffffff', { ch: 0, ao: 0 });
+      }
+      g.box(0, 0, 0, 0.16, 0.03, 0.16, '#f2b92c', { ch: 0, ao: 0 });
+    },
+  },
   plot: { n: 'Grządka', d: '', h: 0.1, flat: 1, hid: 1, draw: (k) => K.soil(k, 0, 0, 0.94, 0.94) },
   lamp: {
     n: 'Latarnia',
@@ -269,6 +338,12 @@ export const PARTS = {
       w.box(-0.1, 0.7, 0.45, 0.1, 0.1, 0.03, '#7be08a');
     },
   },
+};
+// nawierzchnie: przyspieszenie, przepis na warsztat i kolor pyłu
+export const PATHS = {
+  sc_zwir: { fast: 1.12, make: 12, craft: { stone: 2 }, c: '#d8c9a8' },
+  sc_kam: { fast: 1.18, make: 8, craft: { stone: 4 }, c: '#b9b4ae' },
+  sc_des: { fast: 1.14, make: 8, craft: { wood: 4 }, c: '#e8c495' },
 };
 export const ORDER = Object.keys(PARTS).filter((k) => !PARTS[k].hid);
 

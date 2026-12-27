@@ -542,7 +542,7 @@ export const Farm = {
         a.n1 = Math.max(a.n1, 0.5);
         a.n2 = Math.max(a.n2, 0.5);
       }
-      if (this.wet.some(([x, z, r]) => Math.hypot(a.x - x, a.z - z) < r + 2.5)) a.n2 = 1;
+      if (this.wet.concat(this.wells || []).some(([x, z, r]) => Math.hypot(a.x - x, a.z - z) < r + 2.5)) a.n2 = 1;
       if (P) {
         if (P.b && HOMES[P.b.t]) {
           a.n2 = 1;
@@ -1054,6 +1054,7 @@ export const Farm = {
       else this.gear = 1;
       const sp =
         S.sp *
+        this.roadAt(v.x, v.z) *
         (v.sv > this.t ? 1.2 : 1) *
         (tow ? (tow.t === 'cart' ? 0.92 : 0.85) : 1) *
         (this.low ? 0.6 : 1) *

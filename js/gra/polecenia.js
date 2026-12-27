@@ -2,6 +2,7 @@
 // Metody trafiają do klasy Game (patrz game.js).
 // Świat gry. Gospodarz (albo gra solo) liczy wszystko; goście wysyłają polecenia i dostają wyniki.
 import { bulk } from './magazyn.js';
+import { odRazu } from '../testowe/klucz.js';
 import { upNeed, lvl } from './poziomy.js';
 import { clamp } from '../grafika/engine.js';
 import { PARTS, SHOP } from '../dane/parts.js';
@@ -93,6 +94,8 @@ export class Commands {
     } else if (t === 'tip') this.tipSeen(a[0]);
     else if (t === 'silo') this.tipSeen(-1, a);
     else if (t === 'sack') this.sackSeen(...a);
+    else if (t === 'fell') this.fellSeen(...a);
+    else if (t === 'cut') this.cutSeen(...a);
     else if (t === 'bump') {
       if (a[0] === this.myId) {
         this.vs *= a[1];
@@ -175,19 +178,6 @@ export class Commands {
     this.say('pop', x + 0.5, 0.9, z + 0.5, `+${n} ${CROPS[c].n}, klasa ${qClass(ql) + 1}`);
     this.say('fx', x + 0.5, 0.25, z + 0.5, 8, CROPS[c].c, 1.3, 0.11);
   }
-  c_chop(pl, x, z) {
-    const p = this.at(x, z);
-    if (!p || !tree(p.t) || p.t === 't_apple' || !(this.s.tools.axe || this.s.tools.saw)) return;
-    inc(this.s.mat, 'wood', 4);
-    inc(this.st, 'chop');
-    p.was = p.t;
-    p.t = 'stump';
-    p.back = 260;
-    this.tc(x, z);
-    this.tx('s');
-    this.say('pop', x + 0.5, 1.4, z + 0.5, '+4 drewno');
-    this.say('fx', x + 0.5, 1, z + 0.5, 14, '#5cab46', 2, 0.18);
-  }
   c_stump(pl, x, z) {
     if (!this.find(x, z, 'stump')) return;
     this.C.delete(key(x, z));
@@ -200,6 +190,7 @@ export class Commands {
     if (!this.find(x, z, 'rock') || !this.s.tools.pick) return;
     this.C.delete(key(x, z));
     inc(this.s.mat, 'stone', 3);
+    inc(this.st, 'mine');
     this.tc(x, z);
     this.tx('s');
     this.say('pop', x + 0.5, 1, z + 0.5, '+3 kamień');
@@ -532,7 +523,7 @@ export class Commands {
         return;
       }
       this.C.delete(key(x, z));
-      if (p.t !== 'plot') inc(this.s.inv, p.t);
+      if (p.t !== 'plot' && p.t !== 'sc_plan') inc(this.s.inv, p.t);
       if (p.t === 'trough' && p.f > 0) inc(this.s.goods, 'hay', Math.floor(p.f / 2));
       if (p.i && GOODS[p.i.k]) inc(this.s.goods, p.i.k + (p.i.m ? '*' : ''));
       for (const a of this.s.ani) if (a.rope && a.rope.x === x + 0.5 && a.rope.z === z + 0.5) a.rope = null;
@@ -558,6 +549,7 @@ export class Commands {
     inc(this.st, 'site');
     this.saveT = 99;
     this.tx('b', 's');
+    if (this.fast(pl)) return this.ready(this.s.bld.at(-1));
     this.say('toast', `Plac pod ${BUILDS[t].n.toLowerCase()} wytyczony. Donieś materiały.`);
   }
   lack(b) {
@@ -570,6 +562,11 @@ export class Commands {
   c_deliver(pl, i) {
     const b = this.s.bld.find((q) => q.i === i);
     if (!b || (b.s >= 4 && !b.up)) return;
+    if (this.fast(pl)) {
+      if (b.up) this.grown(b);
+      else this.ready(b);
+      return this.tx('b', 's');
+    }
     const M = b.up ? b.up.m : b.m;
     let c = b.up ? 30 : 8;
     for (const [m, n] of Object.entries(this.lack(b))) {
@@ -603,18 +600,30 @@ export class Commands {
       this.saveT = 99; // ważna rzecz: zapis od razu, bez czekania na kolejkę
       this.say('fx', x, 1, z, 14, '#efe6d3', 3, 0.22);
       if (b.s >= 4) {
-        inc(this.st, 'built');
-        this.say('toast', `${BUILDS[b.t].n}: gotowe! Można wejść.`);
-        this.C.forEach((p, k) => {
-          const [u, v] = un(k);
-          if (BL.inside(b, u + 0.5, v + 0.5, 0)) {
-            this.C.delete(k);
-            this.tc(u, v);
-          }
-        });
+        this.ready(b);
       } else this.say('pop', x, 2, z, STAGES[b.s - 1] + ' gotowe');
     }
     this.tx('b', 's');
+  }
+  ready(b) {
+    b.s = 4;
+    b.w = 0;
+    b.m = {};
+    this.saveT = 99;
+    inc(this.st, 'built');
+    this.say('toast', `${BUILDS[b.t].n}: gotowe!${b.t === 'studnia' || b.t === 'silo' ? '' : ' Można wejść.'}`);
+    this.C.forEach((p, k) => {
+      const [u, v] = un(k);
+      if (BL.inside(b, u + 0.5, v + 0.5, 0)) {
+        this.C.delete(k);
+        this.tc(u, v);
+      }
+    });
+    this.tx('b', 's');
+  }
+  // klucz testowy: gospodarz buduje bez materiałów i czekania
+  fast(pl) {
+    return odRazu() && pl.id === this.myId;
   }
   c_buy(pl, id) {
     const L = LANDS.find((q) => q.id === id);

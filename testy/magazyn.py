@@ -4,7 +4,7 @@ import os
 os.makedirs('obrazy',exist_ok=True)
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
-    g=b.new_page(viewport={'width':393,'height':760},has_touch=True,is_mobile=True); g.route('**/fonts.g*/**',lambda r:r.abort()); g.on('pageerror',lambda e:print('ERR',str(e)[:900])); g.add_init_script('window.__manual=1'); g.goto('http://localhost:8099/index.html',wait_until='load'); g.wait_for_function('window.__k',timeout=60000); g.evaluate(open('pomoc/g0.js').read()+';0')
+    g=b.new_page(viewport={'width':393,'height':760},has_touch=True,is_mobile=True); g.route('**/fonts.g*/**',lambda r:r.abort()); g.on('pageerror',lambda e:print('ERR',str(e)[:900])); g.add_init_script('window.__manual=1;window.__stara=1'); g.goto('http://localhost:8099/index.html',wait_until='load'); g.wait_for_function('window.__k',timeout=60000); g.evaluate(open('pomoc/g0.js').read()+';0')
     g.evaluate("""()=>{__k.load('gra',{reset:1});const W=__k.W;window.W=W;W.s.order=null;W.s.pal=[];W.s.coins=5000;G.free&&G.free();window.st=(n)=>{for(let i=0;i<n;i++)__k.step(.05)};
       W.s.goods={carrot:40,apple:12,egg:18,milk:5,wool:7,hay:33,dung:14,tomato:9,corn:20,wheat:11,beet:6,cabbage:4,'carrot*':3,pd:8,pk:6};W.s.gq={carrot:.8,tomato:.5};W.s.seeds={carrot:30,corn:8};W.s.mat={wood:22,stone:9,glass:3};W.s.inv={chest:2,fence:12,belt:6};W.s.tools={hoe:1,can:1,hammer:1,rope:2,axe:1};W.s.plans={store:1};
       for(const [x,z] of [[2,2],[3,2],[4,2],[2,3]])W.C.delete(x+','+z);W.me.G.position.set(2.5,0,3.9);W.look=Math.PI;W.C.set('2,2',{t:'chest',r:0});W.dirty=true;st(6);__k.draw()}""")

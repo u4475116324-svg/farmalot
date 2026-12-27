@@ -6,11 +6,13 @@ import { GOODS, KINDS, LANDS } from '../dane/data.js';
 import { VEH } from '../grafika/vehicles.js';
 import { PORT, slotKey } from './dock.js';
 import * as SCH from './schowek.js';
-import { key, un, nat, START } from './wspolne.js';
+import { key, un, nat, START, START2 } from './wspolne.js';
 
 export function fresh() {
+  const dz = !window.__stara; // testy ze starym początkiem ustawiają __stara
   return {
     v: 3,
+    ...(dz ? { dz: 1 } : {}),
     coins: 90,
     inv: {},
     mat: {},
@@ -22,7 +24,7 @@ export function fresh() {
     q: 0,
     st: {},
     pal: [],
-    order: START.map((p) => ({ ...p })),
+    order: (dz ? START2 : START).map((p) => ({ ...p })),
     first: 1,
     nid: 10,
   };
@@ -40,8 +42,9 @@ export function readSave() {
     // wersja 0.2: monety, wyspy i sprzęt przechodzą, klocki zamieniają się w materiały
     const o = JSON.parse(localStorage.getItem('kepa-2'));
     if (!o || o.v !== 2) return null;
-    const s = fresh(),
-      all = { ...o.inv };
+    const s = fresh();
+    delete s.dz;
+    const all = { ...o.inv };
     for (const [, , a] of o.cells || []) for (const p of a) all[p.t] = (all[p.t] || 0) + 1;
     for (const p of o.pal || []) all[p.t] = (all[p.t] || 0) + p.n;
     for (const t of ['fence', 'gate', 'lamp', 'turbine', 'sprinkler', 'belt', 'arm', 'mill']) if (all[t]) s.inv[t] = all[t];
@@ -95,6 +98,8 @@ export class Saving {
         cells: c,
         bld: this.s.bld.filter(my),
         items: this.s.items.filter((e) => at(e.x, e.z)),
+        tr: this.packTrails(),
+        logs: live ? this.s.logs || [] : this.keepLogs(at),
         pal: this.s.pal.filter(my),
         order: this.s.order && this.s.order.filter(my),
         ani: this.s.ani.filter(my).map((a) => {

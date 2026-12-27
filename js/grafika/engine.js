@@ -15,6 +15,8 @@ export const GZ = MASK / 4,
 U.graze = { value: new THREE.DataTexture(graze, GZ, GZ, THREE.RedFormat) };
 U.graze.value.magFilter = U.graze.value.minFilter = THREE.LinearFilter;
 
+U.wear = { value: null }; // wydeptana trawa, wypełnia ją trawa.js
+
 export function rng(a) {
   return () => {
     a |= 0;
@@ -369,12 +371,14 @@ M.leaf.onBeforeCompile = (sh) => {
   windy(sh);
   seasonal(sh, 1);
 };
+M.leaf.name = 'lisc';
 M.leaf.customProgramCacheKey = () => 'lisc';
 export const wind = windy;
 M.ground = new THREE.MeshLambertMaterial({ vertexColors: true });
 M.ground.onBeforeCompile = (sh) => {
   seasonal(sh, 0);
   sh.uniforms.uGz = U.graze;
+  sh.uniforms.uWr = U.wear;
   sh.vertexShader =
     'varying vec3 vGz;\n' +
     sh.vertexShader.replace(
@@ -382,11 +386,11 @@ M.ground.onBeforeCompile = (sh) => {
       '#include <begin_vertex>\n vGz=vec3((modelMatrix*vec4(position,1.)).xz,smoothstep(.0,.08,color.g-color.r)*step(.5,normal.y));',
     );
   sh.fragmentShader =
-    'uniform sampler2D uGz;varying vec3 vGz;\n' +
+    'uniform sampler2D uGz,uWr;varying vec3 vGz;\n' +
     sh.fragmentShader.replace(
       '#include <color_fragment>',
       `#include <color_fragment>
- { float q=texture2D(uGz,(vGz.xy+${(MASK / 2).toFixed(1)})/${MASK.toFixed(1)}).r*vGz.z, l=dot(diffuseColor.rgb,vec3(.3,.6,.1)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.60,.43,.23)*(l*1.35+.1),q*.82); }`,
+ { float q=texture2D(uGz,(vGz.xy+${(MASK / 2).toFixed(1)})/${MASK.toFixed(1)}).r*vGz.z, wr=smoothstep(.12,.8,texture2D(uWr,(vGz.xy+${(MASK / 2).toFixed(1)})/${MASK.toFixed(1)}).r)*vGz.z, l=dot(diffuseColor.rgb,vec3(.3,.6,.1)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.60,.43,.23)*(l*1.35+.1),max(q*.82,wr*.88)); }`,
     );
 };
 M.ground.customProgramCacheKey = () => 'ziemia';
@@ -400,11 +404,12 @@ M.deco.onBeforeCompile = (sh) => {
   seasonal(sh, 0);
   sh.uniforms.uM = U.mask;
   sh.uniforms.uGz = U.graze;
+  sh.uniforms.uWr = U.wear;
   sh.vertexShader =
-    'uniform sampler2D uM,uGz;\n' +
+    'uniform sampler2D uM,uGz,uWr;\n' +
     sh.vertexShader.replace(
       'float wk=sway*uW;',
-      `float wk=sway*uW; if(texture2D(uM,(floor(wq.xz)+${(MASK / 2 + 0.5).toFixed(1)})/${MASK.toFixed(1)}).r>.5||texture2D(uGz,(wq.xz+${(MASK / 2).toFixed(1)})/${MASK.toFixed(1)}).r>.25+.7*fract(wq.x*.61+wq.z*.29)||uS.y>.45+.4*fract(wq.x*.37+wq.z*.71)) transformed.y=-3.;`,
+      `float wk=sway*uW; if(texture2D(uWr,(wq.xz+${(MASK / 2).toFixed(1)})/${MASK.toFixed(1)}).r>.4||texture2D(uM,(floor(wq.xz)+${(MASK / 2 + 0.5).toFixed(1)})/${MASK.toFixed(1)}).r>.5||texture2D(uGz,(wq.xz+${(MASK / 2).toFixed(1)})/${MASK.toFixed(1)}).r>.25+.7*fract(wq.x*.61+wq.z*.29)||uS.y>.45+.4*fract(wq.x*.37+wq.z*.71)) transformed.y=-3.;`,
     );
 };
 M.glow.onBeforeCompile = (sh) => {

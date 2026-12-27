@@ -139,6 +139,17 @@ export const DEF = {
     air: 3,
     open: [[], [], [], []],
   },
+  studnia: {
+    w: 2,
+    d: 2,
+    h: 1.2,
+    rh: 0.8,
+    skin: 'stone',
+    roof: null,
+    floor: null,
+    air: 4,
+    open: [[], [], [], []],
+  },
   green: {
     w: 6,
     d: 5,
@@ -224,6 +235,14 @@ const SKIN = {
   },
 };
 // silos: wieża z blachy, kosz zasypowy z kratą, słup elewatora
+function cembra(k, what) {
+  const g = k.g;
+  if (what === 'base') g.box(0, 0, 0, 1.9, 0.05, 1.9, '#b4b0ab', { ch: 0.02 });
+  else if (what === 'frame')
+    for (let i = 0; i < 8; i++)
+      g.box(Math.cos(i * 0.785) * 0.5, 0.03, Math.sin(i * 0.785) * 0.5, 0.3, 0.26, 0.3, '#a8a5a2', { ry: -i * 0.785, ch: 0.04 });
+  else if (what === 'roof') K.well(k, 0, 0);
+}
 function silo(k, what) {
   const g = k.g,
     X = 0.75,
@@ -259,6 +278,7 @@ function silo(k, what) {
 }
 function wall(k, d, i, low) {
   if (d.air === 3) return i ? null : silo(k, 'wall');
+  if (d.air === 4) return i ? null : cembra(k, 'wall');
   if (d.air === 2) {
     const [cx, cz, ry, L] = sides(d.w - 0.2, d.d - 0.2)[i],
       n = Math.round(L / 1.5);
@@ -350,6 +370,7 @@ function wall(k, d, i, low) {
 }
 function roof(k, d) {
   if (d.air === 3) return silo(k, 'roof');
+  if (d.air === 4) return cembra(k, 'roof');
   const { g, w, q } = k,
     W = d.w,
     D = d.d,
@@ -399,6 +420,7 @@ function roof(k, d) {
 }
 function frame(k, d) {
   if (d.air === 3) return silo(k, 'frame');
+  if (d.air === 4) return cembra(k, 'frame');
   if (d.air === 2) {
     for (let i = 0; i < 4; i++) {
       const [cx, cz, ry, L] = sides(d.w - 0.2, d.d - 0.2)[i];
@@ -428,6 +450,7 @@ function frame(k, d) {
 }
 function base(k, d) {
   if (d.air === 3) return silo(k, 'base');
+  if (d.air === 4) return cembra(k, 'base');
   const g = k.g;
   if (d.air === 2) {
     g.box(0, -0.05, 0, d.w, 0.09, d.d, '#e8cf94', { ch: 0.03, j: 0 });
@@ -658,6 +681,7 @@ const ROOM = {
       [-3.6, 0.88, -1.9, 1.02],
     ],
   ],
+  studnia: [() => 0, []],
   arena: [
     (k) => {
       const { g } = k;
@@ -889,9 +913,9 @@ export function house(t, lv = 1) {
     },
     shut = mesh(whole('caly' + K1, [pc.base, pc.room, ...pc.f, pc.roof]));
   H.add(shut, G);
-  const over = (m) => (d.air === 3 ? H : shut).add(m); // to, co znika razem z dachem
+  const over = (m) => (d.air > 2 ? H : shut).add(m); // to, co znika razem z dachem
   G.visible = false;
-  if (d.air === 3) {
+  if (d.air > 2) {
     H.remove(G);
     return { G: H, inside: G, shut: G, walls: [], leaves: [], d, over };
   }
@@ -968,32 +992,34 @@ export function rects(b) {
     o = d.air ? 0 : d.open[0].find((q) => q.door).w / 2,
     t = 0.22,
     L =
-      d.air === 3
-        ? [
-            [-0.55, -1.4, 2.05, 1.2],
-            [-1.45, -0.42, -0.85, 0.22],
-          ]
-        : d.air === 2
+      d.air === 4
+        ? [[-0.6, -0.6, 0.6, 0.6]]
+        : d.air === 3
           ? [
-              [-W, -D, W, -D + t],
-              [-W, -D, -W + t, D],
-              [W - t, -D, W, D],
-              [-W, D - t, -1.5, D],
-              [1.5, D - t, W, D],
-              [-1.5, D - t, 1.5, D, 1, 0, 1],
-              ...ROOM.arena[1].map((q) => [...q, 0, 0.55]),
+              [-0.55, -1.4, 2.05, 1.2],
+              [-1.45, -0.42, -0.85, 0.22],
             ]
-          : d.air
-            ? [[-W, -D, W, -D + t], ...[-W, -W / 3, W / 3, W].map((x) => [x - 0.16, D - 0.3, x + 0.16, D])]
-            : [
-                [-W, D - t, -o, D],
-                [o, D - t, W, D],
-                [W - t, -D, W, D],
+          : d.air === 2
+            ? [
                 [-W, -D, W, -D + t],
                 [-W, -D, -W + t, D],
-                [-o, D - t, o, D, 1, 0, d.wide], // siódmy element 1: szerokie wrota, przejedzie maszyna
-                ...ROOM[b.t][1],
-              ];
+                [W - t, -D, W, D],
+                [-W, D - t, -1.5, D],
+                [1.5, D - t, W, D],
+                [-1.5, D - t, 1.5, D, 1, 0, 1],
+                ...ROOM.arena[1].map((q) => [...q, 0, 0.55]),
+              ]
+            : d.air
+              ? [[-W, -D, W, -D + t], ...[-W, -W / 3, W / 3, W].map((x) => [x - 0.16, D - 0.3, x + 0.16, D])]
+              : [
+                  [-W, D - t, -o, D],
+                  [o, D - t, W, D],
+                  [W - t, -D, W, D],
+                  [-W, -D, W, -D + t],
+                  [-W, -D, -W + t, D],
+                  [-o, D - t, o, D, 1, 0, d.wide], // siódmy element 1: szerokie wrota, przejedzie maszyna
+                  ...ROOM[b.t][1],
+                ];
   return L.map((q) => {
     const [ax, az] = toWorld(b, q[0], q[1]),
       [bx, bz] = toWorld(b, q[2], q[3]);

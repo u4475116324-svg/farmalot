@@ -20,6 +20,10 @@ import { Loads } from './ladunki.js';
 import { Silos } from './silos.js';
 import { Bumps } from './zderzenia.js';
 import { Sacks } from './worki.js';
+import { Felling } from './drzewa.js';
+import { Trails } from './slady.js';
+import { Paths } from './sciezki.js';
+import { Ground } from './teren.js';
 import { Levels, lvl, cond, perk, upNeed } from './poziomy.js';
 import { VEH, BOX } from '../grafika/vehicles.js';
 import { flushFauna } from '../grafika/fauna.js';
@@ -99,8 +103,10 @@ export class Game extends World {
     this.vr = 0;
     this.addLand({ id: 'home', x: 0, z: 0 }, neu);
     for (const L of LANDS) if (this.s.own.includes(L.id)) this.addLand(L, neu);
+    this.initTrails();
+    this.layGround();
     if (!neu) for (const [x, z, p] of this.s.cells) this.C.set(key(x, z), { ...p });
-    else this.plan();
+    else if (!this.s.dz) this.plan();
     for (const a of this.s.ani) this.fixAni(a);
     this.dockInit(this.s);
     this.walls();
@@ -157,24 +163,30 @@ export class Game extends World {
       if (neu) this.s.ani.push(this.fixAni({ i: this.s.nid++, k: kind, x: L.x + x, z: L.z + z, r: r() * 6, T: 0, wild: 1, L: L.id, ...o }));
     };
     if (L.id === 'home') {
-      area(-13, -15, -4, -5);
-      area(-13, 3, -4, 11);
-      area(-3, -3, 5, 6);
+      // nowsze wyspy zaczynają dziko: tylko port, tablica i Skup; starsze mają dom, studnię i zagrodę
+      const wild = this.s.dz;
       area(9, -10, 16, 10);
-      area(-3, -8, 0, -4);
-      K.chunk(gk, 'meadow', {
-        w: N,
-        d: N,
+      if (!wild) {
+        area(-13, -15, -4, -5);
+        area(-13, 3, -4, 11);
+        area(-3, -3, 5, 6);
+        area(-3, -8, 0, -4);
+      }
+      this.setGround(L, G, 'meadow', {
         tufts: 420,
-        avoid: [
-          [-12.6, -14.6, -4.6, -7],
-          [-3, -1, 3, 4],
-          [10, -9, 16, 9],
-        ],
+        avoid: wild
+          ? [[10, -9, 16, 9]]
+          : [
+              [-12.6, -14.6, -4.6, -7],
+              [-3, -1, 3, 4],
+              [10, -9, 16, 9],
+            ],
       });
-      K.well(k, -1.5, -6.5);
-      st(-2.1, -7.1, -0.9, -5.9);
-      this.wet.push([-1.5, -6.5, 0.9]);
+      if (!wild) {
+        K.well(k, -1.5, -6.5);
+        st(-2.1, -7.1, -0.9, -5.9);
+        this.wet.push([-1.5, -6.5, 0.9]);
+      }
       K.board(k, 13, -7.5);
       st(12, -7.8, 14, -7.2);
       this.board0 = [13, -7.5];
@@ -185,36 +197,39 @@ export class Game extends World {
       K.quay(k, 16, -5, 20, 5);
       const P = [];
       for (let i = 0; i < 26; i++) P.push([-8.3 + i * 0.86, -6.9 + Math.sin(i * 0.5) * 0.4 + i * 0.27]);
-      K.path(k, P);
+      if (!wild) K.path(k, P);
       K.path(
         k,
         [...Array(16)].map((_, i) => [14 + Math.sin(i) * 0.15, -6.4 + i * 0.86]),
       );
       this.land.push({ x: 18, z: 0, w: 4, d: 10, k: 1 });
-      this.lamps0 = [K.lantern(k, -5.3, -7.3), K.lantern(k, 15.4, -5.6), K.lantern(k, 15.4, 5.6)];
+      this.lamps0 = [K.lantern(k, 15.4, -5.6), K.lantern(k, 15.4, 5.6)];
+      if (!wild) this.lamps0.unshift(K.lantern(k, -5.3, -7.3));
       put('t_apple', -14, -3);
       put('t_apple', 3, -13);
       put('t_apple', 6, -12);
       spread(
-        20,
+        wild ? 46 : 20,
         1,
         (x, z) => put('t_' + ['round', 'pine', 'birch', 'round'][FL(r() * 4)], x, z),
-        (x, z) => Math.abs(x) > 8 || Math.abs(z) > 9,
+        (x, z) => (wild ? x < 6 || Math.abs(z) > 9 : Math.abs(x) > 8 || Math.abs(z) > 9),
       );
       spread(
-        7,
+        wild ? 18 : 7,
         1,
         (x, z) => put('rock', x, z),
-        (x, z) => Math.abs(x) > 7 || Math.abs(z) > 8,
+        (x, z) => (wild ? x < 7 || Math.abs(z) > 9 : Math.abs(x) > 7 || Math.abs(z) > 8),
       );
-      const T = { T: 0.7, wild: 0 };
-      ani('hen2', -9, 7, T);
-      ani('hen', -8, 8.4, T);
-      ani('hen2', 4.5, 8.5, { T: 0.35, wild: 0, esc: 1 });
+      if (!wild) {
+        const T = { T: 0.7, wild: 0 };
+        ani('hen2', -9, 7, T);
+        ani('hen', -8, 8.4, T);
+        ani('hen2', 4.5, 8.5, { T: 0.35, wild: 0, esc: 1 });
+      }
     } else if (L.id === 'meadow') {
       area(-13, 3, -4, 12);
       area(6, 6, 11, 11);
-      K.chunk(gk, 'meadow', { w: N, d: N, tufts: 620 });
+      this.setGround(L, G, 'meadow', { tufts: 620 });
       K.pond(k, -8, 7.5, 7, 6);
       st(-11.3, 4.7, -4.7, 10.3);
       this.wet.push([L.x - 8, L.z + 7.5, 4.4]);
@@ -241,7 +256,7 @@ export class Game extends World {
         ani(q, x, z);
     } else if (L.id === 'forest') {
       area(-4, -4, 4, 4);
-      K.chunk(gk, 'forest', { w: N, d: N, tufts: 320 });
+      this.setGround(L, G, 'forest', { tufts: 320 });
       spread(
         105,
         1,
@@ -265,7 +280,7 @@ export class Game extends World {
       ])
         ani(q, x, z);
     } else if (L.id === 'quarry') {
-      K.chunk(gk, 'rocky', { w: N, d: N, tufts: 150 });
+      this.setGround(L, G, 'rocky', { tufts: 150 });
       for (const [x, y, z, w, h, d] of [
         [-9, 0, -10, 11, 2, 9],
         [-11, 2, -12, 6, 1.8, 5],
@@ -294,7 +309,7 @@ export class Game extends World {
       ])
         ani('goat', x, z);
     } else if (L.id === 'hala') {
-      K.chunk(gk, 'rocky', { w: N, d: N, tufts: 380 });
+      this.setGround(L, G, 'rocky', { tufts: 380 });
       for (const [x, y, z, w, h, d] of [
         [-10, 0, -10, 9, 1.2, 9],
         [-11, 1.2, -11, 6, 1.1, 6],
@@ -320,7 +335,7 @@ export class Game extends World {
     } else if (L.id === 'marsh') {
       area(-12, -12, -3, -4);
       area(3, 4, 13, 12);
-      K.chunk(gk, 'swamp', { w: N, d: N, tufts: 520 });
+      this.setGround(L, G, 'swamp', { tufts: 520 });
       K.pond(k, -7.5, -8, 7, 6);
       st(-10.8, -10.8, -4.2, -5.2);
       this.wet.push([L.x - 7.5, L.z - 8, 4.4]);
@@ -337,7 +352,7 @@ export class Game extends World {
       ])
         ani(q, x, z);
     } else if (L.id === 'steppe') {
-      K.chunk(gk, 'steppe', { w: N, d: N, tufts: 820 });
+      this.setGround(L, G, 'steppe', { tufts: 820 });
       spread(
         10,
         2,
@@ -355,7 +370,7 @@ export class Game extends World {
         ani(q, x, z);
     } else if (L.id === 'dunes') {
       area(-5, -5, 5, 5);
-      K.chunk(gk, 'sand', { w: N, d: N, tufts: 90 });
+      this.setGround(L, G, 'sand', { tufts: 90 });
       K.pond(k, 0, 0, 7, 6);
       st(-3.3, -2.8, 3.3, 2.8);
       this.wet.push([L.x, L.z, 4.4]);
@@ -379,7 +394,7 @@ export class Game extends World {
         ani(q, x, z);
     } else {
       area(8, 8, 15, 15);
-      K.chunk(gk, 'heath', { w: N, d: N, tufts: 380 });
+      this.setGround(L, G, 'heath', { tufts: 380 });
       for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) put('t_apple', -12 + i * 4, -12 + j * 4, { g: r() });
       K.hive(k, 11, 11);
       K.hive(k, 12.2, 10.8, '#7fc4c0');
@@ -423,8 +438,8 @@ export class Game extends World {
       c.e = b[b.length - 1];
       c.n = n;
       c.t = this.t;
-      c.a = [HOUSE, ...b];
-      if (n) for (const D of this.docks.values()) c.a.push(D.house);
+      c.a = this.s.dz ? [...b] : [HOUSE, ...b];
+      if (n) for (const D of this.docks.values()) if (D.house) c.a.push(D.house);
     }
     return c.a;
   }
@@ -446,7 +461,12 @@ export class Game extends World {
   } // magazyn wyspy, na której stoję
   walls() {
     this.RR = [...this.R0];
-    for (const b of this.blds) if (b.s >= 4) this.RR.push(...BL.rects(b));
+    this.wells = [];
+    for (const b of this.blds)
+      if (b.s >= 4) {
+        this.RR.push(...BL.rects(b));
+        if (b.t === 'studnia') this.wells.push([...BL.centre(b), 0.9]);
+      }
   }
   bAt(x, z, m = 0) {
     return this.blds.find((b) => BL.inside(b, x, z, m));
@@ -954,6 +974,8 @@ export class Game extends World {
     this.viewAnimals(dt, t);
     this.runBelts(dt);
     this.runBuildings(dt);
+    this.runLogs(dt);
+    this.runTrails(dt);
     for (const q of this.live) {
       q.on = !PARTS[q.p.t].need || this.power(q.x, q.z);
       if (q.led) q.led.material.color.set(q.on ? '#5fe07a' : '#e5342f');
@@ -1069,10 +1091,13 @@ for (const part of [
   Bumps,
   Sacks,
   Levels,
+  Felling,
+  Trails,
+  Paths,
 ]) {
   const { constructor: _, ...d } = Object.getOwnPropertyDescriptors(part.prototype);
   Object.defineProperties(Game.prototype, d);
 }
-Object.assign(Game.prototype, Farm, Dock);
+Object.assign(Game.prototype, Farm, Dock, Ground);
 Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(Shelter));
 Object.assign(Game.prototype, Wild);

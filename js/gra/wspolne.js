@@ -78,6 +78,35 @@ export const START = [
   { t: 'C:fence', n: 6 },
   { t: 'M:wood', n: 8 },
 ];
+// dzika wyspa: narzędzia do karczowania, plany i komplet na pierwszą zagrodę
+export const START2 = [
+  {
+    t: 'box',
+    l: [
+      ['T:axe', 1],
+      ['T:pick', 1],
+      ['T:scythe', 1],
+      ['T:bucket', 1],
+      ['T:hammer', 1],
+      ['T:hoe', 1],
+      ['T:can', 1],
+      ['T:rope', 1],
+      ['S:carrot', 8],
+      ['S:beet', 6],
+    ],
+  },
+  {
+    t: 'box',
+    l: [
+      ['P:dom', 1],
+      ['P:studnia', 1],
+      ['C:gate', 1],
+      ['C:trough', 1],
+      ['C:poidlo', 1],
+    ],
+  },
+  { t: 'C:fence', n: 20 },
+];
 export const HOUSE = { i: 0, t: 'dom', x: -12, z: -14, r: 0, s: 4 };
 export const PEN = [-12, 4, -5, 10]; // zagroda startowa: kratki płotu
 export const MAXVAR = 8; // tyle odmian jednej rośliny mieści magazyn

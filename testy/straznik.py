@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 A=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']; D='/tmp/farmalot-profil2'; shutil.rmtree(D,ignore_errors=True)
 with sync_playwright() as p:
     c=p.chromium.launch_persistent_context(D,executable_path='/usr/bin/google-chrome',args=A,viewport={'width':393,'height':760}); g=c.new_page()
-    g.on('pageerror',lambda e:print('ERR',str(e)[:500])); g.route('**/fonts.g*/**',lambda r:r.abort()); g.add_init_script('window.__manual=1')
+    g.on('pageerror',lambda e:print('ERR',str(e)[:500])); g.route('**/fonts.g*/**',lambda r:r.abort()); g.add_init_script('window.__manual=1;window.__stara=1')
     def go(slow=0):
         g.goto('http://localhost:8099/index.html'); g.wait_for_function('window.__k',timeout=30000); g.evaluate(open('pomoc/g0.js').read()+';0'); g.wait_for_timeout(700)
     B="JSON.stringify(__k.W.s.bld.map(b=>b.t+(b.lv||1)+'@'+b.x+','+b.z+':'+b.i))"; T="document.getElementById('toast').textContent"

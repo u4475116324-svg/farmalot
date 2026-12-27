@@ -14,26 +14,41 @@ export const BIO = {
   heath: { a: '#94bf62', b: '#8ab559', side: '#769f49', dirt: '#a06a52', rock: '#8a807e', fl: ['#ffffff', '#c7a4ea'] },
 };
 export function chunk(k, bio, o = {}) {
+  // join: [lewa, prawa, tył, przód] = 1 tam, gdzie styka się inna parcela (bez krawędzi i skarpy); tone: kolor kratki
   const c = BIO[bio],
     w = o.w || 8,
     d = o.d || 8,
     g = k.g,
-    r = k.r;
-  g.box(0, -0.36, 0, w, 0.355, d, c.a, { ch: 0.09, j: 0, ao: 0.25 });
+    r = k.r,
+    [jw, je, jn, js] = o.join || [0, 0, 0, 0],
+    // bryły pod ziemią wchodzą kawałek pod sąsiada, żeby nie było szpary
+    lay = (y, h, cut, color, q) => {
+      const x0 = -w / 2 + (jw ? -0.2 : cut),
+        x1 = w / 2 - (je ? -0.2 : cut),
+        z0 = -d / 2 + (jn ? -0.2 : cut),
+        z1 = d / 2 - (js ? -0.2 : cut);
+      g.box((x0 + x1) / 2, y, (z0 + z1) / 2, x1 - x0, h, z1 - z0, color, q);
+    };
+  lay(-0.36, 0.355, 0, c.a, { ch: 0.09, j: 0, ao: 0.25 });
   for (let i = 0; i < w; i++)
     for (let j = 0; j < d; j++) {
-      const e = (v, n) => (v === 0 ? 0.09 : 0) - (v === n - 1 ? 0.09 : 0),
-        sx = 1 - (i === 0 ? 0.09 : 0) - (i === w - 1 ? 0.09 : 0),
-        sz = 1 - (j === 0 ? 0.09 : 0) - (j === d - 1 ? 0.09 : 0);
-      g.quad(i - w / 2 + 0.5 + e(i, w) / 2, 0, j - d / 2 + 0.5 + e(j, d) / 2, sx, sz, (i + j) % 2 ? c.a : c.b, { j: 0.022 });
+      const a = i === 0 && !jw ? 0.09 : 0,
+        b = i === w - 1 && !je ? 0.09 : 0,
+        e = j === 0 && !jn ? 0.09 : 0,
+        f = j === d - 1 && !js ? 0.09 : 0,
+        x = i - w / 2 + 0.5,
+        z = j - d / 2 + 0.5,
+        n = (i + j) % 2;
+      g.quad(x + (a - b) / 2, 0, z + (e - f) / 2, 1 - a - b, 1 - e - f, o.tone ? o.tone(x, z, n ? 0 : 1) : n ? c.a : c.b, { j: 0.022 });
     }
-  g.box(0, -1.1, 0, w - 0.1, 0.78, d - 0.1, c.dirt, { ch: 0.03, j: 0, ao: 0.25 });
-  g.box(0, -2.2, 0, w - 0.22, 1.12, d - 0.22, c.rock, { j: 0 });
+  lay(-1.1, 0.78, 0.05, c.dirt, { ch: 0.03, j: 0, ao: 0.25 });
+  lay(-2.2, 1.12, 0.11, c.rock, { j: 0 });
   for (const [n, len, ax] of [
     [w, d, 0],
     [d, w, 1],
   ])
-    for (const s of [-1, 1])
+    for (const s of [-1, 1]) {
+      if (ax ? (s < 0 ? jw : je) : s < 0 ? jn : js) continue;
       for (let i = 0; i < n * 2; i++) {
         const t = i / 2 - n / 2 + 0.25,
           h = 0.12 + r() * 0.3,
@@ -49,6 +64,7 @@ export function chunk(k, bio, o = {}) {
           ax ? g.box(q, y, t, 0.08, hh, u, r() < 0.5 ? c.rock : '#7a5236') : g.box(t, y, q, u, hh, 0.08, r() < 0.5 ? c.rock : '#7a5236');
         }
       }
+    }
   const av = o.avoid || [],
     free = (x, z) => !av.some((q) => x > q[0] && x < q[2] && z > q[1] && z < q[3]);
   for (let i = 0; i < (o.tufts ?? 26); i++) {

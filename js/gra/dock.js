@@ -32,7 +32,23 @@ const nat = (t) => t.startsWith('t_') || t === 'rock' || t === 'stump' || t === 
     return inHome(b.x + w / 2, b.z + d / 2);
   },
   grid = (v) => FL((v + H) / N);
-const HARD = { name: 1, order: 1, sell: 1, sells: 1, sellani: 1, sellbags: 1, bulk: 1, upg: 1, buy: 1, nap: 1, place: 1, take: 1, site: 1 },
+const HARD = {
+    name: 1,
+    order: 1,
+    sell: 1,
+    sells: 1,
+    sellani: 1,
+    sellbags: 1,
+    bulk: 1,
+    upg: 1,
+    buy: 1,
+    nap: 1,
+    path: 1,
+    unpath: 1,
+    place: 1,
+    take: 1,
+    site: 1,
+  },
   XZ0 = {
     stow: 1,
     till: 1,
@@ -47,6 +63,8 @@ const HARD = { name: 1, order: 1, sell: 1, sells: 1, sellani: 1, sellbags: 1, bu
     take: 1,
     belt: 1,
     mow: 1,
+    pave: 1,
+    unpath: 1,
     feed: 1,
     pour: 1,
     scoop: 1,
@@ -159,6 +177,7 @@ export const homePart = (s) => ({
   veh: (s.veh || []).filter((a) => inHome(a.x, a.z)),
   bags: (s.bags || []).filter((a) => inHome(a.x, a.z)),
   s: Object.fromEntries(PK.map((k) => [k, s[k] ?? {}])),
+  ...(s.dz ? { dz: 1 } : {}), // dzika wyspa nie ma domu ani studni na stałe
 });
 
 const Z0 = [0, 0];
@@ -219,7 +238,7 @@ export const Dock = {
     if (pl.x > 250) return this.ownerAt(pl.id, pl.x, pl.z);
     let p = null;
     if (XZ0[name]) p = [a[0], a[1]];
-    else if (name === 'place' || name === 'site') p = [a[1], a[2]];
+    else if (name === 'place' || name === 'site' || name === 'path') p = [a[1], a[2]];
     else if ((name === 'vtill' || name === 'vsow') && Array.isArray(a[0]) && a[0][0]) p = a[0][0];
     else if (name === 'vharv' && Array.isArray(a[1]) && a[1][0]) p = a[1][0];
     else if (name === 'item') {
@@ -252,6 +271,7 @@ export const Dock = {
     const D = {
         id: String(d.id),
         u: d.u,
+        dz: d.dz ? 1 : 0,
         n: String(d.n || 'Gracz').slice(0, 14),
         c: clamp(d.c | 0, 0, 5),
         x: num(d.x),
@@ -277,12 +297,12 @@ export const Dock = {
         [-3, -1, 3, 4],
       ],
     });
-    K.well(k, -1.5, -6.5);
+    if (!D.dz) K.well(k, -1.5, -6.5);
     K.board(k, 13, -7.5);
     k.at(13, 0, 7.5, 0, (k) => K.stall(k, 0, 0, 0, COLORS[D.c], ['#f07a24', '#a9d977', '#e5342f']), 1.2);
     const P = [];
     for (let i = 0; i < 26; i++) P.push([-8.3 + i * 0.86, -6.9 + Math.sin(i * 0.5) * 0.4 + i * 0.27]);
-    K.path(k, P);
+    if (!D.dz) K.path(k, P);
     K.path(
       k,
       [...Array(16)].map((_, i) => [14 + Math.sin(i) * 0.15, -6.4 + i * 0.86]),
@@ -301,13 +321,15 @@ export const Dock = {
       [12, -7.8, 14, -7.2],
       [11.8, 7, 14.2, 8],
       [10.5, -7.5, 10.7, -7.3],
-    ].map(([a, b, c, e]) => [X + a, Z + b, X + c, Z + e, 0]);
-    D.wet = [X - 1.5, Z - 6.5, 0.9];
+    ]
+      .slice(D.dz)
+      .map(([a, b, c, e]) => [X + a, Z + b, X + c, Z + e, 0]);
+    D.wet = D.dz ? [X, Z, -9] : [X - 1.5, Z - 6.5, 0.9];
     D.lamp = [X + L[0], L[1], Z + L[2]];
     D.sale = [X + 13, Z + 7.5];
     D.board = [X + 13, Z - 7.5];
     D.cells = [12, 13].map((q) => key(q + X, 7 + Z));
-    D.house = { i: -D.m, t: 'dom', x: -12 + X, z: -14 + Z, r: 0, s: 4, f: D.id };
+    D.house = D.dz ? null : { i: -D.m, t: 'dom', x: -12 + X, z: -14 + Z, r: 0, s: 4, f: D.id };
     const r = Math.hypot(X, Z) || 1;
     D.dir = [X / r, Z / r];
     this.docks.set(D.id, D);
@@ -329,6 +351,7 @@ export const Dock = {
       this.walls();
       this.dirty = true;
       this.app.relabel();
+      this.paintTone();
     }
   },
   dockOff(D) {
@@ -339,6 +362,7 @@ export const Dock = {
     this.wet = this.wet.filter((q) => q !== D.wet);
     this.lamps0 = this.lamps0.filter((q) => q !== D.lamp);
     for (const c of D.cells) this.sale.delete(c);
+    this.paintTone();
     this.walls();
     this.dirty = true;
     this.app.relabel();
@@ -372,7 +396,7 @@ export const Dock = {
     });
     this.land.splice(this.land.indexOf(D.l), 1);
     this.docks.delete(D.id);
-    const v = this.BV.get(D.house.i);
+    const v = D.house && this.BV.get(D.house.i);
     if (v) {
       this.root.remove(v.G);
       this.BV.delete(D.house.i);
@@ -475,7 +499,7 @@ export const Dock = {
         if (d.s[k] && typeof d.s[k] === 'object')
           for (const [q, v] of Object.entries(d.s[k]).slice(0, 80)) if (/^[\w*]{1,16}$/.test(q) && num(v) > 0) s[k][q] = num(v);
       }
-    const D = this.addDock({ id: peer, u, n, c, x: X, z: Z, m: ++this.dn, s });
+    const D = this.addDock({ id: peer, u, n, c, x: X, z: Z, m: ++this.dn, s, dz: d.dz });
     for (const [x, z, p] of d.cells.slice(0, N * N)) {
       const a = x | 0,
         b = z | 0;
@@ -595,6 +619,7 @@ export const Dock = {
     this.s.veh = this.s.veh.filter((a) => a.f !== D.id);
     this.s.bags = this.s.bags.filter((a) => a.f !== D.id);
     this.s.items = this.s.items.filter((a) => !at(a));
+    if (this.s.logs) this.s.logs = this.s.logs.filter((a) => !at(a));
     this.dockDrop(D);
     this.tx('d', 'a', 'b', 'i', 'v', 'g');
   },
@@ -612,7 +637,17 @@ export const Dock = {
   },
   /* ---------- sieć ---------- */
   dockData() {
-    return [...this.docks.values()].map((D) => ({ id: D.id, n: D.n, c: D.c, x: D.x, z: D.z, m: D.m, ...(D.out ? { o: 1 } : {}), s: D.s }));
+    return [...this.docks.values()].map((D) => ({
+      id: D.id,
+      n: D.n,
+      c: D.c,
+      x: D.x,
+      z: D.z,
+      m: D.m,
+      ...(D.out ? { o: 1 } : {}),
+      ...(D.dz ? { dz: 1 } : {}),
+      s: D.s,
+    }));
   },
   mergeDocks(l) {
     const has = new Set();

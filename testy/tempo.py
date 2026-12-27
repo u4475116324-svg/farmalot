@@ -2,7 +2,7 @@
 from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
-    g=b.new_page(viewport={'width':393,'height':760}); g.route('**/fonts.g*/**',lambda r:r.abort()); g.on('pageerror',lambda e:print('ERR',str(e)[:700])); g.add_init_script('window.__manual=1'); g.goto('http://localhost:8099/index.html',wait_until='load'); g.wait_for_function('window.__k',timeout=60000); g.evaluate(open('pomoc/g0.js').read()+';0')
+    g=b.new_page(viewport={'width':393,'height':760}); g.route('**/fonts.g*/**',lambda r:r.abort()); g.on('pageerror',lambda e:print('ERR',str(e)[:700])); g.add_init_script('window.__manual=1;window.__stara=1'); g.goto('http://localhost:8099/index.html',wait_until='load'); g.wait_for_function('window.__k',timeout=60000); g.evaluate(open('pomoc/g0.js').read()+';0')
     print(g.evaluate("""()=>{__k.load('gra',{reset:1});G.rich();const W=__k.W;W.s.ani.length=0;const o=[];
       const pl=[['carrot',50,2,-2],['carrot',0,3,-2],['corn',50,4,-2],['corn',0,5,-2]];for(const [c,w,x,z] of pl)W.C.set(x+','+z,{t:'plot',r:0,q:.5,w,g:0,b:0,c});
       G.ani('hen',0,0);const c=W.s.ani[0];c.x=2;c.z=2;G.ani('cow',5,5);const k=W.s.ani[1];k.mk=80;const T=[0,0,0,0];let eg=[],mk=0;const d0=W.ck.day;let day=0,n0=0;const n1=k.n1;

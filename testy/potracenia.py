@@ -2,7 +2,7 @@
 from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
-    g=b.new_page(viewport={'width':393,'height':760}); g.route('**/fonts.g*/**',lambda r:r.abort()); g.on('pageerror',lambda e:print('ERR',str(e)[:900])); g.add_init_script('window.__manual=1'); g.goto('http://localhost:8099/index.html',wait_until='load'); g.wait_for_function('window.__k'); g.evaluate(open('pomoc/g0.js').read()+';0')
+    g=b.new_page(viewport={'width':393,'height':760}); g.route('**/fonts.g*/**',lambda r:r.abort()); g.on('pageerror',lambda e:print('ERR',str(e)[:900])); g.add_init_script('window.__manual=1;window.__stara=1'); g.goto('http://localhost:8099/index.html',wait_until='load'); g.wait_for_function('window.__k'); g.evaluate(open('pomoc/g0.js').read()+';0')
     print(g.evaluate("""()=>{const o=[];
     const run=(t,k,ani,speed,n)=>{let hit=0,dead=0,hl=0,maxda=0;for(let q=0;q<n;q++){__k.load('gra',{reset:1});const W=__k.W;W.C.clear();W.s.ani.length=0;W.s.pal=[];W.s.order=null;W.dirty=true;W.s.tm=600;const i=G.veh(t,0,-10,0);W.me.G.position.set(0,0,-8.5);__k.step(.03);W.send('in',i);let F=[0,speed];const r=W.runMe.bind(W);W.runMe=(dt,q)=>{W.vx=F[0];W.vz=F[1];r(dt,q)};for(let j=0;j<4;j++)__k.step(.03);W.me.G.position.set(0,0,-10);W.vr=0;W.vs=0;
       const a=W.s.ani[W.s.ani.push(W.fixAni({i:W.s.nid++,k,x:(q%5-2)*.15,z:1,r:q,T:.8,wild:0,w:9,sx:'f',hl:1,n1:.9,n2:.9,n3:.9,...ani}))-1];let v0=0;const ty0=W.st.hit||0,i0=a.i;let m=1;

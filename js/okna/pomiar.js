@@ -3,12 +3,13 @@
 const SEC = 8,
   WARM = 1.2; // pierwsza chwila etapu to przełączanie, nie liczę jej
 // w: chodzi, st: liczy świat, dr: rysuje, sh: odświeża cienie, post: rozmycie, res: rozdzielczość, ui: przyciski na ekranie
-const FULL = { w: 1, st: 1, dr: 1, sh: 1, post: 1, res: 1, ui: 1 };
+const FULL = { w: 1, st: 1, dr: 1, sh: 1, post: 1, res: 1, ui: 1, gr: 1 };
 const PH = [
   ['Zwykła gra, stoi', { w: 0 }],
   ['Zwykła gra, chodzi', {}],
   ['Bez cieni', { sh: 0 }, 1],
   ['Bez rozmycia', { post: 0 }, 2],
+  ['Bez gęstej trawy', { gr: 0 }],
   ['Połowa rozdzielczości', { res: 0.5 }],
   ['Bez przycisków', { ui: 0 }],
   ['Tylko świat, bez rysowania', { dr: 0 }],
@@ -155,6 +156,7 @@ export function pomiar({ $, el, r, step, draw, res, world, open, toast, info, pl
 
   function set(o) {
     OV.sh = o.sh;
+    OV.gr = o.gr;
     OV.post = o.post;
     res(o.res);
     document.body.classList.toggle('noui', !o.ui);
