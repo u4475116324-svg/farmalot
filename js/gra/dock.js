@@ -1,5 +1,6 @@
 // Wyspy graczy: kilka własnych gospodarstw w przeglądarce, cumowanie wyspy gościa u gospodarza i role w pokoju.
 // Zasada: na czyjej wyspie stoisz, tego magazynu i monet używasz. Zwierzęta, pojazdy i worki mają właściciela (pole f).
+import * as SCH from './schowek.js';
 import * as THREE from 'three';
 import * as K from '../grafika/models.js';
 import { Kit, M, clamp } from '../grafika/engine.js';
@@ -77,12 +78,7 @@ export const slot = {
   list() {
     const l = [];
     for (let i = 1; i <= MAXSLOT; i++) {
-      let s = null;
-      try {
-        s = JSON.parse(localStorage.getItem(slotKey(i)));
-      } catch (e) {
-        /* uszkodzony */
-      }
+      const s = SCH.read(slotKey(i));
       if (s && s.v === 3)
         l.push({
           i,
@@ -100,28 +96,15 @@ export const slot = {
     return 0;
   },
   del(i) {
-    try {
-      localStorage.removeItem(slotKey(i));
-    } catch (e) {
-      /* nic */
-    }
+    SCH.drop(slotKey(i));
     delete meta.n[i];
     keep();
   },
   read(i = meta.cur) {
-    try {
-      const s = JSON.parse(localStorage.getItem(slotKey(i)));
-      return s && s.v === 3 ? s : null;
-    } catch (e) {
-      return null;
-    }
+    return SCH.read(slotKey(i));
   },
   write(s) {
-    try {
-      localStorage.setItem(slotKey(), JSON.stringify(s));
-    } catch (e) {
-      /* brak miejsca */
-    }
+    SCH.write(slotKey(), s);
   },
 };
 

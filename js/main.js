@@ -4,7 +4,8 @@ import { cfg, U, HOURS, mixHour, makeWater, MAXB, Fx, Post, clamp, lerp, smooth,
 import { machines, islands } from './grafika/scenes.js';
 import { Game } from './gra/game.js';
 import { wipe } from './gra/zapis.js';
-import { CROPS, GOODS, MATS, TOOLS, KINDS, COLORS, FEED, PASZE, goodName, aniName, aniLow, likes } from './dane/data.js';
+import * as SCH from './gra/schowek.js';
+import { CROPS, GOODS, MATS, TOOLS, KINDS, COLORS, FEED, PASZE, goodName, aniName, aniLow, likes, BUILDS } from './dane/data.js';
 import { SHOP, shopModel } from './dane/parts.js';
 import { Net } from './siec/net.js';
 import { show as beast } from './grafika/fauna.js';
@@ -18,11 +19,11 @@ import { light, paint, smoothKey } from './gra/time.js';
 import * as TEST from './testowe/klucz.js';
 import { KINDS4, bulk } from './gra/magazyn.js';
 import { offers, THEMES, WAY, XB, SNACK } from './gra/wild.js';
-import { slot, unbox, homePart, MAXSLOT } from './gra/dock.js';
+import { slot, unbox, homePart, MAXSLOT, slotKey } from './gra/dock.js';
 import { slug, lobby } from './siec/room-p2p.js';
 
 const UI = { n: 0 }; // ile razy zmieniło się coś na przyciskach i paskach
-const VER = '0.18.3',
+const VER = '0.18.4',
   $ = (id) => document.getElementById(id),
   cv = $('c'),
   // zmiana napisu albo widoczności każe telefonowi malować przycisk od nowa, więc ruszam stronę tylko wtedy, gdy coś się naprawdę zmienia
@@ -431,6 +432,7 @@ function load(name, opt = {}) {
     o.s.me = [p.x, p.z];
     if (old.auth) delete o.s.sh;
   }
+  if (g && !OWN) SCH.claim(slotKey());
   W = g ? new Game(app, o) : SCENES[name](app, {});
   scene.add(W.root);
   if (keep && old && old.isGame) {
@@ -1550,6 +1552,7 @@ function openSheet(n, arg) {
     $('bxL').scrollTop = 0;
     boxUi(1);
   }
+  if (n === 'save') copies();
   if (n === 'save') $('svT').value = W.isGame && W.auth ? JSON.stringify(W.dump(false)) : '';
   if (n === 'klucz') keyUi('');
   if (n === 'menu') show('tkB', TEST.MOZNA);
@@ -2240,11 +2243,55 @@ $('svL').onclick = () => {
     app.toast('Zapis wczytasz, gdy grasz sam.');
     return;
   }
+  restore(s, 'przed wczytaniem zapisu');
+};
+function restore(s, why) {
+  W.save();
+  SCH.backup(slotKey(), JSON.stringify(W.dump(false)), why);
+  W.nosave = 1;
   load('gra', { s, reset: 1 });
   W.save();
   openSheet(null);
   app.toast('Gospodarstwo wczytane.');
-};
+}
+// lista kopii tej wyspy: gra robi je sama, a przywrócenie też zostawia kopię tego, co było
+async function copies() {
+  const l = await SCH.copies(slotKey()),
+    L = $('svK');
+  L.replaceChildren(
+    ...l.map((c) => {
+      const e = el('div', 'isle'),
+        b = el('div', 'two'),
+        g = el('button', '', 'Wczytaj'),
+        n = {};
+      for (const t of c.bld) n[t] = (n[t] || 0) + 1;
+      const h = Object.entries(n)
+        .map(([t, q]) => (BUILDS[t] ? BUILDS[t].n.toLowerCase() : t) + (q > 1 ? ' ×' + q : ''))
+        .join(', ');
+      let ok = 0;
+      g.onclick = () => {
+        if (!ok++) {
+          g.textContent = 'Na pewno?';
+          return;
+        }
+        if (net.mode === 'g' || net.crew().length) return app.toast('Kopię wczytasz, gdy grasz sam.');
+        restore(JSON.parse(c.t), 'przed wczytaniem kopii');
+      };
+      b.append(g);
+      e.append(
+        el(
+          'strong',
+          '',
+          new Date(c.at).toLocaleString('pl-PL', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) + ', ' + c.why,
+        ),
+        el('p', '', `${c.coins.toLocaleString('pl-PL')} monet, ${ile(c.ani, 'zwierzę', 'zwierzęta', 'zwierząt')}, budynki: ${h || 'brak'}`),
+        b,
+      );
+      return e;
+    }),
+    ...(l.length ? [] : [el('p', 'mut', 'Pierwsza kopia powstanie za chwilę, potem gra robi ją najwyżej co 10 minut.')]),
+  );
+}
 
 /* ---------- wspólna gra ---------- */
 $('nick').oninput = () => {
@@ -2626,6 +2673,22 @@ addEventListener('resize', () => {
   for (const m of marks) m.hw = 0;
 });
 for (const n of ['pagehide', 'visibilitychange']) addEventListener(n, () => W && W.isGame && W.save());
+/* ---------- ta sama wyspa w dwóch kartach: gra i zapisuje tylko ta otwarta później ---------- */
+const two = () => {
+  if (OWN || !W || !W.isGame || !SCH.stale()) return;
+  if (document.hidden) return;
+  $('dwa').hidden = false;
+};
+$('dwG').onclick = () => location.reload();
+addEventListener('storage', two);
+addEventListener('pageshow', two);
+// powrót do starej karty: od razu wczytuje najnowszy stan
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && !OWN && W && W.isGame && SCH.stale()) location.reload();
+});
+let failN = 0;
+SCH.status.fail = () => failN++ % 10 === 0 && app.toast('Nie udało się zapisać gry. Skopiuj zapis w menu, żeby go nie stracić.');
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 if (window.claude && window.claude.hot && window.claude.hot.snapshot)
   window.claude.hot.snapshot(() => {
     if (W && W.isGame) W.save();

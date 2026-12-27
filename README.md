@@ -21,6 +21,7 @@ Pokój działa, dopóki gospodarz ma grę otwartą i na wierzchu. Gospodarzem na
 - **Z moją wyspą:** główny kawałek wyspy gościa przypływa do brzegu gospodarza (miejsca są na cztery wyspy). Gość ma na niej własne monety, magazyn, zwierzęta i Skup. Zasada: na czyjej wyspie stoisz, tego magazynu używasz. Gdy gość wychodzi, wyspa odpływa, a jej stan zapisuje się w jego przeglądarce.
 - Goście pojawiają się w porcie.
 - Każdy może mieć do pięciu osobnych wysp: menu, **Moje wyspy**.
+- Gra sama robi kopie zapasowe wyspy: menu, **Zapis i kopie**. Można do nich wrócić jednym przyciskiem.
 
 ### Jak to jest połączone
 

@@ -5,6 +5,7 @@ import { PARTS } from '../dane/parts.js';
 import { GOODS, KINDS, LANDS } from '../dane/data.js';
 import { VEH } from '../grafika/vehicles.js';
 import { PORT, slotKey } from './dock.js';
+import * as SCH from './schowek.js';
 import { key, un, nat, START } from './wspolne.js';
 
 export function fresh() {
@@ -27,12 +28,8 @@ export function fresh() {
   };
 }
 export function readSave() {
-  try {
-    const s = JSON.parse(localStorage.getItem(slotKey()));
-    if (s && s.v === 3) return s;
-  } catch (e) {
-    /* brak zapisu */
-  }
+  const now = SCH.read(slotKey());
+  if (now) return now;
   if (slotKey() !== 'kepa-3') return null;
   try {
     // wersja 0.2: monety, wyspy i sprzęt przechodzą, klocki zamieniają się w materiały
@@ -56,8 +53,8 @@ export function readSave() {
   }
 }
 export const wipe = () => {
+  SCH.drop(slotKey());
   try {
-    localStorage.removeItem(slotKey());
     if (slotKey() === 'kepa-3') localStorage.removeItem('kepa-2');
   } catch (e) {
     /* nic */
@@ -127,16 +124,13 @@ export class Saving {
       this.saveDock();
       return;
     }
-    const t = JSON.stringify(this.dump(false));
     if (this.app.srv) {
-      this.app.srv(t);
+      this.app.srv(JSON.stringify(this.dump(false)));
       return;
     }
-    try {
-      localStorage.setItem(slotKey(), t);
-    } catch (e) {
-      /* zapis niedostępny */
-    }
+    if (SCH.stale(slotKey())) return; // wyspę otwarto w innej karcie i tylko tamta zapisuje
+    const s = this.dump(false);
+    if (SCH.write(slotKey(), s)) this.s.rev = s.rev;
   }
   /* ================= zmiany od gospodarza ================= */
   merge(d) {

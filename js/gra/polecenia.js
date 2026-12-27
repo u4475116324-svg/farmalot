@@ -543,6 +543,7 @@ export class Commands {
     inc(this.s.plans, t, -1);
     this.s.bld.push({ i: this.s.nid++, t, x, z, r: r & 3, s: 0, m: {}, w: 0 });
     inc(this.st, 'site');
+    this.saveT = 99;
     this.tx('b', 's');
     this.say('toast', `Plac pod ${BUILDS[t].n.toLowerCase()} wytyczony. Donieś materiały.`);
   }
@@ -577,6 +578,7 @@ export class Commands {
       b.s++;
       b.w = 0;
       b.m = {};
+      this.saveT = 99; // ważna rzecz: zapis od razu, bez czekania na kolejkę
       this.say('fx', x, 1, z, 14, '#efe6d3', 3, 0.22);
       if (b.s >= 4) {
         inc(this.st, 'built');

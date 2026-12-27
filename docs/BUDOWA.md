@@ -59,6 +59,16 @@ Przed takim wydaniem sprawdź:
 - [ ] żaden nowy klucz nie został wygenerowany
 - [ ] najlepiej usuń cały folder `js/testowe/` i jego użycia w `js/main.js` (szukaj `TEST.`)
 
+## Zapis
+
+Wyspy zapisuje i czyta tylko `js/gra/schowek.js`. Nie używaj `localStorage` do wysp nigdzie indziej.
+
+- Zapisuje wyłącznie karta, w której wyspę otwarto ostatnio. Stara karta pokazuje komunikat i nic nie nadpisuje.
+- Każdy zapis ma numer `rev` i drugą kopię (`…-kopia`). Przy wczytaniu wygrywa wyższy numer, a przegrany stan trafia do kopii.
+- Kopie są w IndexedDB, do 20 na wyspę, najwyżej co 10 minut oraz przed usunięciem i przywróceniem. Lista jest w menu **Zapis i kopie**.
+
+Pilnuje tego `testy/zapis_wczytanie.py`.
+
 ## Wydajność
 
 Cel to 60 klatek na telefonie, czyli najwyżej kilka milisekund pracy procesora na klatkę. Zasady, które to trzymają:
