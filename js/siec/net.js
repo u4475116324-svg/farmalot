@@ -3,6 +3,7 @@ import { wsRoom } from './room-ws.js';
 import { canP2p, p2pRoom, lobby } from './room-p2p.js';
 import { known, mine, AutoRooms } from './znajome.js';
 import { slot } from '../gra/dock.js';
+import { _t, sent } from '../jezyk/t.js';
 
 const ST = [
     'coins',
@@ -84,11 +85,11 @@ export class Net {
     const k = this.keep;
     if (!k || this.mode || this.trying || this.auto) return;
     if (k.m === 'h') {
-      this.app.toast(`Otwieram ponownie pokój „${k.n}”…`);
+      this.app.toast(_t`Otwieram ponownie pokój „${k.n}”…`);
       return this.openRoom(k.n, k.p, k.max, !!k.l);
     }
     this.role = k.r || 'r';
-    return this.seek(`Wracam do pokoju „${k.n}”…`);
+    return this.seek(_t`Wracam do pokoju „${k.n}”…`);
   }
   async seek(t) {
     // gość czeka na gospodarza do 15 minut, a w tym czasie jest na swojej wyspie
@@ -105,7 +106,7 @@ export class Net {
     if (this.auto === id) {
       this.auto = 0;
       if (!this.mode) {
-        this.msg = 'Gospodarz się nie pojawił.';
+        this.msg = _t('Gospodarz się nie pojawił.');
         this.app.netUi();
         this.autoStart();
       }
@@ -146,7 +147,7 @@ export class Net {
       dead = () => {
         if (this.room !== R) return;
         this.state = 'off';
-        if (this.mode) this.leave('Połączenie przerwane.');
+        if (this.mode) this.leave(_t('Połączenie przerwane.'));
         this.app.netUi();
       };
     R.onPeers((c) => {
@@ -166,9 +167,9 @@ export class Net {
   /* ---------- pokoje przez internet ---------- */
   fail(code) {
     const T = {
-      'decrypt-failed': 'Złe hasło do pokoju.',
-      'room-full': 'Pokój jest pełny.',
-      'peer-connect-failed': 'Nie udało się połączyć wprost. Zwykle winna jest sieć komórkowa: spróbuj przez Wi-Fi.',
+      'decrypt-failed': _t('Złe hasło do pokoju.'),
+      'room-full': _t('Pokój jest pełny.'),
+      'peer-connect-failed': _t('Nie udało się połączyć wprost. Zwykle winna jest sieć komórkowa: spróbuj przez Wi-Fi.'),
     };
     if (this.mode === 'h' || !this.trying || !T[code]) return;
     if (code === 'peer-connect-failed') {
@@ -203,18 +204,18 @@ export class Net {
   }
   async openRoom(name, pass, max, listed) {
     this.trying = 1;
-    this.msg = 'Zakładam pokój…';
+    this.msg = _t('Zakładam pokój…');
     this.app.netUi();
     await this.dp;
     try {
       this.room = await p2pRoom(name, { pass, max, host: true, onFail: (c) => this.fail(c) });
     } catch (e) {
-      return this.quit('Nie udało się założyć pokoju. Sprawdź internet.');
+      return this.quit(_t('Nie udało się założyć pokoju. Sprawdź internet.'));
     }
     this.attach();
     for (let i = 0; i < 14 && this.room; i++) {
       await new Promise((r) => setTimeout(r, 200));
-      if (this.open().length) return this.quit('Pokój o tej nazwie już istnieje. Wybierz inną albo dołącz.');
+      if (this.open().length) return this.quit(_t('Pokój o tej nazwie już istnieje. Wybierz inną albo dołącz.'));
     }
     if (!this.room) return;
     this.trying = 0;
@@ -240,14 +241,14 @@ export class Net {
   async joinRoom(name, pass, quiet, sec = 25) {
     this.trying = 1;
     this.app.joining = quiet !== 2;
-    this.msg = quiet === 2 ? '' : quiet ? `Czekam na gospodarza pokoju „${name}”…` : 'Szukam pokoju…';
+    this.msg = quiet === 2 ? '' : quiet ? _t`Czekam na gospodarza pokoju „${name}”…` : _t('Szukam pokoju…');
     this.app.netUi();
     await this.dp;
     if (!this.trying) return;
     try {
       this.room = await p2pRoom(name, { pass, onFail: (c) => this.fail(c) });
     } catch (e) {
-      return this.quit(quiet ? '' : 'Nie udało się połączyć. Sprawdź internet.');
+      return this.quit(quiet ? '' : _t('Nie udało się połączyć. Sprawdź internet.'));
     }
     this.attach();
     const R = this.room;
@@ -278,11 +279,11 @@ export class Net {
     if (quiet === 2) return this.quit('');
     if (quiet) {
       this.quit('');
-      this.msg = `Czekam na gospodarza pokoju „${name}”…`;
+      this.msg = _t`Czekam na gospodarza pokoju „${name}”…`;
       this.app.netUi();
       return;
     }
-    this.quit('Nie znalazłem takiego pokoju. Sprawdź nazwę i hasło. Gospodarz musi mieć grę na wierzchu.');
+    this.quit(_t('Nie znalazłem takiego pokoju. Sprawdź nazwę i hasło. Gospodarz musi mieć grę na wierzchu.'));
   }
   hello() {
     if (this.room)
@@ -294,7 +295,7 @@ export class Net {
     return this.room ? this.room.peers().filter((p) => p.kind === 'viewer' && !(p.isMe && p.sameTab)) : [];
   }
   label(p) {
-    return String(p.presence.n || 'Gracz').slice(0, 14);
+    return String(p.presence.n || _t('Gracz')).slice(0, 14);
   }
   open() {
     return this.peers().filter((p) => p.presence.m === 'h');
@@ -313,7 +314,7 @@ export class Net {
   start(W) {
     if (!this.room || !this.me) return;
     this.mode = 'h';
-    this.live = true;
+    this.live = sent.on = true;
     const old = W.myId;
     W.myId = this.me;
     for (const a of W.s.ani) {
@@ -359,6 +360,7 @@ export class Net {
       if (W && W.isGame && !W.auth && !this.app.joining) W.save();
     }
     this.upl = null;
+    sent.on = false;
     this.asked.clear();
     this.ups.clear();
     this.mode = null;
@@ -390,7 +392,7 @@ export class Net {
     if (this.mode !== 'g' || m.peer !== this.host || !d) return;
     if (d.bye) {
       this.forget();
-      this.leave('Gospodarz zamknął pokój. Wracasz na swoją wyspę.');
+      this.leave(_t('Gospodarz zamknął pokój. Wracasz na swoją wyspę.'));
       setTimeout(() => this.autoStart(), 5000);
       return;
     }
@@ -444,7 +446,7 @@ export class Net {
         U.i = 0;
         if (++U.l > 12) {
           this.upl = null;
-          this.app.toast('Nie udało się przesłać wyspy. Grasz jako pomocnik.');
+          this.app.toast(_t('Nie udało się przesłać wyspy. Grasz jako pomocnik.'));
         }
         break;
       }
@@ -470,7 +472,7 @@ export class Net {
       e = W.dock(peer, this.label(p), num(p.presence.c) | 0, String(p.presence.u || ''), JSON.parse(U.a.join('')));
     } catch (x) {
       console.error(x);
-      e = 'Nie udało się przyjąć twojej wyspy.';
+      e = _t('Nie udało się przyjąć twojej wyspy.');
     }
     U.a = [];
     if (e) W.say('dno', peer, e);
@@ -529,8 +531,8 @@ export class Net {
           {
             const k = this.room.p2p && !h && this.keep;
             if (h && this.room.p2p) this.forget();
-            this.leave(k ? '' : 'Gospodarz zamknął wyspę. Wracasz na swoją.');
-            if (k) this.seek('Zniknął gospodarz. Wrócisz do niego sam, gdy znów otworzy grę.');
+            this.leave(k ? '' : _t('Gospodarz zamknął wyspę. Wracasz na swoją.'));
+            if (k) this.seek(_t('Zniknął gospodarz. Wrócisz do niego sam, gdy znów otworzy grę.'));
           }
         }
         return;
@@ -670,7 +672,7 @@ export class Net {
       const p = this.guests().find((q) => q.peer === k);
       if (!p || !p.presence.need) {
         this.jobs.delete(k);
-        if (p) this.app.toast(this.label(p) + ' dołącza do gry.');
+        if (p) this.app.toast(this.label(p) + _t(' dołącza do gry.'));
         continue;
       }
       for (let r = 0; r < 2; r++) {

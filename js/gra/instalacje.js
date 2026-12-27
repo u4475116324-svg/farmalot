@@ -6,6 +6,7 @@ import { PARTS, PATHS } from '../dane/parts.js';
 import { clamp } from '../grafika/engine.js';
 import { FL, key, un, inc } from './wspolne.js';
 import { windAt, sunPower } from './time.js';
+import { _t, DOT } from '../jezyk/t.js';
 
 export const NETB = { kabel: 1, rura: 2 }; // bit w s.nt
 // moc i woda na sekundę; bat i tank: ile mieści zapas; kind: 1 prąd, 2 woda, 3 oba
@@ -33,7 +34,11 @@ const SLOW = 0.4, // tyle pompa daje bez prądu: wystarcza na jeden zraszacz
     [0, -1],
   ],
   pr = (v) => Math.round(v * 100) + '%',
-  one = (v) => v.toFixed(1).replace('.', ',').replace(',0', '');
+  one = (v) =>
+    v
+      .toFixed(1)
+      .replace('.', DOT)
+      .replace(DOT + '0', '');
 
 export class Grid {
   initNet() {
@@ -82,8 +87,9 @@ export class Grid {
       inc(this.s.inv, 'pompa', 1);
       inc(this.s.inv, 'rura', 40);
       inc(this.s.inv, 'kabel', 20);
-      this.note =
-        'Zraszacze potrzebują teraz wody z rur. Masz w torbie pompę, rury i kable: postaw pompę przy studni albo stawie i połącz.';
+      this.note = _t(
+        'Zraszacze potrzebują teraz wody z rur. Masz w torbie pompę, rury i kable: postaw pompę przy studni albo stawie i połącz.',
+      );
     }
   }
   // czy pod tą kratką leży kabel albo rura; bez t: co leży, najpierw rura
@@ -119,8 +125,8 @@ export class Grid {
       inc(this.st, 'net', n);
       this.netChanged();
     }
-    if (no) this.say('to', pl.id, `Zabrakło: ${PARTS[t].n.toLowerCase()} ${no}. Zamów przy tablicy.`);
-    else if (n) this.say('to', pl.id, `Ułożone pod ziemią: ${n} kratek.`);
+    if (no) this.say('to', pl.id, _t`Zabrakło: ${PARTS[t].n.toLowerCase()} ${no}. Zamów przy tablicy.`);
+    else if (n) this.say('to', pl.id, _t`Ułożone pod ziemią: ${n} kratek.`);
   }
   // odcinek od rozgałęzienia do rozgałęzienia: zbiór kratek
   netRun(t, x, z) {
@@ -197,7 +203,7 @@ export class Grid {
     }
     inc(this.s.inv, t, go.size);
     this.netChanged();
-    this.say('to', pl.id, `Wykopane i w torbie: ${PARTS[t].n.toLowerCase()} ${go.size}.`);
+    this.say('to', pl.id, _t`Wykopane i w torbie: ${PARTS[t].n.toLowerCase()} ${go.size}.`);
   }
   /* ---------- liczenie sieci ---------- */
   // skąd pompa bierze wodę: najbliższa studnia albo staw w zasięgu; morze jest słone
@@ -385,13 +391,13 @@ export class Grid {
     const p = e.p,
       w = e.n[2],
       a = e.n[1];
-    if (p.t === 'pompa') return e.src ? null : 'za daleko od wody';
-    if (p.t === 'arm' || p.t === 'mill') return a.u >= LOWV ? null : a.gen > 0 ? 'za mało prądu' : 'brak prądu';
+    if (p.t === 'pompa') return e.src ? null : _t('za daleko od wody');
+    if (p.t === 'arm' || p.t === 'mill') return a.u >= LOWV ? null : a.gen > 0 ? _t('za mało prądu') : _t('brak prądu');
     if (p.t === 'poidlo' && !w.len && w.el.length < 2) return null; // zwykłe poidło na konewkę
     if (!e.E.wet || w.u >= LOWV || !this.busy(e)) return null;
     const P = w.el.filter((q) => q.p.t === 'pompa');
-    if (P.length) return P.some((q) => q.src) ? 'za mało wody' : 'pompa nie ma wody';
-    return w.el.some((q) => q.E.tank) ? 'zbiornik pusty' : w.len ? 'rura bez pompy' : 'podłącz rurę';
+    if (P.length) return P.some((q) => q.src) ? _t('za mało wody') : _t('pompa nie ma wody');
+    return w.el.some((q) => q.E.tank) ? _t('zbiornik pusty') : w.len ? _t('rura bez pompy') : _t('podłącz rurę');
   }
   // spis tego, co stoi z braku prądu albo wody: napisy nad urządzeniami
   netBad() {
@@ -429,23 +435,23 @@ export class Grid {
       w = e.n[2],
       p = e.p,
       E = e.E,
-      volt = (n) => `prąd ${one(n.gen + Math.max(0, -n.mv))} z ${one(n.use + n.loss)}, napięcie ${pr(n.u)}`,
-      pres = (n) => `woda ${one(n.gen + Math.max(0, -n.mv))} z ${one(n.use + n.loss)}, ciśnienie ${pr(n.u)}`;
+      volt = (n) => _t`prąd ${one(n.gen + Math.max(0, -n.mv))} z ${one(n.use + n.loss)}, napięcie ${pr(n.u)}`,
+      pres = (n) => _t`woda ${one(n.gen + Math.max(0, -n.mv))} z ${one(n.use + n.loss)}, ciśnienie ${pr(n.u)}`;
     let t = '';
-    if (p.t === 'turbine') t = `wiatr ${pr(this.wnd)}, daje ${one(e.out || 0)} z ${E.gen}; cała sieć: ${volt(a)}`;
-    else if (p.t === 'solar') t = `słońce ${pr(this.sun)}, daje ${one(e.out || 0)} z ${E.gen}; cała sieć: ${volt(a)}`;
+    if (p.t === 'turbine') t = _t`wiatr ${pr(this.wnd)}, daje ${one(e.out || 0)} z ${E.gen}; cała sieć: ${volt(a)}`;
+    else if (p.t === 'solar') t = _t`słońce ${pr(this.sun)}, daje ${one(e.out || 0)} z ${E.gen}; cała sieć: ${volt(a)}`;
     else if (E.bat)
-      t = `naładowany ${pr((p.e || 0) / E.bat)}${a.mv > 0.05 ? ', ładuje się' : a.mv < -0.05 ? ', oddaje prąd' : ''}; ${volt(a)}`;
+      t = _t`naładowany ${pr((p.e || 0) / E.bat)}${a.mv > 0.05 ? _t(', ładuje się') : a.mv < -0.05 ? _t(', oddaje prąd') : ''}; ${volt(a)}`;
     else if (E.tank)
-      t = `pełny w ${pr((p.e || 0) / E.tank)}${w.mv > 0.05 ? ', napełnia się' : w.mv < -0.05 ? ', oddaje wodę' : ''}; ${pres(w)}`;
+      t = _t`pełny w ${pr((p.e || 0) / E.tank)}${w.mv > 0.05 ? _t(', napełnia się') : w.mv < -0.05 ? _t(', oddaje wodę') : ''}; ${pres(w)}`;
     else if (p.t === 'pompa')
       t = !e.src
-        ? `za daleko od wody: przestaw ją bliżej studni albo stawu (do ${SUCK} kratek) albo dociągnij tam rurę`
+        ? _t`za daleko od wody: przestaw ją bliżej studni albo stawu (do ${SUCK} kratek) albo dociągnij tam rurę`
         : a.u < LOWV
-          ? `${a.len || a.el.length > 1 ? `prąd za słaby (${pr(a.u)}), działa wolno` : 'działa bez prądu, ale wolno, z kablem da więcej'}: ${one(e.out || 0)} z ${one(e.max)}; ${pres(w)}`
-          : `pompuje ${one(e.out || 0)} z ${one(e.max)}; ${pres(w)}, napięcie ${pr(a.u)}`;
-    else if (E.wet) t = !w.gen && w.u < LOWV ? 'brak wody (prądu nie potrzebuje): połącz rurą z pompą albo zbiornikiem' : pres(w);
-    else t = !a.gen && a.u < LOWV ? 'brak prądu: połącz kablem z wiatraczkiem, panelem albo akumulatorem' : volt(a);
+          ? `${a.len || a.el.length > 1 ? _t`prąd za słaby (${pr(a.u)}), działa wolno` : _t('działa bez prądu, ale wolno, z kablem da więcej')}: ${one(e.out || 0)} z ${one(e.max)}; ${pres(w)}`
+          : _t`pompuje ${one(e.out || 0)} z ${one(e.max)}; ${pres(w)}, napięcie ${pr(a.u)}`;
+    else if (E.wet) t = !w.gen && w.u < LOWV ? _t('brak wody (prądu nie potrzebuje): połącz rurą z pompą albo zbiornikiem') : pres(w);
+    else t = !a.gen && a.u < LOWV ? _t('brak prądu: połącz kablem z wiatraczkiem, panelem albo akumulatorem') : volt(a);
     return [PARTS[p.t].n, t];
   }
   /* ---------- podgląd instalacji ---------- */

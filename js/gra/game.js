@@ -43,6 +43,7 @@ import { Player } from './gracz.js';
 import { Building } from './budowanie.js';
 import { Quests } from './zadania.js';
 import { Saving } from './zapis.js';
+import { _t } from '../jezyk/t.js';
 
 const NIL = [];
 export class Game extends World {
@@ -128,7 +129,7 @@ export class Game extends World {
     this.rebuild();
     if (this.s.from2) {
       delete this.s.from2;
-      this.note = 'Zapis z wersji 0.2 przeniesiony. Klocki zamieniły się w drewno i kamień na budowę.';
+      this.note = _t('Zapis z wersji 0.2 przeniesiony. Klocki zamieniły się w drewno i kamień na budowę.');
     }
   }
   /* ================= teren ================= */
@@ -1060,11 +1061,11 @@ export class Game extends World {
         this.app.toast(
           D
             ? hr === this.myId
-              ? 'Jesteś na swojej wyspie. Używasz swojego magazynu.'
-              : `Jesteś na wyspie gracza ${D.n}. Pracujesz dla jego magazynu.`
+              ? _t('Jesteś na swojej wyspie. Używasz swojego magazynu.')
+              : _t`Jesteś na wyspie gracza ${D.n}. Pracujesz dla jego magazynu.`
             : this.auth
-              ? 'Jesteś na swojej wyspie.'
-              : 'Jesteś na wyspie gospodarza. Pracujesz dla jego magazynu.',
+              ? _t('Jesteś na swojej wyspie.')
+              : _t('Jesteś na wyspie gospodarza. Pracujesz dla jego magazynu.'),
         );
       this.hr0 = hr;
     }

@@ -6,7 +6,7 @@ import * as K from '../grafika/models.js';
 import { goodModel } from '../grafika/goods.js';
 import { clamp, lerp, turnTo, instDepth } from '../grafika/engine.js';
 import { PARTS, SHOP } from '../dane/parts.js';
-import { N, TOOLS, CROPS, GOODS, MATS, KINDS, BUILDS, STAGES, LANDS, COLORS, aniName, aniLow, best } from '../dane/data.js';
+import { N, TOOLS, CROPS, GOODS, MATS, KINDS, BUILDS, STAGES, LANDS, COLORS, aniName, aniLow, aniWord, best } from '../dane/data.js';
 import * as BL from '../grafika/buildings.js';
 import { XB, EDGE } from './wild.js';
 import { VEH } from '../grafika/vehicles.js';
@@ -18,6 +18,7 @@ import { loadName } from './ladunki.js';
 import { bulk } from './magazyn.js';
 import { canGrow } from './poziomy.js';
 import { R, key, FL, H, SPOTS, small, tree, xz } from './wspolne.js';
+import { _t } from '../jezyk/t.js';
 
 // czynności, po których przybywa rzeczy do niesienia
 const GET = { harv: 1, log: 1, stump: 1, mine: 1, apple: 1, item: 1, milk: 1, shear: 1, mow: 1, unpack: 1 };
@@ -273,7 +274,7 @@ export class Player {
       if (j.d.ai) {
         const g = this.AV.get(j.d.ai)?.G.position;
         if (!g || Math.hypot(g.x - q.x, g.z - q.z) > 3.4) {
-          this.app.toast('Zwierzę odeszło.');
+          this.app.toast(_t('Zwierzę odeszło.'));
           this.stop();
         }
       }
@@ -398,7 +399,7 @@ export class Player {
       return;
     }
     if (d.cmd && GET[d.cmd[0]] && this.tired()) {
-      this.app.toast(`Więcej nie udźwigniesz (${this.bagMax()}). Podstaw taczkę albo przyczepkę, odłóż coś do skrzyni lub na paletę.`);
+      this.app.toast(_t`Więcej nie udźwigniesz (${this.bagMax()}). Podstaw taczkę albo przyczepkę, odłóż coś do skrzyni lub na paletę.`);
       return;
     }
     if (!d.time) {
@@ -465,8 +466,8 @@ export class Player {
       cmd,
       time: b.time || 0,
       tool: b.tool,
-      miss: b.miss ? `Potrzebne: ${b.miss}.` : null,
-      sub: b.miss ? 'brak narzędzia' : '',
+      miss: b.miss ? _t`Potrzebne: ${b.miss}.` : null,
+      sub: b.miss ? _t('brak narzędzia') : '',
       ...o,
     };
   }
@@ -516,51 +517,54 @@ export class Player {
       const X = m.x + fx * 0.75,
         Z = m.z + fz * 0.75;
       return [
-        { x: X, z: Z, label: 'Postaw', sub: aniLow(h).split(' ')[0], time: 0, cmd: ['drop', X, Z], once: 1 },
-        this.atSale() ? { x: X, z: Z, ...this.mk('sellani', 'Sprzedaj', ['sellani', h.i], { sub: 'za ' + this.value(h), once: 1 }) } : null,
+        { x: X, z: Z, label: _t('Postaw'), sub: aniWord(h), time: 0, cmd: ['drop', X, Z], once: 1 },
+        this.atSale()
+          ? { x: X, z: Z, ...this.mk('sellani', _t('Sprzedaj'), ['sellani', h.i], { sub: _t('za ') + this.value(h), once: 1 }) }
+          : null,
       ];
     }
     const ex = this.scanEx(m);
     if (ex) return ex;
     const hs = this.mount(),
       tack = hs && this.tackAct(hs);
-    if (hs && tack && tack.label === 'Przypnij') return [{ ...tack, x: m.x, z: m.z }, null];
+    if (hs && tack && tack.label === _t('Przypnij')) return [{ ...tack, x: m.x, z: m.z }, null];
     if (hs)
       return [
         {
           x: m.x,
           z: m.z,
-          label: 'Koń',
+          label: _t('Koń'),
           sub:
             this.bAt(m.x, m.z)?.t === 'arena'
-              ? `szkolenie ${Math.round((hs.tr || 0) * 100)}%`
-              : 'wyszkolenie ' + Math.round((hs.tr || 0) * 100) + '%',
+              ? _t`szkolenie ${Math.round((hs.tr || 0) * 100)}%`
+              : _t('wyszkolenie ') + Math.round((hs.tr || 0) * 100) + '%',
           time: 0,
           once: 1,
         },
-        tack && tack.label === 'Odepnij' ? { ...tack, x: m.x, z: m.z } : null,
+        tack && tack.label === _t('Odepnij') ? { ...tack, x: m.x, z: m.z } : null,
       ];
     const hands = this.scanHands(m, fx, fz);
     if (hands) return hands;
     const treat = (a) => {
       const g = [this.hand, ...KINDS[a.k].like].find((q) => S.goods[q] > 0 && KINDS[a.k].like.includes(q)); // najpierw to, co w ręce
-      return g ? this.mk('treat', 'Poczęstuj', ['treat', a.i, g], { sub: GOODS[g].n, ai: a.i, act: 2 }) : null;
+      return g ? this.mk('treat', _t('Poczęstuj'), ['treat', a.i, g], { sub: GOODS[g].n, ai: a.i, act: 2 }) : null;
     };
     for (const p of S.pal)
       c(
         SPOTS[p.i][0] + 0.5,
         SPOTS[p.i][1] + 0.5,
         0.35,
-        this.mk('unpack', p.t[0] === 'A' ? 'Wypuść' : 'Rozpakuj', ['unpack', p.i], {
+        this.mk('unpack', p.t[0] === 'A' ? _t('Wypuść') : _t('Rozpakuj'), ['unpack', p.i], {
           key: 'p' + p.i,
-          sub: p.f ? 'dla: ' + (this.docks.get(p.f)?.n || 'gościa') : '',
+          sub: p.f ? _t('dla: ') + (this.docks.get(p.f)?.n || _t('gościa')) : '',
         }),
         0.35,
       );
     const [bx, bz] = this.boardAt,
       [sx, sz] = this.saleAt;
-    if (Math.hypot(bx - px, bz - pz) < 2.4) c(bx, bz, 0.3, { label: 'Zamów', time: 0, run: () => this.app.open('shop'), once: 1 }, 1);
-    if (Math.hypot(sx - px, sz - pz) < 2.6) c(sx, sz, 0.3, { label: 'Sprzedaj', time: 0, run: () => this.app.open('sell'), once: 1 }, 1.2);
+    if (Math.hypot(bx - px, bz - pz) < 2.4) c(bx, bz, 0.3, { label: _t('Zamów'), time: 0, run: () => this.app.open('shop'), once: 1 }, 1);
+    if (Math.hypot(sx - px, sz - pz) < 2.6)
+      c(sx, sz, 0.3, { label: _t('Sprzedaj'), time: 0, run: () => this.app.open('sell'), once: 1 }, 1.2);
     if (S.tools.can)
       for (const [x, z, r] of this.wet.concat(this.wells || []))
         if (this.can < 8)
@@ -568,8 +572,8 @@ export class Player {
             x,
             z,
             0.2,
-            this.mk('refill', 'Nabierz wody', null, {
-              sub: `konewka ${this.can} z 8`,
+            this.mk('refill', _t('Nabierz wody'), null, {
+              sub: _t`konewka ${this.can} z 8`,
               run: () => {
                 this.can = 8;
                 this.st.fill = 1;
@@ -591,7 +595,7 @@ export class Player {
           const w = this.hot(x, z),
             fert =
               S.goods.dung > 0 && p.q < 0.8
-                ? this.mk('fert', 'Nawieź', ['fert', x, z], { sub: Math.round(p.q * 100) + '%', key: 'f' + k })
+                ? this.mk('fert', _t('Nawieź'), ['fert', x, z], { sub: Math.round(p.q * 100) + '%', key: 'f' + k })
                 : null;
           if (!p.c) {
             if (!(S.seeds[this.seed] > 0)) {
@@ -603,9 +607,9 @@ export class Player {
               X,
               Z,
               0.05,
-              this.mk('sow', 'Zasiej', ['sow', x, z, this.seed], {
-                sub: n ? seedName(this.seed) + ' ' + n : 'brak nasion',
-                miss: n ? null : 'Nie masz tych nasion. Zmień rodzaj albo zamów przy tablicy.',
+              this.mk('sow', _t('Zasiej'), ['sow', x, z, this.seed], {
+                sub: n ? seedName(this.seed) + ' ' + n : _t('brak nasion'),
+                miss: n ? null : _t('Nie masz tych nasion. Zmień rodzaj albo zamów przy tablicy.'),
                 key: k,
                 seed: 1,
               }),
@@ -613,20 +617,20 @@ export class Player {
               fert,
             );
           } else if (p.g >= 1)
-            c(X, Z, 0.3, this.mk('harvest', 'Zbierz', ['harv', x, z], { sub: S.tools.sickle ? '' : 'rękami', key: k }), 0, fert);
+            c(X, Z, 0.3, this.mk('harvest', _t('Zbierz'), ['harv', x, z], { sub: S.tools.sickle ? '' : _t('rękami'), key: k }), 0, fert);
           else if (p.w <= 0 && !w && !this.ck.winter)
             c(
               X,
               Z,
               -0.1,
               this.can > 0 || !S.tools.can
-                ? this.mk('water', 'Podlej', ['water', x, z], {
-                    sub: S.tools.can ? `konewka ${this.can} z 8` : 'brak konewki',
+                ? this.mk('water', _t('Podlej'), ['water', x, z], {
+                    sub: S.tools.can ? _t`konewka ${this.can} z 8` : _t('brak konewki'),
                     run: () => this.can--,
                     key: k,
                     act: 2,
                   })
-                : { label: 'Podlej', sub: 'pusta konewka', miss: 'Konewka jest pusta. Napełnij ją przy studni.', time: 1 },
+                : { label: _t('Podlej'), sub: _t('pusta konewka'), miss: _t('Konewka jest pusta. Napełnij ją przy studni.'), time: 1 },
               0,
               fert,
             );
@@ -636,8 +640,8 @@ export class Player {
               Z,
               -0.5,
               {
-                label: !w && this.ck.winter ? 'Zima' : 'Rośnie',
-                sub: !w && this.ck.winter ? 'czeka do wiosny' : Math.round(p.g * 100) + '%',
+                label: !w && this.ck.winter ? _t('Zima') : _t('Rośnie'),
+                sub: !w && this.ck.winter ? _t('czeka do wiosny') : Math.round(p.g * 100) + '%',
                 time: 0,
                 once: 1,
               },
@@ -645,18 +649,18 @@ export class Player {
               fert,
             );
         } else if (p.t === 't_apple') {
-          if ((p.g ?? 1) >= 1) c(X, Z, 0, this.mk('apple', 'Zerwij', ['apple', x, z], { sub: 'jabłka', key: k }), 0.3);
-        } else if (tree(p.t)) c(X, Z, 0, this.mk('chop', 'Zetnij', ['chop', x, z], { key: k }), 0.3);
-        else if (p.t === 'rock') c(X, Z, 0, this.mk('mine', 'Rozbij', ['mine', x, z], { key: k }), 0.3);
-        else if (p.t === 'stump') c(X, Z, -0.25, this.mk('stump', 'Wykarcz', ['stump', x, z], { key: k }), 0.1);
+          if ((p.g ?? 1) >= 1) c(X, Z, 0, this.mk('apple', _t('Zerwij'), ['apple', x, z], { sub: _t('jabłka'), key: k }), 0.3);
+        } else if (tree(p.t)) c(X, Z, 0, this.mk('chop', _t('Zetnij'), ['chop', x, z], { key: k }), 0.3);
+        else if (p.t === 'rock') c(X, Z, 0, this.mk('mine', _t('Rozbij'), ['mine', x, z], { key: k }), 0.3);
+        else if (p.t === 'stump') c(X, Z, -0.25, this.mk('stump', _t('Wykarcz'), ['stump', x, z], { key: k }), 0.1);
         else if (p.t === 'sc_plan') this.scanPlan(c, p, x, z, X, Z);
         else if (this.cellFarm(c, p, x, z, X, Z)) continue;
         else if (led && PARTS[p.t].solid && PARTS[p.t].link)
-          c(X, Z, 0.45, { label: 'Przywiąż', time: 1, cmd: ['tie', led.i, x, z], once: 1 }, 0.2, treat(led));
+          c(X, Z, 0.45, { label: _t('Przywiąż'), time: 1, cmd: ['tie', led.i, x, z], once: 1 }, 0.2, treat(led));
         else if (p.t === 'belt' && !p.i) {
           const g = Object.keys(S.goods).find((q) => q !== 'dung');
-          if (g) c(X, Z, -0.2, { label: 'Połóż', sub: 'na taśmę', time: 0.4, cmd: ['belt', x, z, g], key: k });
-        } else if (PARTS[p.t].mech) c(X, Z, -0.4, { label: 'Sprawdź', time: 0, run: () => this.check(p, x, z), once: 1, nk: k }, 0.2);
+          if (g) c(X, Z, -0.2, { label: _t('Połóż'), sub: _t('na taśmę'), time: 0.4, cmd: ['belt', x, z, g], key: k });
+        } else if (PARTS[p.t].mech) c(X, Z, -0.4, { label: _t('Sprawdź'), time: 0, run: () => this.check(p, x, z), once: 1, nk: k }, 0.2);
       }
     for (const e of S.items) {
       if (Math.abs(e.x - px) > 2.5 || Math.abs(e.z - pz) > 2.5) continue;
@@ -664,11 +668,11 @@ export class Player {
         e.x,
         e.z,
         0.5, // rzeczy na ziemi przed zwierzętami, które akurat stoją obok
-        this.mk(e.k === 'egg' ? 'egg' : 'dung', 'Podnieś', ['item', e.i], {
-          sub: e.k === 'dung' ? `obornik ${e.n || 1}` : GOODS[e.k].n,
+        this.mk(e.k === 'egg' ? 'egg' : 'dung', _t('Podnieś'), ['item', e.i], {
+          sub: e.k === 'dung' ? _t`obornik ${e.n || 1}` : GOODS[e.k].n,
           key: (e.n || 1) > (S.tools.fork ? 5 : 1) ? null : 'i' + e.i,
           ...(e.k === 'egg' && !S.tools.basket
-            ? { sub: 'brak koszyka', miss: 'Na jajka potrzebujesz koszyka. Zamów go przy tablicy.' }
+            ? { sub: _t('brak koszyka'), miss: _t('Na jajka potrzebujesz koszyka. Zamów go przy tablicy.') }
             : {}),
         }),
       );
@@ -688,8 +692,8 @@ export class Player {
         mine = a.rope && (a.rope.p === this.myId || a.rope.h),
         tk = this.tackAct(a);
       if (D.pet) {
-        c(g.x, g.z, 0, this.mk('pet', 'Pogłaskaj', ['pet', a.i], { ...ex, act: 2, once: 1 }), 0.15, {
-          label: a.fo === this.myId ? 'Zostań' : 'Do nogi',
+        c(g.x, g.z, 0, this.mk('pet', _t('Pogłaskaj'), ['pet', a.i], { ...ex, act: 2, once: 1 }), 0.15, {
+          label: a.fo === this.myId ? _t('Zostań') : _t('Do nogi'),
           time: 0,
           cmd: ['call', a.i],
           once: 1,
@@ -697,50 +701,59 @@ export class Player {
         continue;
       }
       if (small(a.k)) {
-        c(g.x, g.z, 0.15, this.mk('carry', 'Weź na ręce', ['carry', a.i], { ...ex, act: 2, once: 1 }), 0.15, tr);
+        c(g.x, g.z, 0.15, this.mk('carry', _t('Weź na ręce'), ['carry', a.i], { ...ex, act: 2, once: 1 }), 0.15, tr);
         continue;
       }
       const ride =
         D.ride && this.adult(a) && a.T >= 0.5 && !a.wild
-          ? { label: 'Dosiądź', sub: 'wyszkolenie ' + Math.round((a.tr || 0) * 100) + '%', time: 0.7, cmd: ['ride', a.i], once: 1, ...ex }
+          ? {
+              label: _t('Dosiądź'),
+              sub: _t('wyszkolenie ') + Math.round((a.tr || 0) * 100) + '%',
+              time: 0.7,
+              cmd: ['ride', a.i],
+              once: 1,
+              ...ex,
+            }
           : null;
       if (mine) {
-        const fr = { label: a.rope.h ? 'Odepnij' : 'Puść linę', time: 0.5, cmd: ['free', a.i], once: 1 };
+        const fr = { label: a.rope.h ? _t('Odepnij') : _t('Puść linę'), time: 0.5, cmd: ['free', a.i], once: 1 };
         if (this.atSale())
-          c(g.x, g.z, 0.6, this.mk('sellani', 'Sprzedaj', ['sellani', a.i], { sub: 'za ' + this.value(a), once: 1 }), 1.2, fr);
+          c(g.x, g.z, 0.6, this.mk('sellani', _t('Sprzedaj'), ['sellani', a.i], { sub: _t('za ') + this.value(a), once: 1 }), 1.2, fr);
         else if (a.rope.p && (tn || mn))
           c(
             g.x,
             g.z,
             0.6,
-            tn || { label: 'Dosiądź', sub: 'z liną w ręce', time: 0.7, cmd: ['ride', mn.i], once: 1 },
+            tn || { label: _t('Dosiądź'), sub: _t('z liną w ręce'), time: 0.7, cmd: ['ride', mn.i], once: 1 },
             1.2,
-            tn && mn ? { label: 'Dosiądź', sub: 'z liną w ręce', time: 0.7, cmd: ['ride', mn.i], once: 1 } : fr,
+            tn && mn ? { label: _t('Dosiądź'), sub: _t('z liną w ręce'), time: 0.7, cmd: ['ride', mn.i], once: 1 } : fr,
           );
-        else if (tk && !tk.miss) c(g.x, g.z, tk.label === 'Przypnij' ? 0.5 : 0, tk, 0.3, fr);
+        else if (tk && !tk.miss) c(g.x, g.z, tk.label === _t('Przypnij') ? 0.5 : 0, tk, 0.3, fr);
         else c(g.x, g.z, -0.4, fr, 0.2, ride || tr);
         continue;
       }
       // wszystko, co da się teraz zrobić, od najpilniejszego: trzy pierwsze dostają przyciski. Lina ma tu zawsze swoje miejsce
       const mk0 =
           !a.wild && this.adult(a) && (a.mk ?? 25) <= 0 && ((D.milk && a.sx !== 'm') || D.wool)
-            ? this.mk(D.milk ? 'milk' : 'shear', D.milk ? 'Wydój' : 'Ostrzyż', [D.milk ? 'milk' : 'shear', a.i], ex)
+            ? this.mk(D.milk ? 'milk' : 'shear', D.milk ? _t('Wydój') : _t('Ostrzyż'), [D.milk ? 'milk' : 'shear', a.i], ex)
             : null,
-        un = a.rope && { label: 'Odwiąż', time: 0.8, cmd: ['free', a.i], once: 1, ...ex },
+        un = a.rope && { label: _t('Odwiąż'), time: 0.8, cmd: ['free', a.i], once: 1, ...ex },
         shy = a.T < 0.25,
         rp =
           !un &&
           !shy &&
-          this.mk('rope', 'Załóż linę', ['rope', a.i], {
+          this.mk('rope', _t('Załóż linę'), ['rope', a.i], {
             ...ex,
             once: 1,
-            ...(S.tools.rope && this.ropes() < 1 ? { miss: 'Wszystkie liny są zajęte. Zamów kolejną.', sub: 'brak wolnej liny' } : {}),
+            ...(S.tools.rope && this.ropes() < 1
+              ? { miss: _t('Wszystkie liny są zajęte. Zamów kolejną.'), sub: _t('brak wolnej liny') }
+              : {}),
           }),
-        pin = !un && tk && tk.label === 'Przypnij',
+        pin = !un && tk && tk.label === _t('Przypnij'),
         l = [
           pin && tk,
           mk0 && !mk0.miss && mk0,
-          !a.wild && S.tools.brush && a.n3 < 0.6 && this.mk('brush', 'Wyczyść', ['brush', a.i], { ...ex, once: 1 }),
+          !a.wild && S.tools.brush && a.n3 < 0.6 && this.mk('brush', _t('Wyczyść'), ['brush', a.i], { ...ex, once: 1 }),
           un,
           !un && !shy && ride,
           rp,
@@ -749,9 +762,9 @@ export class Player {
           !un &&
             shy &&
             !tr && {
-              label: 'Oswój',
-              sub: 'brak przysmaku',
-              miss: `Ufa ci za mało. Poczęstuj: ${D.like
+              label: _t('Oswój'),
+              sub: _t('brak przysmaku'),
+              miss: _t`Ufa ci za mało. Poczęstuj: ${D.like
                 .slice(0, 3)
                 .map((q) => GOODS[q].n)
                 .join(', ')}.`,
@@ -782,16 +795,16 @@ export class Player {
             z,
             0.2,
             has.length
-              ? this.mk('deliver', 'Donieś', ['deliver', b.i], { sub: ls })
-              : { label: 'Donieś', sub: 'brak: ' + ls, miss: `Na ${STAGES[b.s]} brakuje: ${ls}.`, time: 1 },
+              ? this.mk('deliver', _t('Donieś'), ['deliver', b.i], { sub: ls })
+              : { label: _t('Donieś'), sub: _t('brak: ') + ls, miss: _t`Na ${STAGES[b.s]} brakuje: ${ls}.`, time: 1 },
           );
-        else c(x, z, 0.2, this.mk('build', 'Buduj', ['work', b.i], { sub: STAGES[b.s] + ' ' + Math.round(b.w * 100) + '%' }));
+        else c(x, z, 0.2, this.mk('build', _t('Buduj'), ['work', b.i], { sub: STAGES[b.s] + ' ' + Math.round(b.w * 100) + '%' }));
       } else if (((urg = this.scanHouse(c, b, px, pz)), !this.works(b))) continue;
       else if (b.t === 'lab') {
         const d = BL.DEF.lab.d / 2;
         for (const v of [d + 0.6, 1.3]) {
           const [x, z] = BL.toWorld(b, 0, v);
-          c(x, z, 0.3, { label: 'Gabinet', sub: 'zbadaj geny', time: 0, run: () => this.app.open('flock', 'lab'), once: 1 }, 0.6);
+          c(x, z, 0.3, { label: _t('Gabinet'), sub: _t('zbadaj geny'), time: 0, run: () => this.app.open('flock', 'lab'), once: 1 }, 0.6);
         }
       } else if (b.t === 'silo') {
         for (const [u, v] of [
@@ -805,8 +818,8 @@ export class Player {
             z,
             0.35,
             {
-              label: 'Silos',
-              sub: `w środku ${bulk(b.st)}`,
+              label: _t('Silos'),
+              sub: _t`w środku ${bulk(b.st)}`,
               time: 0,
               run: () => this.app.open('box', BL.centre(b).map(Math.floor)),
               once: 1,
@@ -819,10 +832,10 @@ export class Player {
           in1 = this.inStore(m.x, m.z) === b && this.scanStore(b, m, px, pz);
         if (in1) c(px, pz, 0.9, in1[0], 0.6, in1[1]); // z zapasem w torbie najpierw się układa
         const [x, z] = BL.toWorld(b, 0, d + 0.9);
-        c(x, z, 0.3, { ...this.houseAct(b), label: 'Magazyn' }, 0.6, urg || undefined);
+        c(x, z, 0.3, { ...this.houseAct(b), label: _t('Magazyn') }, 0.6, urg || undefined);
       } else if (b.t === 'workshop') {
         const [x, z] = BL.toWorld(b, -0.7, -1.9);
-        c(x, z, 0.3, { label: 'Warsztat', time: 0, run: () => this.app.open('craft'), once: 1 }, 0.9);
+        c(x, z, 0.3, { label: _t('Warsztat'), time: 0, run: () => this.app.open('craft'), once: 1 }, 0.9);
       }
     cur = null;
     const hb = this.bAt(m.x, m.z);
@@ -830,18 +843,18 @@ export class Player {
       const f = this.crib(hb).f || 0,
         q = this.feedKind(),
         e = { x: m.x + fx * 0.7, z: m.z + fz * 0.7 },
-        gt = { label: hb.cl ? 'Otwórz' : 'Zamknij', sub: 'wrota', time: 0.5, cmd: ['doors', hb.i], once: 1 };
+        gt = { label: hb.cl ? _t('Otwórz') : _t('Zamknij'), sub: 'wrota', time: 0.5, cmd: ['doors', hb.i], once: 1 };
       if (f < 55)
         c(
           e.x,
           e.z,
           f < 20 && q ? 0.2 : -0.9,
           q
-            ? this.mk('feed', 'Zadaj karmę', ['feedb', hb.i, q], { sub: `${GOODS[q].n}, ${Math.ceil(f)} z 60`, feed: 1 })
+            ? this.mk('feed', _t('Zadaj karmę'), ['feedb', hb.i, q], { sub: _t`${GOODS[q].n}, ${Math.ceil(f)} z 60`, feed: 1 })
             : {
-                label: 'Zadaj karmę',
-                sub: `żłób ${Math.ceil(f)} z 60`,
-                miss: 'Nie masz karmy. Skoś trawę kosą, weź zboże i warzywa albo zamów paszę.',
+                label: _t('Zadaj karmę'),
+                sub: _t`żłób ${Math.ceil(f)} z 60`,
+                miss: _t('Nie masz karmy. Skoś trawę kosą, weź zboże i warzywa albo zamów paszę.'),
                 time: 1,
               },
           0,
@@ -857,19 +870,19 @@ export class Player {
         z,
         0.2,
         this.ck.h >= 18 || this.ck.h < 6
-          ? this.mk('sleep', 'Śpij', ['nap'], { sub: 'do rana', once: 1 })
-          : { label: 'Łóżko', sub: 'od 18:00', time: 0, once: 1 },
+          ? this.mk('sleep', _t('Śpij'), ['nap'], { sub: _t('do rana'), once: 1 })
+          : { label: _t('Łóżko'), sub: _t('od 18:00'), time: 0, once: 1 },
         0.8,
       );
     }
     const e = P ? null : this.edge();
     if (e && this.s.coins >= this.landPrice() && (!B || bs > 0.2)) {
-      B = { x: e.sx, z: e.sz, label: 'Kup ziemię', sub: `nieznaną, za ${this.landPrice()}`, time: 0, cmd: ['buy', e.L.id], once: 1 };
+      B = { x: e.sx, z: e.sz, label: _t('Kup ziemię'), sub: _t`nieznaną, za ${this.landPrice()}`, time: 0, cmd: ['buy', e.L.id], once: 1 };
       B2 = B3 = null;
     }
     if (led) {
       // trzymam linę: puścić ją można zawsze, cokolwiek innego jest obok
-      const fr = { x: m.x, z: m.z, label: 'Puść linę', sub: aniLow(led).split(' ')[0], time: 0.5, cmd: ['free', led.i], once: 1 };
+      const fr = { x: m.x, z: m.z, label: _t('Puść linę'), sub: aniWord(led), time: 0.5, cmd: ['free', led.i], once: 1 };
       if (![B, B2, B3].some((q) => q && q.cmd && q.cmd[0] === 'free')) {
         if (!B && !P) B = fr;
         else if (B) {
@@ -892,13 +905,13 @@ export class Player {
         B = {
           x: x + 0.5,
           z: z + 0.5,
-          ...this.mk('till', 'Zaoraj', ['till', x, z], { sub: S.tools.hoe ? '' : 'rękami', key: key(x, z), low: 1 }),
+          ...this.mk('till', _t('Zaoraj'), ['till', x, z], { sub: S.tools.hoe ? '' : _t('rękami'), key: key(x, z), low: 1 }),
         };
       if (B && !B2 && S.tools.scythe && !this.at(x, z) && this.ck.snow < 0.4)
-        B2 = { x: x + 0.5, z: z + 0.5, ...this.mk('mow', 'Skoś', ['mow', x, z], { sub: 'na siano' }) };
+        B2 = { x: x + 0.5, z: z + 0.5, ...this.mk('mow', _t('Skoś'), ['mow', x, z], { sub: _t('na siano') }) };
     }
     if (m.x > XB) {
-      if (B && (B.label === 'Sprawdź' || !B.label)) B = null;
+      if (B && (B.label === _t('Sprawdź') || !B.label)) B = null;
       if (!B && !P) B = this.trapAct(m);
     }
     if (P && !B && P === this.trkP) {
@@ -968,7 +981,7 @@ export class Player {
         a = n[i + 3];
       if (seen.has(k)) continue;
       seen.add(k);
-      if ({ sow: 1, harv: 1, water: 1 }[a.cmd && a.cmd[0]] || a.label === 'Rośnie' || a.label === 'Zima') {
+      if ({ sow: 1, harv: 1, water: 1 }[a.cmd && a.cmd[0]] || a.label === _t('Rośnie') || a.label === _t('Zima')) {
         if (plot++) continue;
       }
       l.push({ key: k, x: n[i + 1], z: n[i + 2], n: a.label });
@@ -1018,7 +1031,7 @@ export class Player {
     P.lz = q.z;
     if (P.stuck > 0.45) {
       this.sel1 = null;
-      this.app.toast('Coś stoi na drodze. Podejdź bliżej gałką.');
+      this.app.toast(_t('Coś stoi na drodze. Podejdź bliżej gałką.'));
       return null;
     }
     const a = P.key[0] === 'a' && this.ani(+P.key.slice(1)),
@@ -1028,13 +1041,13 @@ export class Player {
   what(k, p) {
     return p.t === 'plot'
       ? p.c
-        ? `Grządka: ${p.v ? plant(p.c, p.v).name : CROPS[p.c].n}`
-        : 'Pusta grządka'
+        ? _t`Grządka: ${p.v ? plant(p.c, p.v).name : CROPS[p.c].n}`
+        : _t('Pusta grządka')
       : p.t === 't_apple'
-        ? 'Jabłoń'
+        ? _t('Jabłoń')
         : tree(p.t)
-          ? 'Drzewo'
-          : { rock: 'Skała', stump: 'Pniak', mown: 'Skoszona trawa' }[p.t] || PARTS[p.t].n;
+          ? _t('Drzewo')
+          : { rock: _t('Skała'), stump: _t('Pniak'), mown: _t('Skoszona trawa') }[p.t] || PARTS[p.t].n;
   }
   targets(hx, hz, px, x, y) {
     // co jest pod palcem: lista od najbliższego
@@ -1052,7 +1065,7 @@ export class Player {
         if (g) add('a' + a.i, g.x, g.z, KINDS[a.k].big ? 0.6 : 0.25, KINDS[a.k].big ? 34 : 24, aniName(a));
       }
     for (const e of this.s.items)
-      add(xz(e.x, e.z), e.x, e.z, 0.15, 24, e.k === 'dung' ? 'Obornik ' + (e.n || 1) : GOODS[e.k]?.N || GOODS[e.k]?.n || 'Jajko');
+      add(xz(e.x, e.z), e.x, e.z, 0.15, 24, e.k === 'dung' ? _t('Obornik ') + (e.n || 1) : GOODS[e.k]?.N || GOODS[e.k]?.n || _t('Jajko'));
     for (const b of this.s.bags)
       if (!b.on && (b.ty !== 'sack' || this.onTop(b) === b))
         add(xz(b.x, b.z), b.x, b.z, 0.4, 28, loadName(b)[0].toUpperCase() + loadName(b).slice(1));
@@ -1064,17 +1077,17 @@ export class Player {
     for (const p of this.s.pal) {
       const X = SPOTS[p.i][0] + 0.5,
         Z = SPOTS[p.i][1] + 0.5;
-      add(xz(X, Z), X, Z, 0.4, 30, 'Paczka: ' + (p.t === 'box' ? 'skrzynia' : SHOP[p.t].n.toLowerCase()));
+      add(xz(X, Z), X, Z, 0.4, 30, _t('Paczka: ') + (p.t === 'box' ? _t('skrzynia') : SHOP[p.t].n.toLowerCase()));
     }
     for (const [b, q] of [[this.board0, this.sale0], ...[...this.docks.values()].map((D) => [D.board, D.sale])]) {
-      add(xz(...b), ...b, 1, 36, 'Zamówienia', b === this.boardAt ? { open: 'shop', near: 3.6 } : null);
-      add(xz(...q), ...q, 1, 44, 'Skup', q === this.saleAt ? { open: 'sell', near: 3.8 } : null);
+      add(xz(...b), ...b, 1, 36, _t('Zamówienia'), b === this.boardAt ? { open: 'shop', near: 3.6 } : null);
+      add(xz(...q), ...q, 1, 44, _t('Skup'), q === this.saleAt ? { open: 'sell', near: 3.8 } : null);
     }
-    if (this.xG) add('xboat', EDGE - 2.2, 0, 0.6, 60, 'Łódź do portu', { open: 'exp', near: 7 });
-    add('boat', 18, 6.9, 0.5, 44, 'Łódź na wyprawę', { open: 'exp', near: 5 });
+    if (this.xG) add('xboat', EDGE - 2.2, 0, 0.6, 60, _t('Łódź do portu'), { open: 'exp', near: 7 });
+    add('boat', 18, 6.9, 0.5, 44, _t('Łódź na wyprawę'), { open: 'exp', near: 5 });
     if (this.v.tools.can)
       for (const [X, Z, r] of this.wet.concat(this.wells || []))
-        if (r < 1.5 && Math.hypot(hx - X, hz - Z) < r + 0.6) out.push({ key: xz(X, Z), x: X, z: Z, n: 'Studnia', d: 3 });
+        if (r < 1.5 && Math.hypot(hx - X, hz - Z) < r + 0.6) out.push({ key: xz(X, Z), x: X, z: Z, n: _t('Studnia'), d: 3 });
     const cx = FL(hx),
       cz = FL(hz);
     for (let i = -1; i <= 3; i++)
@@ -1098,13 +1111,14 @@ export class Player {
         }
       }
     for (const b of this.s.bld)
-      if (b.s < 4 && BL.inside(b, hx, hz, 0)) out.push({ key: 's' + b.i, x: hx, z: hz, n: 'Budowa: ' + BUILDS[b.t].n.toLowerCase(), d: 4 });
+      if (b.s < 4 && BL.inside(b, hx, hz, 0))
+        out.push({ key: 's' + b.i, x: hx, z: hz, n: _t('Budowa: ') + BUILDS[b.t].n.toLowerCase(), d: 4 });
     if (!out.length)
       for (const b of this.s.bld)
         if (b.s >= 4 && BL.inside(b, hx, hz, 0) && !BL.inside(b, m.x, m.z, 0) && (b.f || null) === this.here && canGrow(b.t))
           out.push({ key: 'bud' + b.i, x: hx, z: hz, n: BUILDS[b.t].n, d: 1, open: 'bud', at: b.i, near: 8 });
     if (!out.length && this.isLand(cx, cz) && this.okCell(cx, cz, 'plot') && Math.hypot(hx - m.x, hz - m.z) < 14)
-      out.push({ key: xz(cx + 0.5, cz + 0.5), x: cx + 0.5, z: cz + 0.5, cell: 1, n: 'Trawa', d: 0 });
+      out.push({ key: xz(cx + 0.5, cz + 0.5), x: cx + 0.5, z: cz + 0.5, cell: 1, n: _t('Trawa'), d: 0 });
     const seen = new Set();
     return out
       .sort((a, b) => a.d - b.d)

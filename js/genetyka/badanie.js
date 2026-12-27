@@ -1,24 +1,34 @@
 // Badanie zwierząt: co widać na oko, co pokazuje lupa, a co dopiero gabinet. Same obliczenia, bez wyglądu okien.
 import { G, PAT, css, look, gear, randomDna, cross, diet, klass, alleleColor, MAGIC } from './genes.js';
+import { _t, DOT } from '../jezyk/t.js';
 
 export const OKO = [36, 28, 21, 14, 8, 0]; // o ile może się pomylić oko hodowcy na kolejnych stopniach
 export const oko = (n) => Math.min(5, Math.floor(Math.sqrt(n || 0))); // stopnie po 1, 4, 9, 16 i 25 badaniach
 const WORK = ['horse', 'pony', 'cow', 'cowred', 'alpaca', 'goat'],
-  GIVE = { cow: 'mleko', cowred: 'mleko', goat: 'mleko', hen: 'jajka', hen2: 'jajka', duck: 'jajka', sheep: 'wełna', alpaca: 'wełna' },
-  x2 = (v) => '×' + v.toFixed(2).replace('.', ',');
-export const p2 = (v) => v.toFixed(2).replace('.', ',') + '%';
+  GIVE = {
+    cow: _t('mleko'),
+    cowred: _t('mleko'),
+    goat: _t('mleko'),
+    hen: _t('jajka'),
+    hen2: _t('jajka'),
+    duck: _t('jajka'),
+    sheep: _t('wełna'),
+    alpaca: _t('wełna'),
+  },
+  x2 = (v) => '×' + v.toFixed(2).replace('.', DOT);
+export const p2 = (v) => v.toFixed(2).replace('.', DOT) + '%';
 // cecha: gen, od którego zależy (pusty: liczona z kilku), nazwa, wartość do porównań, opis dokładnej wartości, dla kogo
 const TRAITS = [
-  ['pow', '', 'Siła', (L) => gear(L).pow, () => 'ile uciągnie i jak mocno trzyma na lassie', (k) => WORK.includes(k)],
-  ['run', '', 'Szybkość', (L) => gear(L).run, () => 'pod siodłem', (k) => k === 'horse' || k === 'pony'],
-  ['tough', 'r', 'Odporność', (L) => L.tough, (L) => `na głód, pragnienie i zmęczenie, ${x2(L.tough)}`, () => true],
-  ['yield', 'e', 'Wydajność', (L) => L.yield, (L, k) => `${GIVE[k]}, ${x2(L.yield)}`, (k) => !!GIVE[k]],
-  ['fert', 'n', 'Płodność', (L) => L.fert, (L) => `tempo rozmnażania ${x2(L.fert)}`, (k) => k !== 'dog' && k !== 'cat'],
-  ['life', 't', 'Długość życia', (L) => L.life, (L) => `z natury około ${Math.round(L.life)} lat`, () => true],
-  ['size', 'z', 'Rozmiar', (L) => L.size, (L) => `${x2(L.size)} zwykłego`, () => true],
-  ['build', 'w', 'Masywność', (L) => L.build, (L) => `${x2(L.build)}`, () => true],
-  ['leg', 'g', 'Długość nóg', (L) => L.leg, (L) => `${x2(L.leg)}`, () => true],
-  ['fur', 'f', 'Futro', (L) => L.fur, (L) => `długość ${Math.round(L.fur * 100)}%, chroni przed zimnem`, () => true],
+  ['pow', '', _t('Siła'), (L) => gear(L).pow, () => _t('ile uciągnie i jak mocno trzyma na lassie'), (k) => WORK.includes(k)],
+  ['run', '', _t('Szybkość'), (L) => gear(L).run, () => _t('pod siodłem'), (k) => k === 'horse' || k === 'pony'],
+  ['tough', 'r', _t('Odporność'), (L) => L.tough, (L) => _t`na głód, pragnienie i zmęczenie, ${x2(L.tough)}`, () => true],
+  ['yield', 'e', _t('Wydajność'), (L) => L.yield, (L, k) => `${GIVE[k]}, ${x2(L.yield)}`, (k) => !!GIVE[k]],
+  ['fert', 'n', _t('Płodność'), (L) => L.fert, (L) => _t`tempo rozmnażania ${x2(L.fert)}`, (k) => k !== 'dog' && k !== 'cat'],
+  ['life', 't', _t('Długość życia'), (L) => L.life, (L) => _t`z natury około ${Math.round(L.life)} lat`, () => true],
+  ['size', 'z', _t('Rozmiar'), (L) => L.size, (L) => _t`${x2(L.size)} zwykłego`, () => true],
+  ['build', 'w', _t('Masywność'), (L) => L.build, (L) => `${x2(L.build)}`, () => true],
+  ['leg', 'g', _t('Długość nóg'), (L) => L.leg, (L) => `${x2(L.leg)}`, () => true],
+  ['fur', 'f', _t('Futro'), (L) => L.fur, (L) => _t`długość ${Math.round(L.fur * 100)}%, chroni przed zimnem`, () => true],
 ];
 // miejsce na skali gatunku: 0% to najsłabszy możliwy zestaw wersji genu, 100% najmocniejszy
 const put = (dna, g, v) => dna.slice(0, 1 + G[g] * 2) + v + v + dna.slice(3 + G[g] * 2);
@@ -74,52 +84,53 @@ export function traits(kind, dna, exact, lv) {
 /* ---------- geny: każdy ma dwie wersje, pierwszą od matki, drugą od ojca ---------- */
 const NAMES = [
   [
-    'Kolory',
+    _t('Kolory'),
     [
-      ['h', 'Umaszczenie', 'kolor'],
-      ['l', 'Jasność sierści', 'słupek'],
-      ['q', 'Kolor wzoru', 'kolor'],
-      ['m', 'Jasność wzoru', 'słupek'],
-      ['y', 'Grzywa, runo, ogon', 'kolor'],
+      ['h', _t('Umaszczenie'), 'kolor'],
+      ['l', _t('Jasność sierści'), 'słupek'],
+      ['q', _t('Kolor wzoru'), 'kolor'],
+      ['m', _t('Jasność wzoru'), 'słupek'],
+      ['y', _t('Grzywa, runo, ogon'), 'kolor'],
     ],
   ],
   [
-    'Wzór',
+    _t('Wzór'),
     [
-      ['p', 'Rodzaj wzoru', 'wzór'],
-      ['d', 'Gęstość wzoru', 'słupek'],
-      ['c', 'Ile ciała pokrywa', 'słupek'],
-      ['u', 'Skarpetki', 'słupek'],
-      ['b', 'Łysina i jasny brzuch', 'słupek'],
+      ['p', _t('Rodzaj wzoru'), 'wzór'],
+      ['d', _t('Gęstość wzoru'), 'słupek'],
+      ['c', _t('Ile ciała pokrywa'), 'słupek'],
+      ['u', _t('Skarpetki'), 'słupek'],
+      ['b', _t('Łysina i jasny brzuch'), 'słupek'],
     ],
   ],
   [
-    'Budowa',
+    _t('Budowa'),
     [
-      ['z', 'Rozmiar', 'słupek'],
-      ['w', 'Masywność', 'słupek'],
-      ['g', 'Długość nóg', 'słupek'],
-      ['f', 'Długość futra', 'słupek'],
+      ['z', _t('Rozmiar'), 'słupek'],
+      ['w', _t('Masywność'), 'słupek'],
+      ['g', _t('Długość nóg'), 'słupek'],
+      ['f', _t('Długość futra'), 'słupek'],
     ],
   ],
   [
-    'Użytkowość',
+    _t('Użytkowość'),
     [
-      ['e', 'Wydajność', 'słupek'],
-      ['n', 'Płodność', 'słupek'],
-      ['t', 'Długość życia', 'słupek'],
-      ['r', 'Odporność', 'słupek'],
+      ['e', _t('Wydajność'), 'słupek'],
+      ['n', _t('Płodność'), 'słupek'],
+      ['t', _t('Długość życia'), 'słupek'],
+      ['r', _t('Odporność'), 'słupek'],
     ],
   ],
-  ['Rzadkie', [['k', 'Gen niezwykłości', 'k']]],
+  [_t('Rzadkie'), [['k', _t('Gen niezwykłości'), 'k']]],
 ];
 const at = (d, n) => [0, 1].map((j) => parseInt(d[1 + G[n] * 2 + j], 36) || 0),
-  special = (v, kind) => (v < 3 ? ['albinos', 'czarna perła', 'złote'][v] : v >= 24 && MAGIC[kind] ? 'bajkowy kolor' : 'zwykły');
+  special = (v, kind) =>
+    v < 3 ? [_t('albinos'), _t('czarna perła'), _t('złote')][v] : v >= 24 && MAGIC[kind] ? _t('bajkowy kolor') : _t('zwykły');
 const LET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 // próg, od którego coś widać na zwierzęciu
 const SEEN = {
-  u: ['Skarpetki widać, gdy jedna z wersji ma ponad 62%.', (v) => Math.max(...v) / 35 > 0.62],
-  b: ['Łysinę widać, gdy jedna z wersji ma ponad 70%.', (v) => Math.max(...v) / 35 > 0.7],
+  u: [_t('Skarpetki widać, gdy jedna z wersji ma ponad 62%.'), (v) => Math.max(...v) / 35 > 0.62],
+  b: [_t('Łysinę widać, gdy jedna z wersji ma ponad 70%.'), (v) => Math.max(...v) / 35 > 0.7],
 };
 export function genome(kind, dna) {
   const L = look(kind, dna),
@@ -134,30 +145,30 @@ export function genome(kind, dna) {
         o.c = v.map((x) => alleleColor(kind, x, L));
         o.out = css({ h: L.base, q: L.pat, y: L.mane }[g]);
         o.note = !plainCol
-          ? 'Rzadka cecha zakrywa ten kolor, ale młode i tak go odziedziczy.'
+          ? _t('Rzadka cecha zakrywa ten kolor, ale młode i tak go odziedziczy.')
           : v[0] === v[1]
-            ? 'Obie wersje takie same.'
-            : `Przeważa wersja ${v[0] > v[1] ? 'od matki' : 'od ojca'} (78%), druga dodaje 22%. Resztę robi gen jasności.`;
+            ? _t('Obie wersje takie same.')
+            : _t`Przeważa wersja ${v[0] > v[1] ? _t('od matki') : _t('od ojca')} (78%), druga dodaje 22%. Resztę robi gen jasności.`;
       }
       if (type === 'słupek') {
         o.mid = ((v[0] + v[1]) / 70) * 100;
-        if (SEEN[g]) o.note = `${SEEN[g][0]} Tutaj ${SEEN[g][1](v) && L.rare !== 1 ? 'widać' : 'nie widać'}.`;
+        if (SEEN[g]) o.note = _t`${SEEN[g][0]} Tutaj ${SEEN[g][1](v) && L.rare !== 1 ? _t('widać') : _t('nie widać')}.`;
       }
       if (type === 'wzór') {
         o.t = v.map((x) => (PAT[x] || PAT[0])[0]);
         o.note =
           v[0] === v[1]
-            ? 'Obie wersje takie same, więc młode na pewno to dostanie.'
-            : `Widać: ${PAT[L.type][0]}. Ukryte: ${PAT[L.other][0]}.`;
+            ? _t('Obie wersje takie same, więc młode na pewno to dostanie.')
+            : _t`Widać: ${PAT[L.type][0]}. Ukryte: ${PAT[L.other][0]}.`;
       }
       if (type === 'k') {
         o.t = v.map((x) => special(x, kind));
         o.note =
           L.rare >= 0 || L.magic
-            ? 'Cecha jest widoczna.'
-            : v.some((x) => special(x, kind) !== 'zwykły')
-              ? 'Cecha ukryta. Pokaże się u młodego, które dostanie ją od obojga rodziców.'
-              : 'Nie nosi żadnej rzadkiej cechy.';
+            ? _t('Cecha jest widoczna.')
+            : v.some((x) => special(x, kind) !== _t('zwykły'))
+              ? _t('Cecha ukryta. Pokaże się u młodego, które dostanie ją od obojga rodziców.')
+              : _t('Nie nosi żadnej rzadkiej cechy.');
       }
       return o;
     }),
@@ -183,7 +194,7 @@ export function forecast(ma, pa, N = 2000) {
     pat = {},
     sum = {},
     T = TRAITS.filter((t) => t[5](ma.k)),
-    sp = { albinos: 0, 'czarna perła': 0, złote: 0, 'bajkowy kolor': 0 };
+    sp = { [_t('albinos')]: 0, [_t('czarna perła')]: 0, [_t('złote')]: 0, [_t('bajkowy kolor')]: 0 };
   let best = -1;
   for (let i = 0; i < N; i++) {
     const k = kinds[i % kinds.length],
@@ -192,8 +203,8 @@ export function forecast(ma, pa, N = 2000) {
     kl[c]++;
     if (c > best) best = c;
     pat[L.type] = (pat[L.type] || 0) + 1;
-    if (L.rare >= 0) sp[['albinos', 'czarna perła', 'złote'][L.rare]]++;
-    if (L.magic) sp['bajkowy kolor']++;
+    if (L.rare >= 0) sp[[_t('albinos'), _t('czarna perła'), _t('złote')][L.rare]]++;
+    if (L.magic) sp[_t('bajkowy kolor')]++;
     for (const [id, g, , f] of T) (sum[id] ||= []).push(scale(k, L.dna, g, f));
   }
   return {

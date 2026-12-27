@@ -10,6 +10,7 @@ import { Herd } from './herd.js';
 import { rig } from '../grafika/fauna.js';
 import { look } from '../genetyka/genes.js';
 import { R, V3, key, un, FL, small, GIRTH, PEN } from './wspolne.js';
+import { _t } from '../jezyk/t.js';
 
 const NONE = [0, 0];
 export class Animals {
@@ -118,7 +119,7 @@ export class Animals {
           ) {
             a.mul = 1.2 + R() * 2.2;
             a.side = R() * 6.28;
-            this.say('pop', a.x, 1.6, a.z, ['uparła się', 'ani kroku', 'ciągnie w bok', 'skubie trawę'][FL(R() * 4)]);
+            this.say('pop', a.x, 1.6, a.z, [_t('uparła się'), _t('ani kroku'), _t('ciągnie w bok'), _t('skubie trawę')][FL(R() * 4)]);
           }
         }
         if (a.mul > 0) {
@@ -141,7 +142,7 @@ export class Animals {
             a.snap = 0;
             a.w = 1;
             this.tx('a');
-            this.say('to', p.id, p.l ? `${aniName(a)}: lina odpięła się od siodła.` : 'Lina wyślizgnęła się z ręki.');
+            this.say('to', p.id, p.l ? _t`${aniName(a)}: lina odpięła się od siodła.` : _t('Lina wyślizgnęła się z ręki.'));
           }
         } else a.snap = 0;
       } else if (a.fo && P.some((q) => q.id === a.fo)) {
@@ -220,7 +221,7 @@ export class Animals {
                 a.eat = 1;
                 if (!this.st.peck) {
                   this.st.peck = 1;
-                  this.say('toast', 'Kura dobiera się do grządek! Zanieś ją do zagrody.');
+                  this.say('toast', _t('Kura dobiera się do grządek! Zanieś ją do zagrody.'));
                 }
               }
             }
@@ -267,7 +268,7 @@ export class Animals {
                   }
               }
               if (!tied && !a.wild) this.greener(a, P0);
-              if (KINDS[a.k].g === 'kury' && !tied && R() < (a.n1 < 0.55 ? 0.35 : 0.06)) {
+              if (KINDS[a.k].g === _t('kury') && !tied && R() < (a.n1 < 0.55 ? 0.35 : 0.06)) {
                 let b = 8,
                   best = null;
                 for (const [ks, p] of this.C)

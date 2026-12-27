@@ -4,6 +4,8 @@ Prototyp gry o uprawie, hodowli i budowaniu gospodarstwa na wyspach. Widok izome
 
 **Zagraj:** https://u4475116324-svg.github.io/farmalot/
 
+**Language:** the game detects your browser language (Polish or English). You can switch it in the menu: Settings, Language.
+
 ## Gra ze znajomymi przez internet
 
 1. Kliknij ikonę dwóch osób u góry i wpisz swoje imię.

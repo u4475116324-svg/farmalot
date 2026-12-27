@@ -5,6 +5,7 @@ import { VEH } from '../grafika/vehicles.js';
 import { look } from '../genetyka/genes.js';
 import { clamp } from '../grafika/engine.js';
 import { R, GIRTH, small, inc } from './wspolne.js';
+import { _t } from '../jezyk/t.js';
 
 // połowa szerokości i długości pojazdu, ciężar w kg i siła uderzenia
 const BODY = {
@@ -35,7 +36,7 @@ const BODY = {
     dog: [0.15, 0.08],
     cat: [0.1, 0.04],
   },
-  kin = (a) => (KINDS[a.k].g === 'krowy' ? 'cow' : KINDS[a.k].g === 'kury' && a.k !== 'duck' ? 'hen' : a.k),
+  kin = (a) => (KINDS[a.k].g === _t('krowy') ? 'cow' : KINDS[a.k].g === _t('kury') && a.k !== 'duck' ? 'hen' : a.k),
   SAFE = 2.2; // wolniej niż tyle zwierzę zostaje tylko odepchnięte
 
 export class Crashes {
@@ -179,7 +180,7 @@ export class Crashes {
     this.say('fx', a.x, 0.3, a.z, 8, '#d8c39a', 1.4, 0.12);
     this.tx('a', 's');
     if (a.hl <= 0) {
-      this.gone(a, `${aniName(a)}: nie przeżyło potrącenia.`);
+      this.gone(a, _t`${aniName(a)}: nie przeżyło potrącenia.`);
       return 2;
     }
     inc(this.st, 'hit');
@@ -187,7 +188,7 @@ export class Crashes {
       this.say(
         'to',
         c.id,
-        `Potrącone: ${aniLow(a)}. Zdrowie ${Math.round(a.hl * 100)}%.${a.hl < 0.5 ? ' Daj mu odpocząć, karmy i wody.' : ''}`,
+        _t`Potrącone: ${aniLow(a)}. Zdrowie ${Math.round(a.hl * 100)}%.${a.hl < 0.5 ? _t(' Daj mu odpocząć, karmy i wody.') : ''}`,
       );
     return 1;
   }

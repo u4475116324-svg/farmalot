@@ -1,13 +1,14 @@
 // Zegar świata: pora dnia i pora roku. Jedna liczba (s.tm, sekundy gry) rośnie u gospodarza i idzie do gości, reszta jest z niej policzona.
 import { HOURS, mixHour, U, clamp } from '../grafika/engine.js';
 import * as THREE from 'three';
+import { _t } from '../jezyk/t.js';
 
 // TEMPO zwalnia wszystko, co żyje: dobę, wzrost roślin, jajka, mleko, wełnę, obornik, głód i narodziny. Liczby w danych są dla TEMPO 1 (doba 6 minut).
 export const TEMPO = 5,
   DAY = 360 * TEMPO,
   SDAYS = 2,
   YEAR = DAY * SDAYS * 4; // doba: 30 minut, pora roku: 2 doby, rok: 4 godziny
-export const SEASONS = ['wiosna', 'lato', 'jesień', 'zima'];
+export const SEASONS = [_t('wiosna'), _t('lato'), _t('jesień'), _t('zima')];
 const T0 = 8 / 24,
   ramp = (x, a, b) => clamp((x - a) / (b - a));
 export function clock(tm = 0) {
@@ -94,21 +95,22 @@ export function windAt(tm, rain = 0) {
     w = 0.52 + 0.3 * Math.sin(x * 17.3 + 1.1) + 0.2 * Math.sin(x * 41.7 + 2.3) + 0.12 * Math.sin(x * 97 + 0.4);
   return clamp(w + 0.35 * rain, 0.04, 1.3);
 }
-export const windText = (w) => (w < 0.25 ? 'prawie bez wiatru' : w < 0.55 ? 'słaby wiatr' : w < 0.9 ? 'dobry wiatr' : 'silny wiatr');
+export const windText = (w) =>
+  w < 0.25 ? _t('prawie bez wiatru') : w < 0.55 ? _t('słaby wiatr') : w < 0.9 ? _t('dobry wiatr') : _t('silny wiatr');
 // ile daje panel: zależy od wysokości słońca, chmur i pory roku
 export const sunPower = (k, wx) =>
   k.h < 5.5 || k.h > 20 ? 0 : Math.sin(((k.h - 5.5) / 14.5) * Math.PI) ** 0.7 * (1 - 0.75 * wx.cloud) * (1 - 0.45 * k.snow);
-const godz = (n) => (n < 1.5 ? 'godzinę' : Math.round(n) < 5 ? Math.round(n) + ' godziny' : Math.round(n) + ' godzin');
+const godz = (n) => (n < 1.5 ? _t('godzinę') : Math.round(n) < 5 ? Math.round(n) + _t(' godziny') : Math.round(n) + _t(' godzin'));
 export function forecast(tm) {
   // jedno zdanie: co pada teraz albo kiedy zacznie
   const w = weatherAt(tm),
     H = DAY / 24;
-  if (w.rain > 0.05 || w.snow > 0.05) return `${w.rain ? 'Pada deszcz' : 'Pada śnieg'}, jeszcze około ${godz((w.end - tm) / H)}.`;
+  if (w.rain > 0.05 || w.snow > 0.05) return _t`${w.rain ? _t('Pada deszcz') : _t('Pada śnieg')}, jeszcze około ${godz((w.end - tm) / H)}.`;
   for (let j = Math.floor(tm / WIN); j < tm / WIN + 5; j++) {
     const e = shower(j);
-    if (e && e[0] > tm) return `Za około ${godz((e[0] - tm) / H)} ${clock(e[0]).snow > 0.25 ? 'śnieg' : 'deszcz'}.`;
+    if (e && e[0] > tm) return _t`Za około ${godz((e[0] - tm) / H)} ${clock(e[0]).snow > 0.25 ? _t('śnieg') : _t('deszcz')}.`;
   }
-  return 'Najbliższa doba bez opadów.';
+  return _t('Najbliższa doba bez opadów.');
 }
 // chmury przygaszają słońce i szarzą niebo
 export function gloom(H, c) {
@@ -128,15 +130,15 @@ export function gloom(H, c) {
 export const GROW = [1, 1.15, 0.7, 0],
   BIRTH = [1.35, 1.1, 0.9, 0.7];
 export const SAY = [
-  'Nadeszła wiosna. Trawa odrasta: wypuść zwierzęta, nakarmią się same i chętniej się rozmnażają.',
-  'Nadeszło lato. Plony rosną najszybciej: zrób zapas siana na zimę.',
-  'Nadeszła jesień. Trawa słabnie z dnia na dzień, więc szykuj siano. Potem będzie zima.',
-  'Nadeszła zima. Pod śniegiem nie ma trawy, więc zwierzęta potrzebują karmy, a grządki rosną tylko w szklarni.',
+  _t('Nadeszła wiosna. Trawa odrasta: wypuść zwierzęta, nakarmią się same i chętniej się rozmnażają.'),
+  _t('Nadeszło lato. Plony rosną najszybciej: zrób zapas siana na zimę.'),
+  _t('Nadeszła jesień. Trawa słabnie z dnia na dzień, więc szykuj siano. Potem będzie zima.'),
+  _t('Nadeszła zima. Pod śniegiem nie ma trawy, więc zwierzęta potrzebują karmy, a grządki rosną tylko w szklarni.'),
 ];
 const C = (h) => new THREE.Color(h),
   DAWN = {
     ...HOURS.dusk,
-    name: 'świt',
+    name: _t('świt'),
     az: 0.1,
     el: 0.5,
     sun: C('#ffc890'),

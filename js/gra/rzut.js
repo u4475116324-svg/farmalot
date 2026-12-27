@@ -6,10 +6,11 @@ import { look } from '../genetyka/genes.js';
 import { Lasso } from '../grafika/linka.js';
 import { FL, GIRTH, inc } from './wspolne.js';
 import { WAY, XB } from './wild.js';
+import { _t } from '../jezyk/t.js';
 
 export const RZUT = {
   lasso: { n: 'lasso', far: 9.5, r: 1.25 },
-  net: { n: 'sieć', far: 7, r: 1.35 },
+  net: { n: _t('sieć'), far: 7, r: 1.35 },
 };
 const R = Math.random,
   czas = (d) => 0.28 + d * 0.036, // lot liny w sekundach
@@ -64,8 +65,8 @@ export class Throwing {
     const T = this.tg,
       m = this.me.G.position;
     if (!T) return;
-    if ((this.stm ?? 1) < 0.07) return this.app.toast('Złap oddech, brakuje ci sił na rzut.');
-    if (this.reeling() > 0) return this.app.toast('Najpierw zwiń linę.');
+    if ((this.stm ?? 1) < 0.07) return this.app.toast(_t('Złap oddech, brakuje ci sił na rzut.'));
+    if (this.reeling() > 0) return this.app.toast(_t('Najpierw zwiń linę.'));
     this.rlT = this.t + czas(Math.hypot(T.x, T.z)) + 0.4;
     this.stm = Math.max(0.01, (this.stm ?? 1) - 0.05);
     this.tg = null;
@@ -319,8 +320,8 @@ export class Throwing {
     const n = this.skill();
     inc(this.st, 'lasso');
     if (this.skill() > n)
-      this.say('to', pl.id, `Wprawa z lassem: ${this.skill()} z 5. Łapiesz z większej odległości i szybciej zwijasz linę.`);
-    this.say('pop', a.x, 1.7, a.z, 'zaciągnięte!');
+      this.say('to', pl.id, _t`Wprawa z lassem: ${this.skill()} z 5. Łapiesz z większej odległości i szybciej zwijasz linę.`);
+    this.say('pop', a.x, 1.7, a.z, _t('zaciągnięte!'));
     this.tx('a', 's');
   }
   runFly(dt) {
@@ -330,7 +331,7 @@ export class Throwing {
       a.lt = (a.lt || 0) - dt;
       if (p && a.wild && a.lt > 0 && Math.hypot(p.x - a.x, p.z - a.z) < 11.5) continue;
       if (p) {
-        this.say('to', a.lo, 'Pętla się zsunęła. Zaciągnij ją od razu: przycisk albo odbiegnij w tył.');
+        this.say('to', a.lo, _t('Pętla się zsunęła. Zaciągnij ją od razu: przycisk albo odbiegnij w tył.'));
         this.rest(a.lo, 1.2);
       }
       a.lo = null;
@@ -369,21 +370,21 @@ export class Throwing {
         a.v = 0;
         delete a.ls;
       }
-      this.say('pop', a.x, 1.6, a.z, k === 'lasso' ? 'pętla na szyi!' : 'trafione!');
+      this.say('pop', a.x, 1.6, a.z, k === 'lasso' ? _t('pętla na szyi!') : 'trafione!');
       this.tx('a', 's');
       return;
     }
-    this.say('pop', x, 0.8, z, 'pudło');
+    this.say('pop', x, 0.8, z, _t('pudło'));
     this.rest(id, k === 'lasso' ? (0.9 + (d || 5) * 0.13) * (1 - lv * 0.09) : 1.1);
     for (const q of near)
       if (far(q) < 4 && !q.ls) {
         q.run = 1.6;
         this.flee(q, { x, z });
       }
-    if (k === 'lasso' && near[0] && far(near[0]) < D.r) this.say('to', id, 'Na małe zwierzęta lasso jest za duże. Użyj sieci.');
+    if (k === 'lasso' && near[0] && far(near[0]) < D.r) this.say('to', id, _t('Na małe zwierzęta lasso jest za duże. Użyj sieci.'));
     if (k === 'net' && R() < 0.35) {
       inc(this.s.tools, 'net', -1);
-      this.say('to', id, 'Sieć się podarła.');
+      this.say('to', id, _t('Sieć się podarła.'));
     }
     this.tx('s');
   }

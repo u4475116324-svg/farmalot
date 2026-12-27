@@ -12,6 +12,7 @@ import { VEH } from '../grafika/vehicles.js';
 import { plant, plain, crossPlant, seedKey, quality, qClass, qPrice } from '../genetyka/plants.js';
 import { look, randomDna } from '../genetyka/genes.js';
 import { R, key, un, FL, SOIL, SPOTS, small, tree, nat, inc, MAXVAR, HENS } from './wspolne.js';
+import { _t, sent, pack } from '../jezyk/t.js';
 
 export class Commands {
   /* ================= polecenia: wykonuje je tylko gospodarz ================= */
@@ -64,7 +65,7 @@ export class Commands {
     for (const q of k) this.ch[q] = 1;
   }
   say(...e) {
-    this.out.push(e);
+    this.out.push(sent.on ? e.map((x) => pack(x)) : e);
     this.show(e);
   } // zdarzenie dla wszystkich graczy
   show([t, ...a]) {
@@ -114,7 +115,7 @@ export class Commands {
       }
     } else if (t === 'mood' && a[0] === this.myId) {
       this.mood = this.t + 90;
-      A.toast('Kot mruczy. Przez półtorej minuty pracujesz szybciej.');
+      A.toast(_t('Kot mruczy. Przez półtorej minuty pracujesz szybciej.'));
     }
   }
   ani(i) {
@@ -159,7 +160,7 @@ export class Commands {
     p.ov = 0;
     this.tc(x, z);
     this.tx('s');
-    this.say('pop', x + 0.5, 0.8, z + 0.5, 'żyzność ' + Math.round(p.q * 100) + '%');
+    this.say('pop', x + 0.5, 0.8, z + 0.5, _t`żyzność ${Math.round(p.q * 100)}%`);
   }
   c_harv(pl, x, z) {
     const p = this.find(x, z, 'plot');
@@ -179,7 +180,7 @@ export class Commands {
     inc(this.st, 'harv', n);
     this.tc(x, z);
     this.tx('s');
-    this.say('pop', x + 0.5, 0.9, z + 0.5, `+${n} ${CROPS[c].n}, klasa ${qClass(ql) + 1}`);
+    this.say('pop', x + 0.5, 0.9, z + 0.5, _t`+${n} ${CROPS[c].n}, klasa ${qClass(ql) + 1}`);
     this.say('fx', x + 0.5, 0.25, z + 0.5, 8, CROPS[c].c, 1.3, 0.11);
   }
   c_stump(pl, x, z) {
@@ -188,7 +189,7 @@ export class Commands {
     inc(this.s.mat, 'wood', 1);
     this.tc(x, z);
     this.tx('s');
-    this.say('pop', x + 0.5, 0.8, z + 0.5, '+1 drewno');
+    this.say('pop', x + 0.5, 0.8, z + 0.5, _t('+1 drewno'));
   }
   c_mine(pl, x, z) {
     if (!this.find(x, z, 'rock') || !this.s.tools.pick) return;
@@ -197,7 +198,7 @@ export class Commands {
     inc(this.st, 'mine');
     this.tc(x, z);
     this.tx('s');
-    this.say('pop', x + 0.5, 1, z + 0.5, '+3 kamień');
+    this.say('pop', x + 0.5, 1, z + 0.5, _t('+3 kamień'));
     this.say('fx', x + 0.5, 0.3, z + 0.5, 12, '#a19d9a', 1.8, 0.15);
   }
   c_apple(pl, x, z) {
@@ -207,7 +208,7 @@ export class Commands {
     this.gain('apple', 3, 0.4 + R() * 0.2);
     this.tc(x, z);
     this.tx('s');
-    this.say('pop', x + 0.5, 1.8, z + 0.5, '+3 jabłka');
+    this.say('pop', x + 0.5, 1.8, z + 0.5, _t('+3 jabłka'));
     this.say('fx', x + 0.5, 1.5, z + 0.5, 6, '#d92f3a', 1, 0.12);
   }
   c_item(pl, i) {
@@ -240,7 +241,7 @@ export class Commands {
     inc(this.s.goods, 'milk', n);
     inc(this.st, 'milk', n);
     this.tx('a', 's');
-    this.say('pop', a.x, 1.6, a.z, `+${n} mleko`);
+    this.say('pop', a.x, 1.6, a.z, _t`+${n} mleko`);
   }
   c_shear(pl, i) {
     const a = this.ani(i);
@@ -249,7 +250,7 @@ export class Commands {
     a.mk = KINDS[a.k].wool;
     inc(this.s.goods, 'wool', n);
     this.tx('a', 's');
-    this.say('pop', a.x, 1.4, a.z, `+${n} wełna`);
+    this.say('pop', a.x, 1.4, a.z, _t`+${n} wełna`);
     this.say('fx', a.x, 0.7, a.z, 8, '#fffdf6', 1, 0.14);
   }
   c_carry(pl, i) {
@@ -310,7 +311,7 @@ export class Commands {
     inc(this.st, 'treat');
     this.tx('a', 's');
     this.say('fx', a.x, 1.1, a.z, 7, '#e8709a', 0.8, 0.13);
-    this.say('pop', a.x, 1.6, a.z, 'zaufanie ' + Math.round(a.T * 100) + '%');
+    this.say('pop', a.x, 1.6, a.z, _t`zaufanie ${Math.round(a.T * 100)}%`);
   }
   // jakość plonu: żyzna ziemia i podlewanie przez cały wzrost; magazyn pamięta średnią jakość każdego towaru
   cropQ(p) {
@@ -344,7 +345,7 @@ export class Commands {
           .map((k) => plant(c, k.split('#')[1]).kl),
       );
       inc(S, id, n);
-      if (Q.kl > top) this.say('to', pl.id, `Lepsza odmiana: ${Q.name}, klasa ${Q.kl + 1}. Zasiej ją osobno.`);
+      if (Q.kl > top) this.say('to', pl.id, _t`Lepsza odmiana: ${Q.name}, klasa ${Q.kl + 1}. Zasiej ją osobno.`);
     }
     const l = Object.keys(S)
       .filter((k) => k.startsWith(c + '#'))
@@ -371,7 +372,7 @@ export class Commands {
     const a = this.ani(i);
     if (!a || small(a.k) || a.rope || a.ride || a.T < 0.25 || this.ropes() < 1) return;
     if (this.handFull(pl.id, a)) {
-      this.say('to', pl.id, 'W ręce utrzymasz jedną krowę albo konia, albo trzy owce. Przypnij resztę do siodła.');
+      this.say('to', pl.id, _t('W ręce utrzymasz jedną krowę albo konia, albo trzy owce. Przypnij resztę do siodła.'));
       return;
     }
     a.fo = null;
@@ -450,7 +451,7 @@ export class Commands {
     this.saveT = 99;
     this.tx('p', 's');
     this.say('fx', x + 0.5, 0.3, z + 0.5, 10, '#d3a06c', 1.6, 0.12);
-    this.say('toast', 'W paczce: ' + got.join(', ') + '.');
+    this.say('toast', _t`W paczce: ${got.join(', ')}.`);
   }
   c_sells(pl, l) {
     if (!Array.isArray(l)) return;
@@ -524,7 +525,7 @@ export class Commands {
         return;
       }
       if (p.t === 'chest' && bulk(p.st)) {
-        this.say('to', pl.id, 'Najpierw opróżnij skrzynię.');
+        this.say('to', pl.id, _t('Najpierw opróżnij skrzynię.'));
         return;
       }
       this.C.delete(key(x, z));
@@ -539,7 +540,7 @@ export class Commands {
     const b = this.s.bld.find((q) => BL.inside(q, x + 0.5, z + 0.5, 0));
     if (!b) return;
     if (b.s >= 4) {
-      this.say('to', pl.id, 'Gotowego budynku na razie nie rozbierzesz.');
+      this.say('to', pl.id, _t('Gotowego budynku na razie nie rozbierzesz.'));
       return;
     }
     for (let i = 0; i <= b.s; i++) for (const [m, n] of Object.entries(i < b.s ? BUILDS[b.t].need[i] : b.m)) inc(this.s.mat, m, n);
@@ -557,7 +558,7 @@ export class Commands {
     this.saveT = 99;
     this.tx('b', 's');
     if (this.fast(pl)) return this.ready(this.s.bld.at(-1));
-    this.say('toast', `Plac pod ${BUILDS[t].n.toLowerCase()} wytyczony. Donieś materiały.`);
+    this.say('toast', _t`Plac pod ${BUILDS[t].n.toLowerCase()} wytyczony. Donieś materiały.`);
   }
   lack(b) {
     const o = {};
@@ -608,7 +609,7 @@ export class Commands {
       this.say('fx', x, 1, z, 14, '#efe6d3', 3, 0.22);
       if (b.s >= 4) {
         this.ready(b);
-      } else this.say('pop', x, 2, z, STAGES[b.s - 1] + ' gotowe');
+      } else this.say('pop', x, 2, z, _t`${STAGES[b.s - 1]} gotowe`);
     }
     this.tx('b', 's');
   }
@@ -631,7 +632,7 @@ export class Commands {
     b.m = {};
     this.saveT = 99;
     inc(this.st, 'built');
-    this.say('toast', `${BUILDS[b.t].n}: gotowe!${b.t === 'studnia' || b.t === 'silo' ? '' : ' Można wejść.'}`);
+    this.say('toast', _t`${BUILDS[b.t].n}: gotowe!${b.t === 'studnia' || b.t === 'silo' ? '' : _t(' Można wejść.')}`);
     this.C.forEach((p, k) => {
       const [u, v] = un(k);
       if (BL.inside(b, u + 0.5, v + 0.5, 0)) {
@@ -650,7 +651,7 @@ export class Commands {
     if (!L || this.s.own.includes(id) || !this.canBuy(L)) return;
     const c = this.landPrice();
     if (this.s.coins < c) {
-      this.say('to', pl.id, `Nowa ziemia kosztuje ${c}. Brakuje ${c - this.s.coins} monet.`);
+      this.say('to', pl.id, _t`Nowa ziemia kosztuje ${c}. Brakuje ${c - this.s.coins} monet.`);
       return;
     }
     this.s.coins -= c;
@@ -707,7 +708,7 @@ export class Commands {
       this.load();
     } else S.next = out;
     this.tx('s', 'h');
-    this.say('toast', 'Zamówienie przyjęte. Statek już płynie.');
+    this.say('toast', _t('Zamówienie przyjęte. Statek już płynie.'));
   }
   c_craft(pl, t) {
     const c = TOOLS[t] && TOOLS[t].craft;
@@ -716,7 +717,7 @@ export class Commands {
     inc(this.s.tools, t);
     inc(this.st, 'craft');
     this.tx('s');
-    this.say('to', pl.id, TOOLS[t].n + ' gotowa do pracy.');
+    this.say('to', pl.id, _t`${TOOLS[t].n} gotowa do pracy.`);
   }
   c_belt(pl, x, z, k) {
     const p = this.find(x, z, 'belt');

@@ -4,6 +4,7 @@ import { aniName } from '../dane/data.js';
 import { oko } from '../genetyka/badanie.js';
 import { inc } from './wspolne.js';
 import { perk, lvl } from './poziomy.js';
+import { _t } from '../jezyk/t.js';
 
 export class Exams {
   eyeLv() {
@@ -32,17 +33,17 @@ export class Exams {
   // dlaczego nie można teraz zbadać; null: można
   noExam(a, lv, p, S) {
     if (lv === 1) {
-      if (!(S.tools.lupa > 0)) return 'Potrzebna Lupa hodowcy. Zamówisz ją przy tablicy, w dziale Zagroda i ogród.';
-      if (Math.hypot(a.x - p.x, a.z - p.z) > 3.6) return 'Podejdź do zwierzęcia, żeby obejrzeć je przez lupę.';
-      if (!this.calmFor(a)) return 'Dzikie zwierzę musi być spokojne: złap je na lasso, w sieć albo oswój.';
+      if (!(S.tools.lupa > 0)) return _t('Potrzebna Lupa hodowcy. Zamówisz ją przy tablicy, w dziale Zagroda i ogród.');
+      if (Math.hypot(a.x - p.x, a.z - p.z) > 3.6) return _t('Podejdź do zwierzęcia, żeby obejrzeć je przez lupę.');
+      if (!this.calmFor(a)) return _t('Dzikie zwierzę musi być spokojne: złap je na lasso, w sieć albo oswój.');
       return null;
     }
-    if (!(a.xm & 1)) return 'Najpierw obejrzyj zwierzę przez lupę, to da próbkę dla gabinetu.';
-    if (a.wild) return 'Dzikie zwierzę zbadasz po złapaniu.';
+    if (!(a.xm & 1)) return _t('Najpierw obejrzyj zwierzę przez lupę, to da próbkę dla gabinetu.');
+    if (a.wild) return _t('Dzikie zwierzę zbadasz po złapaniu.');
     if (!this.labNear(p))
-      return this.hasLab() ? 'Próbka czeka. Podejdź do gabinetu.' : 'Potrzebny budynek: Gabinet hodowcy. Plan kupisz przy tablicy.';
+      return this.hasLab() ? _t('Próbka czeka. Podejdź do gabinetu.') : _t('Potrzebny budynek: Gabinet hodowcy. Plan kupisz przy tablicy.');
     const n = this.labCost(p);
-    if (S.coins < n) return `Badanie kosztuje ${n} monet.`;
+    if (S.coins < n) return _t`Badanie kosztuje ${n} monet.`;
     return null;
   }
   c_exam(pl, i, lv) {
@@ -60,8 +61,8 @@ export class Exams {
       'to',
       pl.id,
       m > n
-        ? `Oko hodowcy: ${m} z 5. Na pierwszy rzut oka ocenisz zwierzęta dokładniej.`
-        : `${aniName(a)}: ${lv === 1 ? 'zmierzone, próbka pobrana' : 'geny zbadane'}.`,
+        ? _t`Oko hodowcy: ${m} z 5. Na pierwszy rzut oka ocenisz zwierzęta dokładniej.`
+        : `${aniName(a)}: ${lv === 1 ? _t('zmierzone, próbka pobrana') : _t('geny zbadane')}.`,
     );
     this.tx('a', 's');
   }

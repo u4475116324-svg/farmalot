@@ -8,6 +8,7 @@ import { look, randomDna, gear, TIER } from '../genetyka/genes.js';
 import { PORT } from './dock.js';
 import { DAY } from './time.js';
 import { RZUT } from './rzut.js';
+import { _t, DOT } from '../jezyk/t.js';
 
 export const XB = 250; // na wschód od tej linii jest kraina wypraw
 const X0 = 320,
@@ -19,60 +20,60 @@ const X0 = 320,
 export const THEMES = [
   {
     id: 'zielen',
-    n: 'Zielone Łęgi',
+    n: _t('Zielone Łęgi'),
     bio: ['meadow', 'heath', 'forest', 'meadow'],
     k: { sheep: 3, hen: 2, hen2: 2, duck: 1, pony: 1, pig: 2, cow: 1 },
-    d: 'owce, drób, świnie i kucyki',
+    d: _t('owce, drób, świnie i kucyki'),
   },
   {
     id: 'step',
-    n: 'Złote Stepy',
+    n: _t('Złote Stepy'),
     bio: ['steppe', 'autumn', 'steppe', 'sand'],
     k: { horse: 3, pony: 2, cowred: 2, goat: 1, dog: 1 },
-    d: 'konie, kucyki, krowy i dzikie psy',
+    d: _t('konie, kucyki, krowy i dzikie psy'),
   },
   {
     id: 'bagna',
-    n: 'Mgliste Bagna',
+    n: _t('Mgliste Bagna'),
     bio: ['swamp', 'forest', 'swamp'],
     k: { duck: 4, pig: 3, cat: 2, cow: 1, hen2: 1 },
-    d: 'kaczki, świnie i dzikie koty',
+    d: _t('kaczki, świnie i dzikie koty'),
   },
   {
     id: 'turnie',
-    n: 'Lodowe Turnie',
+    n: _t('Lodowe Turnie'),
     bio: ['snow', 'rocky', 'snow'],
     k: { alpaca: 3, goat: 3, sheep: 2, horse: 1, dog: 1 },
-    d: 'alpaki, kozy, owce i konie',
+    d: _t('alpaki, kozy, owce i konie'),
   },
   {
     id: 'piaski',
-    n: 'Ogniste Piaski',
+    n: _t('Ogniste Piaski'),
     bio: ['sand', 'rocky', 'sand'],
     k: { goat: 2, alpaca: 2, cowred: 1, cat: 2, pony: 2 },
-    d: 'kozy, alpaki, koty i kucyki',
+    d: _t('kozy, alpaki, koty i kucyki'),
   },
 ];
 export const LEVELS = [
-  { n: 'łatwa', cost: 60, isl: 8, time: 360, best: 2, rare: 1, top: 60 },
-  { n: 'średnia', cost: 220, isl: 14, time: 540, best: 5, rare: 2, top: 350 },
-  { n: 'trudna', cost: 650, isl: 20, time: 720, best: 12, rare: 3, top: 1200 },
+  { n: _t('łatwa'), cost: 60, isl: 8, time: 360, best: 2, rare: 1, top: 60 },
+  { n: _t('średnia'), cost: 220, isl: 14, time: 540, best: 5, rare: 2, top: 350 },
+  { n: _t('trudna'), cost: 650, isl: 20, time: 720, best: 12, rare: 3, top: 1200 },
 ];
 // jak łapać: re po ilu sekundach złapane odzyskuje pełnię sił, see z ilu metrów ucieka, sp szybkość, dr jak szybko się męczy, m siła i masa
 export const WAY = {
-  horse: { re: 55, see: 8, sp: 6.3, dr: 0.09, m: 3, t: 'zmęcz lassem' },
-  pony: { re: 65, see: 7.5, sp: 5.7, dr: 0.1, m: 2, t: 'zmęcz lassem' },
-  alpaca: { re: 80, see: 7, sp: 5.2, dr: 0.12, m: 1.3, t: 'zmęcz lassem' },
-  goat: { re: 60, see: 6.5, sp: 5.4, dr: 0.11, m: 1, t: 'zagoń albo lasso' },
-  sheep: { re: 100, see: 6, sp: 4.7, dr: 0.13, m: 1, herd: 1, t: 'zagoń do brzegu' },
-  cow: { re: 90, see: 5.5, sp: 4.5, dr: 0.08, m: 3.4, herd: 1, t: 'silna, lepiej we dwoje' },
-  cowred: { re: 90, see: 5.5, sp: 4.5, dr: 0.08, m: 3.4, herd: 1, t: 'silna, lepiej we dwoje' },
-  pig: { re: 80, see: 5.5, sp: 5, dr: 0.15, m: 1.7, t: 'szybko się męczy' },
-  hen: { re: 45, see: 5, sp: 4.9, dr: 0.07, m: 0.1, zig: 1, t: 'rzuć sieć' },
-  hen2: { re: 45, see: 5, sp: 5, dr: 0.07, m: 0.1, zig: 1, t: 'rzuć sieć' },
-  duck: { re: 45, see: 5.5, sp: 5, dr: 0.07, m: 0.1, zig: 1, t: 'rzuć sieć' },
-  cat: { re: 60, see: 7, sp: 6.3, dr: 0.1, m: 0.15, zig: 1, t: 'sieć albo pułapka' },
-  dog: { re: 60, see: 6, sp: 6, dr: 0.06, m: 0.5, t: 'sieć albo pułapka' },
+  horse: { re: 55, see: 8, sp: 6.3, dr: 0.09, m: 3, t: _t('zmęcz lassem') },
+  pony: { re: 65, see: 7.5, sp: 5.7, dr: 0.1, m: 2, t: _t('zmęcz lassem') },
+  alpaca: { re: 80, see: 7, sp: 5.2, dr: 0.12, m: 1.3, t: _t('zmęcz lassem') },
+  goat: { re: 60, see: 6.5, sp: 5.4, dr: 0.11, m: 1, t: _t('zagoń albo lasso') },
+  sheep: { re: 100, see: 6, sp: 4.7, dr: 0.13, m: 1, herd: 1, t: _t('zagoń do brzegu') },
+  cow: { re: 90, see: 5.5, sp: 4.5, dr: 0.08, m: 3.4, herd: 1, t: _t('silna, lepiej we dwoje') },
+  cowred: { re: 90, see: 5.5, sp: 4.5, dr: 0.08, m: 3.4, herd: 1, t: _t('silna, lepiej we dwoje') },
+  pig: { re: 80, see: 5.5, sp: 5, dr: 0.15, m: 1.7, t: _t('szybko się męczy') },
+  hen: { re: 45, see: 5, sp: 4.9, dr: 0.07, m: 0.1, zig: 1, t: _t('rzuć sieć') },
+  hen2: { re: 45, see: 5, sp: 5, dr: 0.07, m: 0.1, zig: 1, t: _t('rzuć sieć') },
+  duck: { re: 45, see: 5.5, sp: 5, dr: 0.07, m: 0.1, zig: 1, t: _t('rzuć sieć') },
+  cat: { re: 60, see: 7, sp: 6.3, dr: 0.1, m: 0.15, zig: 1, t: _t('sieć albo pułapka') },
+  dog: { re: 60, see: 6, sp: 6, dr: 0.06, m: 0.5, t: _t('sieć albo pułapka') },
 };
 export const slotsOf = (a) => {
   const L = look(a.k, a.d),
@@ -394,13 +395,13 @@ export const Wild = {
     const t0 = e.t ?? 600;
     if (!e.over) e.t = t0 - (P.length ? d : 0);
     for (const [q, m] of [
-      [120, 'Zostały 2 minuty. Prowadź zwierzęta do łodzi.'],
-      [30, 'Zostało 30 sekund! Łódź zaraz odpływa.'],
+      [120, _t('Zostały 2 minuty. Prowadź zwierzęta do łodzi.')],
+      [30, _t('Zostało 30 sekund! Łódź zaraz odpływa.')],
     ])
       if (t0 > q && e.t <= q) this.say('toast', m);
     if (e.t <= 0 && P.length && !e.over) {
       for (const p of P) this.hop(p, PORT[0] + R(), PORT[1] - 1 - R(), Math.hypot(p.x - EDGE, p.z) > 9);
-      this.say('toast', 'Czas minął, łódź odpłynęła do portu.');
+      this.say('toast', _t('Czas minął, łódź odpłynęła do portu.'));
       this.exW = 5;
       e.t = 1;
       e.over = 1;
@@ -419,7 +420,7 @@ export const Wild = {
     this.exW = 0;
     this.dropEx();
     this.tx('s', 'a', 'i');
-    this.say('toast', 'Wyprawa zakończona. Kraina zniknęła we mgle.');
+    this.say('toast', _t('Wyprawa zakończona. Kraina zniknęła we mgle.'));
   },
   exStripLive() {
     this.s.ani = this.s.ani.filter((a) => !(a.x > XB && (a.fr || (a.wild && String(a.L)[0] === 'x'))));
@@ -462,26 +463,26 @@ export const Wild = {
       }
       this.bring(a, x, z);
     }
-    if (lost) this.say('to', pl.id, `Zostały na brzegu: ${lost}. Zwierzęta z lin i z rąk wracają tylko łodzią, klatki zawsze.`);
+    if (lost) this.say('to', pl.id, _t`Zostały na brzegu: ${lost}. Zwierzęta z lin i z rąk wracają tylko łodzią, klatki zawsze.`);
     this.say('tp', pl.id, x, z);
     this.tx('a');
   },
   /* ---------- polecenia ---------- */
   c_exgo(pl, i) {
     if (this.s.ex) {
-      this.say('to', pl.id, 'Wyprawa już trwa. Możesz do niej dołączyć.');
+      this.say('to', pl.id, _t('Wyprawa już trwa. Możesz do niej dołączyć.'));
       return;
     }
     const o = offers(this.s.tm)[i];
     if (!o || this.farBoat(pl)) return;
     const own = this.payer(pl.id); // gość z własną wyspą płaci ze swoich monet
     if (own === undefined) {
-      this.say('to', pl.id, 'Łódź wynajmuje gospodarz, partner albo gość z własną wyspą. Do trwającej wyprawy dołączysz bez opłat.');
+      this.say('to', pl.id, _t('Łódź wynajmuje gospodarz, partner albo gość z własną wyspą. Do trwającej wyprawy dołączysz bez opłat.'));
       return;
     }
     const paid = this.withF(own, () => {
       if (this.s.coins < o.L.cost) {
-        this.say('to', pl.id, `Brakuje ${o.L.cost - this.s.coins} monet na łódź.`);
+        this.say('to', pl.id, _t`Brakuje ${o.L.cost - this.s.coins} monet na łódź.`);
         return false;
       }
       this.s.coins -= o.L.cost;
@@ -496,14 +497,14 @@ export const Wild = {
     this.exW = 0;
     this.tx('s');
     this.hop(pl, EDGE + 2.2, 0);
-    this.say('toast', `${o.T.n}: wyprawa rusza. Kto jest w porcie, może dołączyć przy łodzi.`);
+    this.say('toast', _t`${o.T.n}: wyprawa rusza. Kto jest w porcie, może dołączyć przy łodzi.`);
   },
   farFromBoat(p) {
     return Math.hypot(p.x - EDGE, p.z) > 8;
   },
   farBoat(pl) {
     if (Math.hypot(pl.x - 18, pl.z - 4) <= 7.5) return false;
-    this.say('to', pl.id, 'Podejdź bliżej do łodzi.');
+    this.say('to', pl.id, _t('Podejdź bliżej do łodzi.'));
     return true;
   },
   payer(id) {
@@ -513,7 +514,7 @@ export const Wild = {
   c_exjoin(pl) {
     if (this.farBoat(pl)) return;
     if (!this.s.ex || this.s.ex.over) {
-      this.say('to', pl.id, 'Ta wyprawa już się kończy. Za chwilę wypłyniesz na nową.');
+      this.say('to', pl.id, _t('Ta wyprawa już się kończy. Za chwilę wypłyniesz na nową.'));
       return;
     }
     this.hop(pl, EDGE + 2.2 + R(), (R() - 0.5) * 3);
@@ -528,7 +529,7 @@ export const Wild = {
         a.ls = a.ls.filter((q) => q !== pl.id);
         if (!a.ls.length) delete a.ls;
       }
-    this.say('to', pl.id, n ? `Wracasz do portu. Zwierzęta z tobą: ${n}.` : 'Wracasz do portu.');
+    this.say('to', pl.id, n ? _t`Wracasz do portu. Zwierzęta z tobą: ${n}.` : _t('Wracasz do portu.'));
     this.hop(pl, PORT[0], PORT[1] - 1.2, far);
   },
   c_unlasso(pl, i) {
@@ -548,13 +549,13 @@ export const Wild = {
     if (small(a.k)) {
       if (!KINDS[a.k].pet && this.s.ani.some((q) => q.held === pl.id)) return;
     } else if (this.s.ani.some((q) => q.ride === pl.id)) {
-      this.say('to', pl.id, 'Zsiądź, żeby założyć linę.');
+      this.say('to', pl.id, _t('Zsiądź, żeby założyć linę.'));
       return;
     } else if (this.handFull(pl.id, a)) {
-      this.say('to', pl.id, 'Masz pełne ręce. Przypnij zwierzę do siodła albo poproś drugą osobę.');
+      this.say('to', pl.id, _t('Masz pełne ręce. Przypnij zwierzę do siodła albo poproś drugą osobę.'));
       return;
     } else if (this.ropes() < 1) {
-      this.say('to', pl.id, 'Brakuje wolnej liny.');
+      this.say('to', pl.id, _t('Brakuje wolnej liny.'));
       return;
     }
     if (a.nt > 0 && R() < 0.7) inc(this.s.tools, 'net', 1);
@@ -592,7 +593,7 @@ export const Wild = {
     inc(this.st, 'wildgot');
     const L = look(a.k, a.d);
     this.tx('a', 's');
-    this.say('toast', `Złapane: ${aniLow(a)}, ${TIER[L.tier]}!`);
+    this.say('toast', _t`Złapane: ${aniLow(a)}, ${TIER[L.tier]}!`);
     this.say('fx', a.x, 1, a.z, 12, L.tier > 3 ? '#f2b92c' : '#e8709a', 1, 0.14);
   },
   restless(a, p, dt) {
@@ -609,10 +610,10 @@ export const Wild = {
       this.say(
         'to',
         p.id,
-        `${aniName(a)} odzyskuje siły. Spiesz się do łodzi${boxOf(a) ? ', daj przysmak albo włóż do klatki' : ' albo daj przysmak'}.`,
+        _t`${aniName(a)} odzyskuje siły. Spiesz się do łodzi${boxOf(a) ? _t(', daj przysmak albo włóż do klatki') : _t(' albo daj przysmak')}.`,
       );
     }
-    this.say('pop', a.x, small(a.k) ? 1.2 : 1.7, a.z, 'szarpie się');
+    this.say('pop', a.x, small(a.k) ? 1.2 : 1.7, a.z, _t('szarpie się'));
     if (R() > (a.sn - 0.5) * 0.8 * (1 - 0.7 * a.T) * (p.l ? 0.65 - 0.35 * gear(look(p.l.k, p.l.d)).pow : 1)) {
       // silny wierzchowiec trzyma mocniej niż człowiek
       a.x += (R() - 0.5) * 0.3;
@@ -630,7 +631,7 @@ export const Wild = {
     this.flee(a, p);
     if (this.s.ex) this.s.ex.got = Math.max(0, this.s.ex.got - 1);
     this.tx('a', 's');
-    this.say('to', p.id, `${aniName(a)}: wyrwało się i ucieka!`);
+    this.say('to', p.id, _t`${aniName(a)}: wyrwało się i ucieka!`);
     return true;
   },
   c_snack(pl, k) {
@@ -662,7 +663,7 @@ export const Wild = {
     if (s <= 0) {
       s = 0;
       if (!this.spent) {
-        this.app.toast('Brakuje ci sił. Odpocznij chwilę albo coś zjedz.');
+        this.app.toast(_t('Brakuje ci sił. Odpocznij chwilę albo coś zjedz.'));
         for (const a of this.s.ani) if (a.ls && a.ls.includes(this.myId)) this.send('unlasso', a.i);
       }
       this.spent = 1;
@@ -701,7 +702,7 @@ export const Wild = {
     const n = boxOf(a),
       u = (b.cg || []).reduce((s, q) => s + boxOf(q), 0);
     if (!n || u + n > slotsOf(b) || (a.cg && a.cg.length)) {
-      this.say('to', pl.id, 'Na tym zwierzęciu nie ma już miejsca.');
+      this.say('to', pl.id, _t('Na tym zwierzęciu nie ma już miejsca.'));
       return;
     }
     inc(this.s.tools, 'cage', -1);
@@ -713,7 +714,7 @@ export const Wild = {
     b.cg = [...(b.cg || []), q];
     this.s.ani.splice(this.s.ani.indexOf(a), 1);
     this.tx('a', 's');
-    this.say('pop', b.x, 1.9, b.z, 'klatka załadowana');
+    this.say('pop', b.x, 1.9, b.z, _t('klatka załadowana'));
   },
   c_uncage(pl, j) {
     const b = this.ani(j);
@@ -767,7 +768,7 @@ export const Wild = {
           a.z = t.z;
           a.v = 0;
           this.tx('s', 'a');
-          this.say('toast', `Pułapka się zatrzasnęła: ${aniLow(a)}!`);
+          this.say('toast', _t`Pułapka się zatrzasnęła: ${aniLow(a)}!`);
           break;
         }
         if (!a.tb && R() < dt * (0.05 + 0.12 * t.q)) a.tb = t.i;
@@ -833,7 +834,7 @@ export const Wild = {
       if (a.nt <= 0) {
         a.nt = 0;
         a.run = 2.5;
-        this.say('pop', a.x, 1.2, a.z, 'uwolniło się!');
+        this.say('pop', a.x, 1.2, a.z, _t('uwolniło się!'));
         if (P[0]) this.flee(a, P[0]);
         this.tx('a');
       }
@@ -881,7 +882,7 @@ export const Wild = {
         if (!p) return;
         const d = dist(p, a);
         if (d > (a.lg > 0 ? 13 : 9.4)) {
-          this.say('to', p.id, 'Lasso się zsunęło. Nie daj się wyprzedzić.');
+          this.say('to', p.id, _t('Lasso się zsunęło. Nie daj się wyprzedzić.'));
           return;
         }
         keep.push(a.ls[i]);
@@ -1020,7 +1021,7 @@ export const Wild = {
     a.zt = 9;
     a.run = 0;
     a.v = 0;
-    this.say('pop', a.x, 1.5, a.z, 'opadło z sił');
+    this.say('pop', a.x, 1.5, a.z, _t('opadło z sił'));
     this.tx('a');
   },
   /* ---------- co widać i co można zrobić ---------- */
@@ -1159,8 +1160,8 @@ export const Wild = {
     const far = b && dist(b, m),
       bt = dist({ x: EDGE + 0.6, z: 0 }, m);
     return {
-      t: `${THEMES[e.th].n}. ${b ? `Strzałka prowadzi do rzadkiego zwierzęcia: ${aniLow(b)}, ${TIER[look(b.k, b.d).tier]}` : 'Strzałka prowadzi do łodzi, którą wrócisz do portu'}.`,
-      p: `${b ? Math.round(far) : Math.round(bt)} m, złapane ${e.got || 0}${h ? `, koń ${Math.round((h.sn ?? 1) * 10) * 10}%` : ''}`,
+      t: `${THEMES[e.th].n}. ${b ? _t`Strzałka prowadzi do rzadkiego zwierzęcia: ${aniLow(b)}, ${TIER[look(b.k, b.d).tier]}` : _t('Strzałka prowadzi do łodzi, którą wrócisz do portu')}.`,
+      p: _t`${b ? Math.round(far) : Math.round(bt)} m, złapane ${e.got || 0}${h ? _t`, koń ${Math.round((h.sn ?? 1) * 10) * 10}%` : ''}`,
       at: b ? (far > 7 ? new THREE.Vector3(b.x, 1.4, b.z) : null) : bt > 5 ? new THREE.Vector3(EDGE - 0.6, 1, 0) : null,
     };
   },
@@ -1203,19 +1204,19 @@ export const Wild = {
     const boat = m.x > XB && Math.hypot(m.x - EDGE - 0.4, m.z) < 3.6;
     if (this.tg && !boat)
       return [
-        at(m.x + this.tg.x, m.z + this.tg.z, { label: 'Rzuć', sub: RZUT[this.tg.k].n, time: 0, run: () => this.throwNow() }),
-        at(m.x, m.z, { label: 'Anuluj', time: 0, run: () => (this.tg = null) }),
+        at(m.x + this.tg.x, m.z + this.tg.z, { label: _t('Rzuć'), sub: RZUT[this.tg.k].n, time: 0, run: () => this.throwNow() }),
+        at(m.x, m.z, { label: _t('Anuluj'), time: 0, run: () => (this.tg = null) }),
       ];
     if (boat) {
       const X = m.x + Math.sin(this.look) * 0.75,
         Z = m.z + Math.cos(this.look) * 0.75,
         lz = S.ani.find((a) => a.ls && a.ls.includes(this.myId));
       return [
-        at(EDGE + 0.4, 0, { label: 'Wracaj', sub: 'do portu', time: 0, run: () => (this.tg = null), cmd: ['exback'] }),
+        at(EDGE + 0.4, 0, { label: _t('Wracaj'), sub: _t('do portu'), time: 0, run: () => (this.tg = null), cmd: ['exback'] }),
         h
-          ? at(X, Z, { label: 'Postaw', time: 0, cmd: ['drop', X, Z] })
+          ? at(X, Z, { label: _t('Postaw'), time: 0, cmd: ['drop', X, Z] })
           : lz
-            ? at(lz.x, lz.z, { label: 'Puść lasso', time: 0, cmd: ['unlasso', lz.i] })
+            ? at(lz.x, lz.z, { label: _t('Puść lasso'), time: 0, cmd: ['unlasso', lz.i] })
             : null,
       ];
     }
@@ -1224,9 +1225,9 @@ export const Wild = {
       if (!b) return null;
       const g = this.AV.get(b.i)?.G.position || b;
       return [
-        at(g.x, g.z, { label: 'Do klatki', sub: `wolne ${S.tools.cage}`, time: 0.8, cmd: ['cage', h.i, b.i] }),
+        at(g.x, g.z, { label: _t('Do klatki'), sub: _t`wolne ${S.tools.cage}`, time: 0.8, cmd: ['cage', h.i, b.i] }),
         at(m.x + Math.sin(this.look) * 0.75, m.z + Math.cos(this.look) * 0.75, {
-          label: 'Postaw',
+          label: _t('Postaw'),
           time: 0,
           cmd: ['drop', m.x + Math.sin(this.look) * 0.75, m.z + Math.cos(this.look) * 0.75],
         }),
@@ -1235,14 +1236,17 @@ export const Wild = {
     if (m.x < XB) {
       const b = S.ani.find((q) => q.cg && q.cg.length && !q.ride && dist(q, m) < 2.2);
       if (b && !this.sel1 && !this.mount())
-        return [at(b.x, b.z, { label: 'Wypuść', sub: `z klatki, ${b.cg.length}`, time: 0.8, cmd: ['uncage', b.i] }), null];
+        return [at(b.x, b.z, { label: _t('Wypuść'), sub: _t`z klatki, ${b.cg.length}`, time: 0.8, cmd: ['uncage', b.i] }), null];
       if (!this.sel1 && Math.hypot(m.x - 18, m.z - 4.2) < 1.7 && (m.z > 3.4 || !(S.pal || []).some((p) => [0, 4].includes(p.i))))
-        return [at(18, 4.6, { label: 'Wyprawa', sub: S.ex ? 'trwa, dołącz' : 'łódź', time: 0, run: () => this.app.open('exp') }), null];
+        return [
+          at(18, 4.6, { label: _t('Wyprawa'), sub: S.ex ? _t('trwa, dołącz') : _t('łódź'), time: 0, run: () => this.app.open('exp') }),
+          null,
+        ];
       return null;
     }
     if (cap && !cap.miss) return [at(m.x, m.z, cap), null];
     const lo = this.looped();
-    if (lo) return [at(lo.x, lo.z, { label: 'Zaciągnij!', sub: 'albo odbiegnij', time: 0, cmd: ['cinch', lo.i] }), null];
+    if (lo) return [at(lo.x, lo.z, { label: _t('Zaciągnij!'), sub: _t('albo odbiegnij'), time: 0, cmd: ['cinch', lo.i] }), null];
     const mine = S.ani.find((a) => a.ls && a.ls.includes(this.myId));
     let w = this.sel1 && this.sel1.key[0] === 'a' ? this.ani(+this.sel1.key.slice(1)) : null;
     if (w && !w.wild) return null;
@@ -1271,21 +1275,27 @@ export const Wild = {
         big = !small(w.k),
         e = this.easy(w),
         o = { ai0: w.i },
-        un = w.ls && w.ls.includes(this.myId) ? at(g.x, g.z, { ...o, label: 'Puść lasso', time: 0, cmd: ['unlasso', w.i] }) : null;
+        un = w.ls && w.ls.includes(this.myId) ? at(g.x, g.z, { ...o, label: _t('Puść lasso'), time: 0, cmd: ['unlasso', w.i] }) : null;
       const near = !hs && !this.held() && this.mountNear(m),
         up =
           near &&
-          at(near.x, near.z, { ...o, label: 'Dosiądź', sub: un ? 'trzymasz lasso' : '', time: un ? 0 : 0.5, cmd: ['ride', near.i] }),
+          at(near.x, near.z, {
+            ...o,
+            label: _t('Dosiądź'),
+            sub: un ? _t('trzymasz lasso') : '',
+            time: un ? 0 : 0.5,
+            cmd: ['ride', near.i],
+          }),
         tie = hs ? null : this.tackNear(m);
-      if (e && big && hs) return [at(g.x, g.z, { ...o, label: 'Zsiądź', sub: 'i załóż linę', time: 0, cmd: ['unride', hs.i] }), un];
+      if (e && big && hs) return [at(g.x, g.z, { ...o, label: _t('Zsiądź'), sub: _t('i załóż linę'), time: 0, cmd: ['unride', hs.i] }), un];
       if (tie && !un) return [tie, up];
       if (e && big && d < 3 && this.handFull(this.myId, w))
         return [
           at(g.x, g.z, {
             ...o,
-            label: 'Załóż linę',
-            sub: 'pełne ręce',
-            miss: 'Masz pełne ręce. Przypnij zwierzę do siodła albo poproś drugą osobę.',
+            label: _t('Załóż linę'),
+            sub: _t('pełne ręce'),
+            miss: _t('Masz pełne ręce. Przypnij zwierzę do siodła albo poproś drugą osobę.'),
             time: 1,
           }),
           up || un,
@@ -1296,35 +1306,37 @@ export const Wild = {
               at(g.x, g.z, {
                 ...o,
                 ...(big && this.ropes() < 1
-                  ? { label: 'Załóż linę', sub: 'brak liny', miss: 'Wszystkie liny są zajęte. Zamów więcej w porcie.', time: 1 }
-                  : { label: big ? 'Załóż linę' : KINDS[w.k].pet ? 'Oswój' : 'Weź na ręce', time: 0.7, cmd: ['grab', w.i] }),
+                  ? { label: _t('Załóż linę'), sub: _t('brak liny'), miss: _t('Wszystkie liny są zajęte. Zamów więcej w porcie.'), time: 1 }
+                  : { label: big ? _t('Załóż linę') : KINDS[w.k].pet ? _t('Oswój') : _t('Weź na ręce'), time: 0.7, cmd: ['grab', w.i] }),
               }),
               un,
             ]
-          : [at(g.x, g.z, { ...o, label: 'Podejdź', sub: 'jest twoje', time: 0 }), un];
+          : [at(g.x, g.z, { ...o, label: _t('Podejdź'), sub: _t('jest twoje'), time: 0 }), un];
       if (un && up) return [up, un];
       if (un)
         return [
-          at(g.x, g.z, { ...o, label: 'Trzymaj', sub: `siły ${Math.round((w.sn ?? 1) * 100)}%`, time: 0 }),
-          S.tools.net > 0 && d < 5 ? at(g.x, g.z, { ...o, label: 'Sieć', sub: 'celuj', time: 0, run: () => this.prep('net', w) }) : un,
+          at(g.x, g.z, { ...o, label: _t('Trzymaj'), sub: _t`siły ${Math.round((w.sn ?? 1) * 100)}%`, time: 0 }),
+          S.tools.net > 0 && d < 5
+            ? at(g.x, g.z, { ...o, label: _t('Sieć'), sub: _t('celuj'), time: 0, run: () => this.prep('net', w) })
+            : un,
         ];
       const rl = this.reeling(),
-        breath = rl > 0 ? 'Zwijasz linę po rzucie.' : (this.stm ?? 1) < 0.07 ? 'Złap oddech, brakuje ci sił na rzut.' : null,
+        breath = rl > 0 ? _t('Zwijasz linę po rzucie.') : (this.stm ?? 1) < 0.07 ? _t('Złap oddech, brakuje ci sił na rzut.') : null,
         ls = big
           ? at(g.x, g.z, {
               ...o,
-              label: 'Lasso',
-              sub: S.tools.lasso ? (rl > 0 ? `zwijasz ${rl.toFixed(1).replace('.', ',')}` : 'celuj') : 'nie masz',
-              miss: S.tools.lasso ? breath : 'Lasso kupisz w porcie, przed wyprawą.',
+              label: _t('Lasso'),
+              sub: S.tools.lasso ? (rl > 0 ? _t`zwijasz ${rl.toFixed(1).replace('.', DOT)}` : _t('celuj')) : _t('nie masz'),
+              miss: S.tools.lasso ? breath : _t('Lasso kupisz w porcie, przed wyprawą.'),
               run: () => this.prep('lasso', w),
               time: 0,
             })
           : null,
         nt = at(g.x, g.z, {
           ...o,
-          label: 'Sieć',
-          sub: S.tools.net > 0 ? `masz ${S.tools.net}` : 'nie masz',
-          miss: S.tools.net > 0 ? breath : 'Sieci kupisz w porcie, przed wyprawą.',
+          label: _t('Sieć'),
+          sub: S.tools.net > 0 ? _t`masz ${S.tools.net}` : _t('nie masz'),
+          miss: S.tools.net > 0 ? breath : _t('Sieci kupisz w porcie, przed wyprawą.'),
           run: () => this.prep('net', w),
           time: 0,
         });
@@ -1333,12 +1345,12 @@ export const Wild = {
     if (this.mount()) return null;
     for (const t of (S.ex && S.ex.tr) || [])
       if (!t.f && Math.hypot(t.x - m.x, t.z - m.z) < 1.8)
-        return [at(t.x, t.z, { label: 'Zwiń', sub: 'pułapkę', time: 0.6, cmd: ['untrap', t.i] }), null];
+        return [at(t.x, t.z, { label: _t('Zwiń'), sub: _t('pułapkę'), time: 0.6, cmd: ['untrap', t.i] }), null];
     if (S.tools.cage > 0) {
       const c = S.ani.find((a) => !a.wild && !small(a.k) && boxOf(a) && a.rope && a.rope.p === this.myId && dist(a, m) < 4 && pack(a));
       if (c) {
         const b = pack(c);
-        return [at(c.x, c.z, { label: 'Do klatki', sub: aniLow(c), time: 1.4, cmd: ['cage', c.i, b.i] }), null];
+        return [at(c.x, c.z, { label: _t('Do klatki'), sub: aniLow(c), time: 1.4, cmd: ['cage', c.i, b.i] }), null];
       }
     }
     return null;
@@ -1355,9 +1367,9 @@ export const Wild = {
           z,
           once: 1,
           feed: 1,
-          label: 'Pułapka',
-          sub: k ? GOODS[k].n : 'brak przynęty',
-          miss: k ? null : 'Weź na wyprawę warzywa, owoce albo paszę na przynętę.',
+          label: _t('Pułapka'),
+          sub: k ? GOODS[k].n : _t('brak przynęty'),
+          miss: k ? null : _t('Weź na wyprawę warzywa, owoce albo paszę na przynętę.'),
           time: 1,
           cmd: ['trap', x, z, k],
         }

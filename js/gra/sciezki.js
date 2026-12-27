@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { PARTS, PATHS } from '../dane/parts.js';
 import { FL, key, inc } from './wspolne.js';
 import { NETB } from './instalacje.js';
+import { _t } from '../jezyk/t.js';
 
 const LONG = 60, // najdłuższy odcinek jednego planu
   YARD = 14, // największy bok placu
@@ -73,10 +74,14 @@ export class Paths {
       this.tc(x, z);
       n++;
     }
-    if (!n) return this.say('to', pl.id, 'Tędy ścieżka nie przejdzie. Wybierz wolne kratki.');
+    if (!n) return this.say('to', pl.id, _t('Tędy ścieżka nie przejdzie. Wybierz wolne kratki.'));
     this.tx('s');
     if (!now)
-      this.say('to', pl.id, `Plan gotowy: ${n} kratek. Potrzeba tyle samo sztuk: ${PARTS[t].n.toLowerCase()}. Stań obok i wybierz „Ułóż”.`);
+      this.say(
+        'to',
+        pl.id,
+        _t`Plan gotowy: ${n} kratek. Potrzeba tyle samo sztuk: ${PARTS[t].n.toLowerCase()}. Stań obok i wybierz „Ułóż”.`,
+      );
   }
   // ile materiału na ścieżkę jest w torbie i w ładunkach obok
   pathStock(t, x, z) {
@@ -148,7 +153,7 @@ export class Paths {
     for (const m in d.craft) inc(this.s.mat, m, -d.craft[m]);
     inc(this.s.inv, t, d.make);
     this.tx('s');
-    this.say('to', pl.id, `${PARTS[t].n}: gotowe ${d.make} sztuk.`);
+    this.say('to', pl.id, _t`${PARTS[t].n}: gotowe ${d.make} sztuk.`);
   }
   scanPlan(c, p, x, z, X, Z) {
     const n = this.pathStock(p.k, X, Z),
@@ -158,15 +163,15 @@ export class Paths {
       Z,
       0.1,
       n > 0
-        ? this.mk('pave', 'Ułóż', ['pave', x, z], { sub: `${name}, masz ${n}` })
+        ? this.mk('pave', _t('Ułóż'), ['pave', x, z], { sub: _t`${name}, masz ${n}` })
         : {
-            label: 'Ułóż',
-            sub: 'brak materiału',
-            miss: `Brakuje: ${name}. Kup przy tablicy albo zrób w warsztacie. Paleta z materiałem może stać obok.`,
+            label: _t('Ułóż'),
+            sub: _t('brak materiału'),
+            miss: _t`Brakuje: ${name}. Kup przy tablicy albo zrób w warsztacie. Paleta z materiałem może stać obok.`,
             time: 1,
           },
       0,
-      { label: 'Usuń plan', sub: '', time: 0.4, cmd: ['unpath', x, z], once: 1 },
+      { label: _t('Usuń plan'), sub: '', time: 0.4, cmd: ['unpath', x, z], once: 1 },
     );
   }
   // na ułożonej ścieżce idzie się i jeździ szybciej, na wydeptanej trochę
@@ -181,9 +186,9 @@ export class Paths {
       // na położonej rurze albo kablu: wykopuję; nowy odcinek zaczyna się obok i sam się łączy
       if (NETB[t] && this.netAt(x, z, t)) return this.t < (this.laidT || 0) ? undefined : this.send('netoff', t, x, z);
       if (!this.pathOk(x, z, t))
-        return this.app.toast(NETB[t] ? 'Tu się nie da. Wskaż inną kratkę.' : 'Tu nie zaczniesz ścieżki. Wybierz wolną kratkę.');
+        return this.app.toast(NETB[t] ? _t('Tu się nie da. Wskaż inną kratkę.') : _t('Tu nie zaczniesz ścieżki. Wybierz wolną kratkę.'));
       this.pA = [x, z];
-      this.app.toast('Początek zaznaczony. Wskaż koniec i naciśnij „Dotąd”.');
+      this.app.toast(_t('Początek zaznaczony. Wskaż koniec i naciśnij „Dotąd”.'));
       return;
     }
     this.laidT = this.t + 0.7; // podwójne kliknięcie nie wykopie tego, co właśnie ułożone

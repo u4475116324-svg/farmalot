@@ -10,6 +10,7 @@ import { PARTS, Batch, model, cargo } from '../dane/parts.js';
 import { GOODS, worth } from '../dane/data.js';
 import { R, V3, key, DIR, SPOTS, inc } from './wspolne.js';
 import { EL } from './instalacje.js';
+import { _t } from '../jezyk/t.js';
 
 const REST = [-Math.PI / 2, 1.5, 3.1]; // dźwig statku w podróży: złożony, wzdłuż pokładu, hak podniesiony
 export class Machines {
@@ -407,7 +408,7 @@ export class Machines {
         S.st = 'dock';
         S.t = 0;
         S.u = 0;
-        this.app.toast('Statek dobił do nabrzeża.');
+        this.app.toast(_t('Statek dobił do nabrzeża.'));
       }
     }
     if (S.st === 'out') {

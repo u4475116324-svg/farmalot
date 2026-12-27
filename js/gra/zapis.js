@@ -1,6 +1,7 @@
 // Zapis gry i zmiany przychodzące od gospodarza.
 // Metody trafiają do klasy Game (patrz game.js).
 // Świat gry. Gospodarz (albo gra solo) liczy wszystko; goście wysyłają polecenia i dostają wyniki.
+import { unpack } from '../jezyk/t.js';
 import { PARTS } from '../dane/parts.js';
 import { GOODS, KINDS, LANDS } from '../dane/data.js';
 import { VEH } from '../grafika/vehicles.js';
@@ -278,7 +279,7 @@ export class Saving {
       S.q = d.h[2] || [];
       this.load();
     }
-    if (d.f) for (const e of d.f) this.show(e);
+    if (d.f) for (const e of d.f) this.show(e.map(unpack)); // zdania od gospodarza w moim języku
   }
   moves(l) {
     const m = new Map(this.s.ani.map((a) => [a.i, a]));

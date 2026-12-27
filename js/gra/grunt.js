@@ -6,6 +6,7 @@ import { U, clamp, lerp } from '../grafika/engine.js';
 import { VEH, BOX } from '../grafika/vehicles.js';
 import { FL, R, V3, key, inc } from './wspolne.js';
 import { soakAt, frostAt } from './time.js';
+import { _t } from '../jezyk/t.js';
 
 // jak miękka ziemia zatrzymuje maszynę: powyżej tej liczby zaczyna się zakopywać
 const HOLD = { quad: 1.2, tractor: 2.05, loader: 0.72, combine: 0.62 },
@@ -16,14 +17,14 @@ const HOLD = { quad: 1.2, tractor: 2.05, loader: 0.72, combine: 0.62 },
   wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 export const groundText = (w, ice) =>
   ice
-    ? 'ziemia zamarznięta, twarda'
+    ? _t('ziemia zamarznięta, twarda')
     : w < 0.15
-      ? 'ziemia sucha'
+      ? _t('ziemia sucha')
       : w < 0.45
-        ? 'ziemia wilgotna'
+        ? _t('ziemia wilgotna')
         : w < 0.8
-          ? 'ziemia mokra, miejscami błoto'
-          : 'ziemia rozmokła, ciężkie maszyny się zakopują';
+          ? _t('ziemia mokra, miejscami błoto')
+          : _t('ziemia rozmokła, ciężkie maszyny się zakopują');
 
 export class Soil {
   // wilgoć całej okolicy, 0..1; wynika z zegara jak pogoda
@@ -90,13 +91,13 @@ export class Soil {
       if (Math.abs(this.vs) > 0.2) this.snk += dt * Math.min(0.45, 0.12 + 0.35 * (soft - h));
       if (this.snk > 0.25 && !this.snW) {
         this.snW = 1;
-        this.app.toast('Koła grzęzną! Zawróć na twardsze albo na żwir, zanim się zakopie.');
+        this.app.toast(_t('Koła grzęzną! Zawróć na twardsze albo na żwir, zanim się zakopie.'));
       }
       if (this.snk >= 1) {
         this.snk = 1;
         v.mk = 1;
         this.send('mud', v.i, 1);
-        this.app.toast('Zakopany. Wyciągnie go ciągnik z liną, możesz też wysiąść i odkopać koła albo podsypać żwirem.');
+        this.app.toast(_t('Zakopany. Wyciągnie go ciągnik z liną, możesz też wysiąść i odkopać koła albo podsypać żwirem.'));
         return 0;
       }
     } else {
@@ -125,7 +126,7 @@ export class Soil {
     v.mk = 0;
     v.dg = 1;
     this.tx('v');
-    this.say('to', pl.id, 'Koła odkopane. Wsiadaj i od razu wyjedź na twardsze.');
+    this.say('to', pl.id, _t('Koła odkopane. Wsiadaj i od razu wyjedź na twardsze.'));
   }
   // żwir pod koła: zostaje jako kawałek drogi
   c_strew(pl, i) {
@@ -230,7 +231,7 @@ export class Soil {
               inc(this.st, 'pullout');
               this.tx('v');
               this.say('fx', x, 0.2, z, 10, '#5b3d26', 2, 0.12);
-              if (v.dr) this.say('to', v.dr, 'Wyciągnięty! Zaciągnij go na twarde i odczep linę.');
+              if (v.dr) this.say('to', v.dr, _t('Wyciągnięty! Zaciągnij go na twarde i odczep linę.'));
             }
           }
           if (u.mk > 0 && R() < dt * 14) this.splash(x, z, r);
@@ -277,7 +278,7 @@ export class Soil {
     if (v.t !== 'tractor' || v.h) return null;
     if (v.ln) {
       const u = this.veh(v.ln);
-      return { label: 'Odczep linę', sub: u ? VEH[u.t].n.toLowerCase() : '', time: 0.4, cmd: ['unln', v.i], once: 1 };
+      return { label: _t('Odczep linę'), sub: u ? VEH[u.t].n.toLowerCase() : '', time: 0.4, cmd: ['unln', v.i], once: 1 };
     }
     let b = null,
       bd = 4.6;
@@ -294,12 +295,12 @@ export class Soil {
     if (!b) return null;
     const n = VEH[b.t].n.toLowerCase();
     return this.s.tools.rope > 0
-      ? { label: 'Zaczep linę', sub: b.mk > 0 ? n + ', zakopany' : n, time: 0.8, cmd: ['towln', v.i, b.i], once: 1, mk: b.mk }
+      ? { label: _t('Zaczep linę'), sub: b.mk > 0 ? n + _t(', zakopany') : n, time: 0.8, cmd: ['towln', v.i, b.i], once: 1, mk: b.mk }
       : {
-          label: 'Zaczep linę',
-          sub: 'brak liny',
+          label: _t('Zaczep linę'),
+          sub: _t('brak liny'),
           time: 0,
-          miss: 'Potrzebujesz liny. Zamów ją przy tablicy, w narzędziach.',
+          miss: _t('Potrzebujesz liny. Zamów ją przy tablicy, w narzędziach.'),
           once: 1,
           mk: b.mk,
         };
@@ -307,18 +308,18 @@ export class Soil {
   // pieszo przy zakopanej maszynie
   digAct(v) {
     return (this.s.inv.sc_zwir || 0) >= STREW
-      ? { label: 'Podsyp żwir', sub: `${STREW} z ${this.s.inv.sc_zwir}`, time: 2, cmd: ['strew', v.i], once: 1 }
-      : { label: 'Odkop', sub: VEH[v.t].n.toLowerCase(), time: 9, cmd: ['dig', v.i], once: 1 };
+      ? { label: _t('Podsyp żwir'), sub: _t`${STREW} z ${this.s.inv.sc_zwir}`, time: 2, cmd: ['strew', v.i], once: 1 }
+      : { label: _t('Odkop'), sub: VEH[v.t].n.toLowerCase(), time: 9, cmd: ['dig', v.i], once: 1 };
   }
   // pasek u góry podczas jazdy
   mudTip() {
     const v = this.drv();
     if (!v || this.soft === undefined) return null;
-    if (v.mk > 0) return ['Zakopany', this.roped(v.i) ? 'ciągnik cię wyciąga' : 'ciągnik z liną, odkopanie albo żwir'];
+    if (v.mk > 0) return [_t('Zakopany'), this.roped(v.i) ? _t('ciągnik cię wyciąga') : _t('ciągnik z liną, odkopanie albo żwir')];
     const h = this.holdOf(v, v.h && this.veh(v.h));
-    if (this.snk > 0.02) return ['Grzęźnie', `zakopany w ${Math.round(this.snk * 100)}%`];
-    if (this.soft > h) return ['Za grząsko', 'szukaj twardszej drogi'];
-    if (this.soft > h * 0.65) return ['Miękko', 'jedzie wolniej'];
+    if (this.snk > 0.02) return [_t('Grzęźnie'), _t`zakopany w ${Math.round(this.snk * 100)}%`];
+    if (this.soft > h) return [_t('Za grząsko'), _t('szukaj twardszej drogi')];
+    if (this.soft > h * 0.65) return [_t('Miękko'), _t('jedzie wolniej')];
     return null;
   }
   // uprawy: rozmokła ziemia spowalnia wzrost, wilgotna długo trzyma wodę, piach schnie szybciej

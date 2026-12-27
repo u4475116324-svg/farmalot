@@ -2,6 +2,7 @@
 // Z kodu powstaje wygląd: kolory, wzór, futro, rozmiar, budowa i nogi. Kod jest krótkim tekstem, więc da się go przesłać i wycenić.
 import * as THREE from 'three';
 import { ODDS } from './odds.js';
+import { _t, DOT } from '../jezyk/t.js';
 
 const V = 'a',
   c36 = (n) => Math.max(0, Math.min(35, Math.round(n))).toString(36),
@@ -34,24 +35,24 @@ export const okDna = (d) => typeof d === 'string' && /^a[0-9a-z]{40}$/.test(d);
 
 // wzory: nazwa, dominacja (większa wygrywa, więc rzadkie trzeba odziedziczyć po obojgu), punkty rzadkości
 export const PAT = {
-  0: ['jednolite', 9, 0],
-  1: ['łaty', 8, 0.2],
-  2: ['cętki', 4, 2.4],
-  3: ['rozetki', 2, 4.2],
-  4: ['prążki', 5, 1.8],
-  5: ['ciemny grzbiet', 7, 0.8],
-  6: ['podpalania', 6, 0.9],
-  7: ['pas', 6, 1.2],
-  8: ['nakrapianie', 7, 0.7],
-  9: ['znaczenia', 5, 1.3],
-  10: ['żyrafie łaty', 1, 5],
-  11: ['cieniowanie', 3, 2.8],
-  12: ['tęcza', 0, 7.5],
-  13: ['chimera', 0, 6.5],
-  14: ['marmurek', 4, 2.2],
-  15: ['gwiazdki', 1, 5],
+  0: [_t('jednolite'), 9, 0],
+  1: [_t('łaty'), 8, 0.2],
+  2: [_t('cętki'), 4, 2.4],
+  3: [_t('rozetki'), 2, 4.2],
+  4: [_t('prążki'), 5, 1.8],
+  5: [_t('ciemny grzbiet'), 7, 0.8],
+  6: [_t('podpalania'), 6, 0.9],
+  7: [_t('pas'), 6, 1.2],
+  8: [_t('nakrapianie'), 7, 0.7],
+  9: [_t('znaczenia'), 5, 1.3],
+  10: [_t('żyrafie łaty'), 1, 5],
+  11: [_t('cieniowanie'), 3, 2.8],
+  12: [_t('tęcza'), 0, 7.5],
+  13: [_t('chimera'), 0, 6.5],
+  14: [_t('marmurek'), 4, 2.2],
+  15: [_t('gwiazdki'), 1, 5],
 };
-const RARE = { 0: ['albinos'], 1: ['czarna perła'], 2: ['złote'] };
+const RARE = { 0: [_t('albinos')], 1: [_t('czarna perła')], 2: [_t('złote')] };
 
 const NAT = {
   cow: ['#fbf6ef', '#ead9b8', '#c9965c', '#a5502f', '#6e3a24', '#34302f', '#1f1d1f', '#8f8a86'],
@@ -196,16 +197,16 @@ export function randomDna(kind, seed) {
 }
 // dieta matki popycha geny młodego w jedną stronę: g to gen, d kierunek; opis pokazuje karta zwierzęcia
 export const MIX = [
-  { a: ['wheat', 'corn'], g: 'z', d: 1, t: 'większy rozmiar' },
-  { a: ['hay', 'cabbage'], g: 'f', d: 1, t: 'dłuższe futro' },
-  { a: ['apple', 'carrot'], g: 't', d: 1, t: 'dłuższe życie' },
-  { a: ['corn', 'carrot'], g: 'k', v: 2, t: 'szansa na złote umaszczenie' },
-  { a: ['beet', 'tomato'], g: 'k', v: 28, t: 'szansa na bajkowy kolor' },
-  { a: ['cabbage', 'beet'], g: 'p', t: 'nowe wzory' },
-  { a: ['wheat', 'carrot'], g: 'e', d: 1, t: 'większa wydajność' },
-  { a: ['hay', 'beet'], g: 'r', d: 1, t: 'większa odporność' },
-  { a: ['apple', 'tomato'], g: 'n', d: 1, t: 'większa płodność' },
-  { a: ['hay', 'tomato'], g: 'z', d: -1, t: 'mniejszy rozmiar' },
+  { a: ['wheat', 'corn'], g: 'z', d: 1, t: _t('większy rozmiar') },
+  { a: ['hay', 'cabbage'], g: 'f', d: 1, t: _t('dłuższe futro') },
+  { a: ['apple', 'carrot'], g: 't', d: 1, t: _t('dłuższe życie') },
+  { a: ['corn', 'carrot'], g: 'k', v: 2, t: _t('szansa na złote umaszczenie') },
+  { a: ['beet', 'tomato'], g: 'k', v: 28, t: _t('szansa na bajkowy kolor') },
+  { a: ['cabbage', 'beet'], g: 'p', t: _t('nowe wzory') },
+  { a: ['wheat', 'carrot'], g: 'e', d: 1, t: _t('większa wydajność') },
+  { a: ['hay', 'beet'], g: 'r', d: 1, t: _t('większa odporność') },
+  { a: ['apple', 'tomato'], g: 'n', d: 1, t: _t('większa płodność') },
+  { a: ['hay', 'tomato'], g: 'z', d: -1, t: _t('mniejszy rozmiar') },
 ];
 // di: udziały karmy z ostatnich posiłków {siano: 0.4, ...}, q: jakość 0..1; wynik: [mieszanki z siłą, ocena diety 0..1]
 export function diet(di, q = 0.5) {
@@ -306,19 +307,25 @@ export const klass = (o) => {
 };
 export const oneIn = (o) => {
   const n = Math.pow(10, o);
-  if (n < 1.5) return 'częsty zestaw genów';
-  const f = (v, u) => (v < 10 ? v.toFixed(1).replace('.', ',').replace(',0', '') : Math.round(v)) + u;
+  if (n < 1.5) return _t('częsty zestaw genów');
+  const f = (v, u) =>
+    (v < 10
+      ? v
+          .toFixed(1)
+          .replace('.', DOT)
+          .replace(DOT + '0', '')
+      : Math.round(v)) + u;
   return (
-    'szansa 1 na ' +
+    _t('szansa 1 na ') +
     (n < 1000
       ? Math.round(n)
       : n < 1e6
-        ? f(n / 1e3, ' tys.')
+        ? f(n / 1e3, _t(' tys.'))
         : n < 1e9
-          ? f(n / 1e6, ' mln')
+          ? f(n / 1e6, _t(' mln'))
           : n < 1e12
-            ? f(n / 1e9, ' mld')
-            : f(n / 1e12, ' bln'))
+            ? f(n / 1e9, _t(' mld'))
+            : f(n / 1e12, _t(' bln')))
   );
 };
 
@@ -448,9 +455,9 @@ export function look(kind, dna) {
   const hid = [];
   if (other !== type) hid.push(PAT[other][0]);
   for (const v of [k1, k2]) if (v < 3 && rare < 0) hid.push(RARE[v][0]);
-  if (s.magic === 2 && mg === 1) hid.push('bajkowy kolor');
+  if (s.magic === 2 && mg === 1) hid.push(_t('bajkowy kolor'));
   const [f1, f2] = A('f');
-  if (Math.max(f1, f2) > 24 && fur < 0.5) hid.push('długie futro');
+  if (Math.max(f1, f2) > 24 && fur < 0.5) hid.push(_t('długie futro'));
   L.hidden = [...new Set(hid)];
   L.A = [...base, type + L.cov * 0.98];
   L.B = [...pat, L.dens];
@@ -463,37 +470,37 @@ export function look(kind, dna) {
 
 /* ---------- słowa ---------- */
 const NAMES = [
-    ['białe', '#fffaf2'],
-    ['kremowe', '#ecd9b4'],
-    ['płowe', '#c9a06a'],
-    ['rude', '#c8702f'],
-    ['kasztanowe', '#a04a2a'],
-    ['brązowe', '#7a4a30'],
-    ['czekoladowe', '#4a3226'],
-    ['czarne', '#262324'],
-    ['grafitowe', '#5a5a60'],
-    ['szare', '#8f8f92'],
-    ['srebrne', '#c2c4c8'],
-    ['złote', '#e0a83a'],
-    ['różowe', '#f0a0b8'],
-    ['brzoskwiniowe', '#f2b48e'],
+    [_t('białe'), '#fffaf2'],
+    [_t('kremowe'), '#ecd9b4'],
+    [_t('płowe'), '#c9a06a'],
+    [_t('rude'), '#c8702f'],
+    [_t('kasztanowe'), '#a04a2a'],
+    [_t('brązowe'), '#7a4a30'],
+    [_t('czekoladowe'), '#4a3226'],
+    [_t('czarne'), '#262324'],
+    [_t('grafitowe'), '#5a5a60'],
+    [_t('szare'), '#8f8f92'],
+    [_t('srebrne'), '#c2c4c8'],
+    [_t('złote'), '#e0a83a'],
+    [_t('różowe'), '#f0a0b8'],
+    [_t('brzoskwiniowe'), '#f2b48e'],
   ],
   FAIRY = [
-    ['czerwone', '#e05a5a'],
-    ['koralowe', '#f08a6a'],
-    ['pomarańczowe', '#f0a24a'],
-    ['żółte', '#f0d85a'],
-    ['limonkowe', '#b8e05a'],
-    ['zielone', '#6acb6a'],
-    ['miętowe', '#7ee0b8'],
-    ['turkusowe', '#5cc8c8'],
-    ['błękitne', '#7ab8f0'],
-    ['niebieskie', '#6a80e8'],
-    ['fioletowe', '#9a6ae0'],
-    ['lawendowe', '#c0a0f0'],
-    ['malinowe', '#e05aa0'],
-    ['różowe', '#f59ac8'],
-    ['pudrowe', '#f8c8d8'],
+    [_t('czerwone'), '#e05a5a'],
+    [_t('koralowe'), '#f08a6a'],
+    [_t('pomarańczowe'), '#f0a24a'],
+    [_t('żółte'), '#f0d85a'],
+    [_t('limonkowe'), '#b8e05a'],
+    [_t('zielone'), '#6acb6a'],
+    [_t('miętowe'), '#7ee0b8'],
+    [_t('turkusowe'), '#5cc8c8'],
+    [_t('błękitne'), '#7ab8f0'],
+    [_t('niebieskie'), '#6a80e8'],
+    [_t('fioletowe'), '#9a6ae0'],
+    [_t('lawendowe'), '#c0a0f0'],
+    [_t('malinowe'), '#e05aa0'],
+    [_t('różowe'), '#f59ac8'],
+    [_t('pudrowe'), '#f8c8d8'],
   ];
 const near = (c, l) => {
   let b = '',
@@ -508,54 +515,63 @@ const near = (c, l) => {
   }
   return b;
 };
-export const TIER = Array.from({ length: 10 }, (_, i) => 'klasa ' + (i + 1)),
+export const TIER = Array.from({ length: 10 }, (_, i) => _t('klasa ') + (i + 1)),
   TIERC = ['#78857e', '#5d8a55', '#33885e', '#1f8390', '#2f6fb8', '#5458bf', '#8447b8', '#b03a8c', '#c23b33', '#b0730a'],
   TIERV = [1, 1.12, 1.3, 1.6, 2.1, 3, 4.8, 8.5, 16, 36];
 export function coat(L) {
-  if (L.rare === 0) return 'albinos';
+  if (L.rare === 0) return _t('albinos');
   const l = L.magic ? [...FAIRY] : NAMES,
-    a = L.rare === 2 ? 'złote' : L.rare === 1 ? 'czarne' : near(L.base, l),
+    a = L.rare === 2 ? _t('złote') : L.rare === 1 ? _t('czarne') : near(L.base, l),
     b = near(L.pat, l),
     same = a === b;
-  if (L.rare === 1) return 'czarna perła';
+  if (L.rare === 1) return _t('czarna perła');
   return {
     0: a,
-    1: same ? `${a}, łaciate` : `${a} w ${b} łaty`,
-    2: `${a} w ${b} cętki`,
-    3: `${a} w ${b} rozetki`,
-    4: `${a} w ${b} prążki`,
-    5: `${a}, na grzbiecie ${b}`,
-    6: `${a}, od spodu ${b}`,
-    7: `${a} z pasem, pas ${b}`,
-    8: `${a}, ${b} nakrapiane`,
-    9: `${a}, głowa i nogi ${b}`,
-    10: `${a} w ${b} żyrafie łaty`,
-    11: `${a}, przechodzące w ${b}`,
-    12: 'tęczowe',
-    13: `pół ${a}, pół ${b}`,
-    14: `${a} w ${b} marmurkowe smugi`,
-    15: `${a} w ${b} gwiazdki`,
+    1: same ? _t`${a}, łaciate` : _t`${a} w ${b} łaty`,
+    2: _t`${a} w ${b} cętki`,
+    3: _t`${a} w ${b} rozetki`,
+    4: _t`${a} w ${b} prążki`,
+    5: _t`${a}, na grzbiecie ${b}`,
+    6: _t`${a}, od spodu ${b}`,
+    7: _t`${a} z pasem, pas ${b}`,
+    8: _t`${a}, ${b} nakrapiane`,
+    9: _t`${a}, głowa i nogi ${b}`,
+    10: _t`${a} w ${b} żyrafie łaty`,
+    11: _t`${a}, przechodzące w ${b}`,
+    12: _t('tęczowe'),
+    13: _t`pół ${a}, pół ${b}`,
+    14: _t`${a} w ${b} marmurkowe smugi`,
+    15: _t`${a} w ${b} gwiazdki`,
   }[L.type];
 }
-export const furName = (L) => (L.fur > 0.72 ? 'bardzo długie' : L.fur > 0.45 ? 'długie' : L.fur > 0.18 ? 'średnie' : 'krótkie');
+export const furName = (L) =>
+  L.fur > 0.72 ? _t('bardzo długie') : L.fur > 0.45 ? _t('długie') : L.fur > 0.18 ? _t('średnie') : _t('krótkie');
 export const kgOf = (L) => Math.pow(L.size, 2.5) * L.build * mix(0.94, 1.05, (L.leg - 0.6) / 0.7);
 export const sizeName = (L) =>
-  L.size > 1.13 ? 'bardzo duże' : L.size > 1.05 ? 'duże' : L.size < 0.87 ? 'maleńkie' : L.size < 0.95 ? 'małe' : 'średnie';
+  L.size > 1.13
+    ? _t('bardzo duże')
+    : L.size > 1.05
+      ? _t('duże')
+      : L.size < 0.87
+        ? _t('maleńkie')
+        : L.size < 0.95
+          ? _t('małe')
+          : _t('średnie');
 
 /* ---------- co geny dają na wyprawie: wierzchowiec i zwierzę juczne, wartości 0..1 ---------- */
 const PERK = {
-  4: ['Kamuflaż', 'dzikie zwierzęta zauważają cię później', 'hide'],
-  3: ['Kamuflaż', 'dzikie zwierzęta zauważają cię później', 'hide'],
-  10: ['Kamuflaż', 'dzikie zwierzęta zauważają cię później', 'hide'],
-  12: ['Urok', 'przynęta wabi z dalsza', 'charm'],
-  15: ['Urok', 'przynęta wabi z dalsza', 'charm'],
-  13: ['Zryw', 'wolniej się męczy w galopie', 'dash'],
-  14: ['Zryw', 'wolniej się męczy w galopie', 'dash'],
+  4: [_t('Kamuflaż'), _t('dzikie zwierzęta zauważają cię później'), 'hide'],
+  3: [_t('Kamuflaż'), _t('dzikie zwierzęta zauważają cię później'), 'hide'],
+  10: [_t('Kamuflaż'), _t('dzikie zwierzęta zauważają cię później'), 'hide'],
+  12: [_t('Urok'), _t('przynęta wabi z dalsza'), 'charm'],
+  15: [_t('Urok'), _t('przynęta wabi z dalsza'), 'charm'],
+  13: [_t('Zryw'), _t('wolniej się męczy w galopie'), 'dash'],
+  14: [_t('Zryw'), _t('wolniej się męczy w galopie'), 'dash'],
 };
 const PR = {
-  0: ['Śnieżny', 'zimą nie traci sił', 'ice'],
-  1: ['Nocny łowca', 'nocą prawie cię nie widać', 'dark'],
-  2: ['Szczęście', 'lasso i sieć trafiają częściej', 'luck'],
+  0: [_t('Śnieżny'), _t('zimą nie traci sił'), 'ice'],
+  1: [_t('Nocny łowca'), _t('nocą prawie cię nie widać'), 'dark'],
+  2: [_t('Szczęście'), _t('lasso i sieć trafiają częściej'), 'luck'],
 };
 export function gear(L) {
   const c = (v) => cl(v),

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { CROPS } from '../dane/data.js';
 import { wind } from '../grafika/engine.js';
+import { _t, EN } from '../jezyk/t.js';
 
 const P = { s: 0, c: 1, v: 2, y: 3, t: 4, r: 5, m: 6 }; // s wielkość, c kolor, v smak, y plenność, t tempo wzrostu, r odporność na suszę, m odcień
 const LEN = 14,
@@ -18,52 +19,52 @@ export const seedKey = (k) => {
 // kolory od najzwyklejszego do najrzadszego; zwyklejszy wygrywa, więc rzadki trzeba dostać po obu stronach
 const TONE = {
   carrot: [
-    ['pomarańczowa', '#f07a24'],
-    ['żółta', '#f4c430'],
-    ['czerwona', '#d8352a'],
-    ['biała', '#f6ead0'],
-    ['fioletowa', '#75358f'],
-    ['czarna', '#3a2140'],
+    [_t('pomarańczowa'), '#f07a24'],
+    [_t('żółta'), '#f4c430'],
+    [_t('czerwona'), '#d8352a'],
+    [_t('biała'), '#f6ead0'],
+    [_t('fioletowa'), '#75358f'],
+    [_t('czarna'), '#3a2140'],
   ],
   beet: [
-    ['ciemnoczerwony', '#a3204a'],
-    ['różowy', '#e8568f'],
-    ['pomarańczowy', '#ea8430'],
-    ['złoty', '#edbd3c'],
-    ['biały', '#f6e8e0'],
-    ['czarny', '#451330'],
+    [_t('ciemnoczerwony'), '#a3204a'],
+    [_t('różowy'), '#e8568f'],
+    [_t('pomarańczowy'), '#ea8430'],
+    [_t('złoty'), '#edbd3c'],
+    [_t('biały'), '#f6e8e0'],
+    [_t('czarny'), '#451330'],
   ],
   cabbage: [
-    ['zielona', '#a9d977'],
-    ['jasna', '#dcec92'],
-    ['sinozielona', '#7ccba8'],
-    ['fioletowa', '#9150a4'],
-    ['czerwona', '#bd4370'],
-    ['błękitna', '#7db0e4'],
+    [_t('zielona'), '#a9d977'],
+    [_t('jasna'), '#dcec92'],
+    [_t('sinozielona'), '#7ccba8'],
+    [_t('fioletowa'), '#9150a4'],
+    [_t('czerwona'), '#bd4370'],
+    [_t('błękitna'), '#7db0e4'],
   ],
   tomato: [
-    ['czerwony', '#e5342f'],
-    ['pomarańczowy', '#f28a2a'],
-    ['żółty', '#f6cc36'],
-    ['różowy', '#f57f9f'],
-    ['zielony', '#9fd640'],
-    ['czarny', '#47202a'],
+    [_t('czerwony'), '#e5342f'],
+    [_t('pomarańczowy'), '#f28a2a'],
+    [_t('żółty'), '#f6cc36'],
+    [_t('różowy'), '#f57f9f'],
+    [_t('zielony'), '#9fd640'],
+    [_t('czarny'), '#47202a'],
   ],
   corn: [
-    ['żółta', '#f7cf3e'],
-    ['biała', '#f9f1d8'],
-    ['pomarańczowa', '#f3982e'],
-    ['czerwona', '#bb322c'],
-    ['fioletowa', '#7340a4'],
-    ['niebieska', '#3f62b8'],
+    [_t('żółta'), '#f7cf3e'],
+    [_t('biała'), '#f9f1d8'],
+    [_t('pomarańczowa'), '#f3982e'],
+    [_t('czerwona'), '#bb322c'],
+    [_t('fioletowa'), '#7340a4'],
+    [_t('niebieska'), '#3f62b8'],
   ],
   wheat: [
-    ['złota', '#f6cc52'],
-    ['jasna', '#f8ebb4'],
-    ['ruda', '#cf7c38'],
-    ['czerwona', '#b8503a'],
-    ['fioletowa', '#80509a'],
-    ['czarna', '#443833'],
+    [_t('złota'), '#f6cc52'],
+    [_t('jasna'), '#f8ebb4'],
+    [_t('ruda'), '#cf7c38'],
+    [_t('czerwona'), '#b8503a'],
+    [_t('fioletowa'), '#80509a'],
+    [_t('czarna'), '#443833'],
   ],
 };
 const MASC = { beet: 1, tomato: 1 };
@@ -136,13 +137,26 @@ export function plant(kind, d) {
     two: Math.abs(d36(d, 2) - d36(d, 3)) > 11,
   };
   const m = MASC[kind];
-  L.big = s > 0.84 ? (m ? 'olbrzymi' : 'olbrzymia') : s > 0.6 ? (m ? 'duży' : 'duża') : s < 0.2 ? (m ? 'drobny' : 'drobna') : '';
-  L.name = `${CROPS[kind].n} ${L.tone}${L.big ? ', ' + L.big : ''}`;
+  L.big =
+    s > 0.84
+      ? m
+        ? _t('olbrzymi')
+        : _t('olbrzymia')
+      : s > 0.6
+        ? m
+          ? _t('duży')
+          : _t('duża')
+        : s < 0.2
+          ? m
+            ? _t('drobny')
+            : _t('drobna')
+          : '';
+  L.name = EN ? `${L.big ? L.big + ' ' : ''}${L.tone} ${CROPS[kind].n}` : `${CROPS[kind].n} ${L.tone}${L.big ? ', ' + L.big : ''}`;
   L.text = [
-    [v, 'smak'],
-    [y, 'plenność'],
-    [t, 'tempo'],
-    [r, 'susza'],
+    [v, _t('smak')],
+    [y, _t('plenność')],
+    [t, _t('tempo')],
+    [r, _t('susza')],
   ]
     .map(([x, n]) => `${n} ${Math.round(x * 100)}`)
     .join(', ');

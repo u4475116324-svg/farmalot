@@ -4,17 +4,18 @@ import { look, coat, TIER, TIERC, oneIn, diet, gear, sizeName, furName } from '.
 import { traits, genome, code, forecast, OKO, p2 } from '../genetyka/badanie.js';
 import { nice } from '../genetyka/cert.js';
 import { WAY, slotsOf } from '../gra/wild.js';
+import { _t, DOT } from '../jezyk/t.js';
 
 const TABS = [
-    ['stan', 'Stan'],
-    ['cialo', 'Ciało'],
-    ['geny', 'Geny'],
-    ['para', 'Para'],
+    ['stan', _t('Stan')],
+    ['cialo', _t('Ciało')],
+    ['geny', _t('Geny')],
+    ['para', _t('Para')],
   ],
   pc = (v) => p2(v * 100),
   lat = (v) => {
     v = Math.round(v);
-    return v + (v === 1 ? ' rok' : v % 10 > 1 && v % 10 < 5 && (v % 100 < 12 || v % 100 > 14) ? ' lata' : ' lat');
+    return v + (v === 1 ? _t(' rok') : v % 10 > 1 && v % 10 < 5 && (v % 100 < 12 || v % 100 > 14) ? _t(' lata') : _t(' lat'));
   };
 
 export function zwierze({ $, el, face, shoot, openSheet, world, isOpen, back }) {
@@ -52,7 +53,13 @@ export function zwierze({ $, el, face, shoot, openSheet, world, isOpen, back }) 
       el('em', '', t.lo === t.hi ? p2(t.v) : `${t.lo}–${t.hi}%`),
       bar(t.lo, t.hi),
       ...(t.text
-        ? [el('p', 'mut', `${t.text}. ${['size', 'build', 'leg', 'fur'].includes(t.id) ? 'Więcej' : 'Lepiej'} niż u ${t.p}% gatunku`)]
+        ? [
+            el(
+              'p',
+              'mut',
+              _t`${t.text}. ${['size', 'build', 'leg', 'fur'].includes(t.id) ? _t('Więcej') : _t('Lepiej')} niż u ${t.p}% gatunku`,
+            ),
+          ]
         : []),
     );
     return e;
@@ -77,9 +84,9 @@ export function zwierze({ $, el, face, shoot, openSheet, world, isOpen, back }) 
       o = [];
     if (a.wild) {
       o.push(
-        line('Zaufanie', Math.round(a.T * 100) + '%', bar(0, a.T * 100, 'v')),
-        line('Jak złapać', WAY[a.k] ? WAY[a.k].t : 'podchodź powoli'),
-        line('Lubi', D.like.map((q) => GOODS[q].n).join(', ')),
+        line(_t('Zaufanie'), Math.round(a.T * 100) + '%', bar(0, a.T * 100, 'v')),
+        line(_t('Jak złapać'), WAY[a.k] ? WAY[a.k].t : _t('podchodź powoli')),
+        line(_t('Lubi'), D.like.map((q) => GOODS[q].n).join(', ')),
       );
       return o;
     }
@@ -88,33 +95,33 @@ export function zwierze({ $, el, face, shoot, openSheet, world, isOpen, back }) 
       V = w.appraise(a),
       sure = a.xm & 1,
       g = (n, v) => line(n, Math.round((v ?? 0) * 100) + '%', bar(0, (v ?? 0) * 100, v < 0.3 ? 'v low' : 'v'));
-    o.push(g('Zdrowie', a.hl ?? 1), g('Najedzenie', a.n1), g('Napojenie', a.n2));
-    if (D.big) o.push(g('Pielęgnacja', a.n3));
+    o.push(g(_t('Zdrowie'), a.hl ?? 1), g(_t('Najedzenie'), a.n1), g(_t('Napojenie'), a.n2));
+    if (D.big) o.push(g(_t('Pielęgnacja'), a.n3));
     if (!D.pet)
       o.push(
         line(
-          'Pastwisko',
+          _t('Pastwisko'),
           a.gz > 0.08
-            ? `${a.gz > 0.7 ? 'bardzo dobre' : a.gz > 0.4 ? 'dobre' : 'słabe'}, wydajność +${Math.round(a.gz * 15)}%`
-            : 'nie korzysta',
+            ? _t`${a.gz > 0.7 ? _t('bardzo dobre') : a.gz > 0.4 ? _t('dobre') : _t('słabe')}, wydajność +${Math.round(a.gz * 15)}%`
+            : _t('nie korzysta'),
         ),
       );
-    o.push(g('Wypoczynek', a.rs ?? 0.8), g('Zaufanie', a.T));
-    if (D.ride) o.push(g('Wyszkolenie', a.tr || 0));
-    o.push(el('h3', '', 'Wiek i waga'));
-    o.push(line('Wiek', a.y < 1 ? `${Math.max(1, Math.round(a.y * 12))} mies.` : lat(a.y)));
-    if (a.ag !== undefined) o.push(line('Dorastanie', Math.round(a.ag * 100) + '%', bar(0, a.ag * 100, 'v')));
+    o.push(g(_t('Wypoczynek'), a.rs ?? 0.8), g(_t('Zaufanie'), a.T));
+    if (D.ride) o.push(g(_t('Wyszkolenie'), a.tr || 0));
+    o.push(el('h3', '', _t('Wiek i waga')));
+    o.push(line(_t('Wiek'), a.y < 1 ? _t`${Math.max(1, Math.round(a.y * 12))} mies.` : lat(a.y)));
+    if (a.ag !== undefined) o.push(line(_t('Dorastanie'), Math.round(a.ag * 100) + '%', bar(0, a.ag * 100, 'v')));
     const r = sure ? 0.08 : 0.3;
-    o.push(line('Dożyje', `${Math.floor(life * (1 - r))}–${Math.ceil(life * (1 + r))} lat`));
-    o.push(line('Waga', `${a.kg >= 10 ? Math.round(a.kg) : a.kg.toFixed(1).replace('.', ',')} kg`));
-    o.push(el('h3', '', 'Dieta'));
-    o.push(line('Ocena diety', `${Math.round(E.score * 5)} na 5`, bar(0, E.score * 100, 'v')));
+    o.push(line(_t('Dożyje'), _t`${Math.floor(life * (1 - r))}–${Math.ceil(life * (1 + r))} lat`));
+    o.push(line(_t('Waga'), _t`${a.kg >= 10 ? Math.round(a.kg) : a.kg.toFixed(1).replace('.', DOT)} kg`));
+    o.push(el('h3', '', _t('Dieta')));
+    o.push(line(_t('Ocena diety'), _t`${Math.round(E.score * 5)} na 5`, bar(0, E.score * 100, 'v')));
     const eat = Object.entries(a.di || {}).sort((p, q) => q[1] - p[1]),
       s = eat.reduce((x, y) => x + y[1], 0);
     if (s > 0.05)
       o.push(
         line(
-          'Ostatnio je',
+          _t('Ostatnio je'),
           eat
             .slice(0, 4)
             .map(([k, v]) => `${GOODS[k] ? GOODS[k].n : k} ${Math.round((v / s) * 100)}%`)
@@ -122,35 +129,35 @@ export function zwierze({ $, el, face, shoot, openSheet, world, isOpen, back }) 
         ),
       );
     if (a.sx === 'f' && D.br) {
-      o.push(line('Wpływ na młode', E.mix.length ? E.mix.map((m) => m.t).join(', ') : 'żaden, mieszaj dwie karmy'));
+      o.push(line(_t('Wpływ na młode'), E.mix.length ? E.mix.map((m) => m.t).join(', ') : _t('żaden, mieszaj dwie karmy')));
       if (a.br > 0)
         o.push(
           line(
-            'Do narodzin',
+            _t('Do narodzin'),
             Math.round(Math.min(1, a.br / W().brood(D)) * 100) + '%',
             bar(0, Math.min(1, a.br / W().brood(D)) * 100, 'v'),
           ),
         );
     }
-    o.push(el('h3', '', `Wartość: około ${V.sum} monet`));
+    o.push(el('h3', '', _t`Wartość: około ${V.sum} monet`));
     o.push(
-      line('Gatunek', String(Math.round(V.kind))),
-      line('Geny', String(Math.round(V.gene))),
-      line('Praca hodowcy', String(Math.round(V.work))),
+      line(_t('Gatunek'), String(Math.round(V.kind))),
+      line(_t('Geny'), String(Math.round(V.gene))),
+      line(_t('Praca hodowcy'), String(Math.round(V.work))),
     );
-    if (a.sd) o.push(line(a.sd > 1 ? 'Siodło robocze' : 'Siodło', `uciągnie ${w.pull(a)}, przypięte ${w.pulled(a)}`));
+    if (a.sd) o.push(line(a.sd > 1 ? _t('Siodło robocze') : _t('Siodło'), _t`uciągnie ${w.pull(a)}, przypięte ${w.pulled(a)}`));
     const by = (u) => u && w.s.ani.find((q) => q.u === u),
       [m, f] = a.pa || [],
       kids = a.u ? w.s.ani.filter((q) => q.pa && q.pa.includes(a.u)) : [];
-    o.push(el('h3', '', 'Rodzina'));
-    o.push(line('Pokolenie', a.gn ? `${a.gn} z twojej hodowli` : 'nie z hodowli'));
-    if (a.pa) o.push(link('Matka', by(m)), link('Ojciec', by(f)));
-    o.push(line('Młode w stadzie', String(kids.length)));
-    for (const k of kids.slice(0, 6)) o.push(link(k.ag !== undefined ? 'młode' : 'potomek', k));
-    if (a.u) o.push(el('p', 'mut', `Nr ${nice(a.u)}`));
+    o.push(el('h3', '', _t('Rodzina')));
+    o.push(line(_t('Pokolenie'), a.gn ? _t`${a.gn} z twojej hodowli` : _t('nie z hodowli')));
+    if (a.pa) o.push(link(_t('Matka'), by(m)), link(_t('Ojciec'), by(f)));
+    o.push(line(_t('Młode w stadzie'), String(kids.length)));
+    for (const k of kids.slice(0, 6)) o.push(link(k.ag !== undefined ? _t('młode') : _t('potomek'), k));
+    if (a.u) o.push(el('p', 'mut', _t`Nr ${nice(a.u)}`));
     return o;
     function link(n, q) {
-      if (!q) return line(n, 'już nie ma w stadzie');
+      if (!q) return line(n, _t('już nie ma w stadzie'));
       const e = el('button', 'fact lnk');
       e.append(el('span', '', n), el('b', '', who(q)));
       e.onclick = () => open(q);
@@ -164,23 +171,23 @@ export function zwierze({ $, el, face, shoot, openSheet, world, isOpen, back }) 
       sure = a.xm & 1,
       lv = w.eyeLv(),
       o = [
-        el('p', '', `Umaszczenie: ${coat(L)}. Zwierzę ${sizeName(L)}, futro ${furName(L)}.`),
+        el('p', '', _t`Umaszczenie: ${coat(L)}. Zwierzę ${sizeName(L)}, futro ${furName(L)}.`),
         el(
           'p',
           'mut',
           sure
-            ? 'Zmierzone lupą. 0% to najsłabszy możliwy wynik u tego gatunku, 100% najmocniejszy.'
-            : `Ocena na oko (oko hodowcy ${lv} z 5), stąd widełki${OKO[lv] ? '' : ' już dokładne'}. Oko ćwiczysz, badając kolejne zwierzęta.`,
+            ? _t('Zmierzone lupą. 0% to najsłabszy możliwy wynik u tego gatunku, 100% najmocniejszy.')
+            : _t`Ocena na oko (oko hodowcy ${lv} z 5), stąd widełki${OKO[lv] ? '' : _t(' już dokładne')}. Oko ćwiczysz, badając kolejne zwierzęta.`,
         ),
       ];
-    if (!sure) o.push(...exam(a, 1, 'Obejrzyj przez lupę'));
+    if (!sure) o.push(...exam(a, 1, _t('Obejrzyj przez lupę')));
     o.push(...traits(a.k, a.d, sure, lv).map(rowTr));
     const gr = gear(L),
       sl = slotsOf(a);
     if ((KINDS[a.k].ride || sl) && !a.wild) {
-      o.push(el('h3', '', 'Na wyprawie'));
-      if (sl) o.push(line('Miejsca na klatki', String(sl)));
-      if (gr.perk) o.push(line('Talent', gr.perk));
+      o.push(el('h3', '', _t('Na wyprawie')));
+      if (sl) o.push(line(_t('Miejsca na klatki'), String(sl)));
+      if (gr.perk) o.push(line(_t('Talent'), gr.perk));
     }
     return o;
   }
@@ -191,34 +198,42 @@ export function zwierze({ $, el, face, shoot, openSheet, world, isOpen, back }) 
         el(
           'p',
           '',
-          'Każdy gen ma dwie wersje: jedną od matki, drugą od ojca. Młode dostaje po jednej losowej od każdego rodzica. Część wersji się nie ujawnia, a może wyjść dopiero u młodych.',
+          _t(
+            'Każdy gen ma dwie wersje: jedną od matki, drugą od ojca. Młode dostaje po jednej losowej od każdego rodzica. Część wersji się nie ujawnia, a może wyjść dopiero u młodych.',
+          ),
         ),
-        ...exam(a, 2, `Zbadaj geny za ${world().labCost(world().me.G.position)} monet`),
-        el('p', 'mut', a.xm & 1 ? '' : 'Kolejność: lupa przy zwierzęciu, potem gabinet.'),
+        ...exam(a, 2, _t`Zbadaj geny za ${world().labCost(world().me.G.position)} monet`),
+        el('p', 'mut', a.xm & 1 ? '' : _t('Kolejność: lupa przy zwierzęciu, potem gabinet.')),
       ];
     const o = [];
     {
       const d = document.createElement('details'),
-        t = el('summary', '', 'Jak to czytać?');
+        t = el('summary', '', _t('Jak to czytać?'));
       d.className = 'help';
       d.append(
         t,
         el(
           'p',
           '',
-          'Każdy gen zwierzę ma w dwóch wersjach obok siebie: po lewej od matki, po prawej od ojca. To, co widzisz na zwierzęciu, powstaje z obu naraz i jest podane jako Wynik.',
+          _t(
+            'Każdy gen zwierzę ma w dwóch wersjach obok siebie: po lewej od matki, po prawej od ojca. To, co widzisz na zwierzęciu, powstaje z obu naraz i jest podane jako Wynik.',
+          ),
         ),
         el(
           'p',
           '',
-          'Młode dostaje od każdego rodzica tylko jedną z jego dwóch wersji, losową. Dlatego dwa podobne zwierzęta mogą mieć zupełnie różne młode.',
+          _t(
+            'Młode dostaje od każdego rodzica tylko jedną z jego dwóch wersji, losową. Dlatego dwa podobne zwierzęta mogą mieć zupełnie różne młode.',
+          ),
         ),
         el(
           'p',
           '',
-          'Kod, na przykład H-3K, to nazwa genu i jego dwie wersje. Wersji jest 36: od 0 do 9 i od A do Z. Te same znaki to dokładnie ta sama wersja, więc po kodzie poznasz, co się powtarza w rodzinie.',
+          _t(
+            'Kod, na przykład H-3K, to nazwa genu i jego dwie wersje. Wersji jest 36: od 0 do 9 i od A do Z. Te same znaki to dokładnie ta sama wersja, więc po kodzie poznasz, co się powtarza w rodzinie.',
+          ),
         ),
-        el('p', '', 'Pasek pokazuje, jak mocna jest wersja: 0% to wersja 0, a 100% to wersja Z.'),
+        el('p', '', _t('Pasek pokazuje, jak mocna jest wersja: 0% to wersja 0, a 100% to wersja Z.')),
       );
       o.push(d);
     }
@@ -232,7 +247,10 @@ export function zwierze({ $, el, face, shoot, openSheet, world, isOpen, back }) 
         for (const j of [0, 1]) {
           const c = el('div', 'al'),
             cap = el('div', 'cap');
-          cap.append(el('span', '', j ? 'ojciec' : 'matka'), el('b', '', g.c ? g.c[j] : g.type === 'słupek' ? p2(g.p[j]) : g.id[j]));
+          cap.append(
+            el('span', '', j ? _t('ojciec') : _t('matka')),
+            el('b', '', g.c ? g.c[j] : g.type === 'słupek' ? p2(g.p[j]) : g.id[j]),
+          );
           c.append(cap);
           if (g.c) {
             const s = el('i', 'swt');
@@ -244,14 +262,14 @@ export function zwierze({ $, el, face, shoot, openSheet, world, isOpen, back }) 
         }
         e.append(h, two);
         if (g.out) {
-          const w = el('p', 'out', 'Wynik: '),
+          const w = el('p', 'out', _t('Wynik: ')),
             s = el('i', 'dotc');
           s.style.background = g.out;
           w.append(s, el('b', '', g.out));
           e.append(w);
         }
         if (g.mid !== undefined) {
-          const w = el('p', 'out', 'Wynik: ');
+          const w = el('p', 'out', _t('Wynik: '));
           w.append(el('b', '', p2(g.mid)));
           e.append(w);
         }
@@ -259,7 +277,7 @@ export function zwierze({ $, el, face, shoot, openSheet, world, isOpen, back }) 
         o.push(e);
       }
     }
-    o.push(el('h3', '', 'Pełny kod genetyczny'), el('code', 'dna', code(a.d)));
+    o.push(el('h3', '', _t('Pełny kod genetyczny')), el('code', 'dna', code(a.d)));
     return o;
   }
 
@@ -267,13 +285,14 @@ export function zwierze({ $, el, face, shoot, openSheet, world, isOpen, back }) 
     const w = W(),
       D = KINDS[a.k];
     if (a.wild || !D.br)
-      return [el('p', '', a.wild ? 'Parę dobierzesz po złapaniu.' : 'To zwierzę nie jest z hodowli użytkowej, nie ma młodych.')];
-    if (a.ag !== undefined) return [el('p', '', 'Jest jeszcze za młode.')];
+      return [el('p', '', a.wild ? _t('Parę dobierzesz po złapaniu.') : _t('To zwierzę nie jest z hodowli użytkowej, nie ma młodych.'))];
+    if (a.ag !== undefined) return [el('p', '', _t('Jest jeszcze za młode.'))];
     const l = w.s.ani
       .filter((q) => !q.wild && (q.f || null) === (a.f || null) && q.ag === undefined && KINDS[q.k].g === D.g && q.sx !== a.sx)
       .sort((p, q) => look(q.k, q.d).odds - look(p.k, p.d).odds);
-    if (!l.length) return [el('p', '', `Nie masz dorosłego ${a.sx === 'm' ? 'zwierzęcia płci żeńskiej' : 'samca'} tego gatunku.`)];
-    const o = [el('p', 'mut', 'Wybierz partnera, a gabinet policzy dwa tysiące możliwych młodych.')],
+    if (!l.length)
+      return [el('p', '', _t`Nie masz dorosłego ${a.sx === 'm' ? _t('zwierzęcia płci żeńskiej') : _t('samca')} tego gatunku.`)];
+    const o = [el('p', 'mut', _t('Wybierz partnera, a gabinet policzy dwa tysiące możliwych młodych.'))],
       g = el('div', 'mates');
     if (!l.some((q) => q.i === mate)) mate = 0;
     for (const q of l.slice(0, 24)) {
@@ -283,7 +302,7 @@ export function zwierze({ $, el, face, shoot, openSheet, world, isOpen, back }) 
       im.src = face(q);
       im.alt = '';
       u.style.background = TIERC[look(q.k, q.d).tier];
-      e.append(im, u, el('small', '', q.xm & 2 ? 'zbadane' : 'bez badania'));
+      e.append(im, u, el('small', '', q.xm & 2 ? _t('zbadane') : _t('bez badania')));
       e.onclick = () => {
         mate = q.i;
         draw(1);
@@ -295,7 +314,7 @@ export function zwierze({ $, el, face, shoot, openSheet, world, isOpen, back }) 
     if (!q) return o;
     const no = [a, q].filter((v) => !(v.xm & 2));
     if (no.length) {
-      o.push(el('p', 'bill bad', `Do prognozy trzeba zbadać geny obojga. Brakuje: ${no.map(who).join(' i ')}.`));
+      o.push(el('p', 'bill bad', _t`Do prognozy trzeba zbadać geny obojga. Brakuje: ${no.map(who).join(_t(' i '))}.`));
       return o;
     }
     const [ma, pa] = a.sx === 'f' ? [a, q] : [q, a],
@@ -306,8 +325,12 @@ export function zwierze({ $, el, face, shoot, openSheet, world, isOpen, back }) 
       up = f.kl.slice(T + 1).reduce((x, y) => x + y, 0),
       mx = Math.max(...f.kl);
     o.push(
-      el('h3', '', 'Klasa młodego'),
-      el('p', '', up > 0 ? `Szansa na młode lepsze od obojga rodziców: ${pc(up)}.` : 'Ta para raczej nie da młodego lepszego od siebie.'),
+      el('h3', '', _t('Klasa młodego')),
+      el(
+        'p',
+        '',
+        up > 0 ? _t`Szansa na młode lepsze od obojga rodziców: ${pc(up)}.` : _t('Ta para raczej nie da młodego lepszego od siebie.'),
+      ),
     );
     f.kl.forEach((v, i) => {
       if (!v) return;
@@ -317,16 +340,16 @@ export function zwierze({ $, el, face, shoot, openSheet, world, isOpen, back }) 
       e.append(el('span', '', TIER[i]), el('b', '', pc(v)), b);
       o.push(e);
     });
-    o.push(el('h3', '', 'Wygląd'), line('Wzór', f.pat.map(([n, v]) => `${n} ${pc(v)}`).join(', ')));
+    o.push(el('h3', '', _t('Wygląd')), line(_t('Wzór'), f.pat.map(([n, v]) => `${n} ${pc(v)}`).join(', ')));
     for (const [n, v] of f.sp) o.push(line(n[0].toUpperCase() + n.slice(1), pc(v)));
-    o.push(el('h3', '', 'Cechy młodych'), el('p', 'mut', 'Zakres, w którym mieści się 8 na 10 młodych.'));
+    o.push(el('h3', '', _t('Cechy młodych')), el('p', 'mut', _t('Zakres, w którym mieści się 8 na 10 młodych.')));
     for (const t of f.tr) {
       const e = el('div', 'trait');
       e.append(
         el('strong', '', t.n),
-        el('em', '', `najczęściej ${p2(t.mid)}`),
+        el('em', '', _t`najczęściej ${p2(t.mid)}`),
         bar(t.lo, t.hi === t.lo ? t.hi + 0.5 : t.hi),
-        el('p', 'mut', `od ${p2(t.lo)} do ${p2(t.hi)}`),
+        el('p', 'mut', _t`od ${p2(t.lo)} do ${p2(t.hi)}`),
       );
       o.push(e);
     }
@@ -335,12 +358,12 @@ export function zwierze({ $, el, face, shoot, openSheet, world, isOpen, back }) 
         'p',
         'mut',
         f.mix.length
-          ? `Dieta matki już liczona: ${f.mix.join(', ')}.`
-          : 'Dieta matki nic nie zmienia. Dwie dobrane karmy potrafią popchnąć geny młodych.',
+          ? _t`Dieta matki już liczona: ${f.mix.join(', ')}.`
+          : _t('Dieta matki nic nie zmienia. Dwie dobrane karmy potrafią popchnąć geny młodych.'),
       ),
     );
     if (ma.gn && pa.pa && ma.pa && ma.pa.some((u) => u && pa.pa.includes(u)))
-      o.push(el('p', 'mut', 'To rodzeństwo, więc młode będą do siebie bardzo podobne.'));
+      o.push(el('p', 'mut', _t('To rodzeństwo, więc młode będą do siebie bardzo podobne.')));
     return o;
   }
 
@@ -351,8 +374,8 @@ export function zwierze({ $, el, face, shoot, openSheet, world, isOpen, back }) 
         im = new Image();
       im.src = face(a);
       im.alt = '';
-      b.ariaLabel = 'Powiększ obrazek';
-      b.append(im, el('span', '', 'powiększ'));
+      b.ariaLabel = _t('Powiększ obrazek');
+      b.append(im, el('span', '', _t('powiększ')));
       b.onclick = () => {
         big = { rot: 1.05, zoom: 1, y: 0 };
         draw(1);
@@ -393,13 +416,13 @@ export function zwierze({ $, el, face, shoot, openSheet, world, isOpen, back }) 
       };
       row.append(b);
     }
-    const x = el('button', '', 'Zmniejsz');
+    const x = el('button', '', _t('Zmniejsz'));
     x.onclick = () => {
       big = null;
       draw(1);
     };
     row.append(x);
-    e.append(c, row, el('p', 'mut', 'Przeciągnij obrazek, żeby obrócić zwierzę.'));
+    e.append(c, row, el('p', 'mut', _t('Przeciągnij obrazek, żeby obrócić zwierzę.')));
     paint();
     return e;
   }
@@ -407,7 +430,7 @@ export function zwierze({ $, el, face, shoot, openSheet, world, isOpen, back }) 
   function naming(a) {
     if (a.wild) return [];
     if (!edit) {
-      const b = el('button', 'nmb', a.nm ? 'Zmień imię' : 'Nadaj imię');
+      const b = el('button', 'nmb', a.nm ? _t('Zmień imię') : _t('Nadaj imię'));
       b.onclick = () => {
         edit = true;
         draw(1);
@@ -417,14 +440,14 @@ export function zwierze({ $, el, face, shoot, openSheet, world, isOpen, back }) 
     }
     const f = document.createElement('form'),
       i = document.createElement('input'),
-      ok = el('button', 'go', 'Zapisz');
+      ok = el('button', 'go', _t('Zapisz'));
     f.className = 'nmf';
     i.id = 'inN';
     i.maxLength = 16;
     i.value = a.nm || '';
-    i.placeholder = 'np. Burek';
+    i.placeholder = _t('np. Burek');
     i.autocomplete = 'off';
-    i.ariaLabel = 'Imię zwierzęcia';
+    i.ariaLabel = _t('Imię zwierzęcia');
     ok.type = 'submit';
     f.onsubmit = (q) => {
       q.preventDefault();
@@ -464,12 +487,12 @@ export function zwierze({ $, el, face, shoot, openSheet, world, isOpen, back }) 
       u = el('u', '', TIER[L.tier]),
       seg = el('div', 'opts four');
     u.style.background = TIERC[L.tier];
-    const sx = KINDS[a.k].pet ? '' : a.ag !== undefined ? 'młode' : a.sx === 'm' ? 'samiec' : 'samica',
-      done = [a.xm & 1 ? 'zmierzone' : '', a.xm & 2 ? 'geny zbadane' : ''].filter(Boolean).join(', ');
+    const sx = KINDS[a.k].pet ? '' : a.ag !== undefined ? _t('młode') : a.sx === 'm' ? _t('samiec') : _t('samica'),
+      done = [a.xm & 1 ? _t('zmierzone') : '', a.xm & 2 ? _t('geny zbadane') : ''].filter(Boolean).join(', ');
     m.append(
       u,
       el('p', '', oneIn(L.odds)),
-      el('p', 'mut', [a.wild ? 'dzikie' : '', a.nm ? kindName(a) : '', sx, done || 'niezbadane'].filter(Boolean).join(', ')),
+      el('p', 'mut', [a.wild ? _t('dzikie') : '', a.nm ? kindName(a) : '', sx, done || _t('niezbadane')].filter(Boolean).join(', ')),
       ...naming(a),
     );
     top.append(photo(a), m);

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import * as K from './models.js';
 import { Geo, M } from './engine.js';
+import { _t } from '../jezyk/t.js';
 
 const { part } = K,
   RED = '#d8433a',
@@ -28,8 +29,10 @@ export const BOX = {
 // hold: ile sztuk dokłada do udźwigu, gdy stoi obok, cap: ile mieści dużych ładunków, bed: wysokość podłogi, push: pchana ręcznie, tak daleko przed tobą
 export const VEH = {
   barrow: {
-    n: 'Taczka',
-    d: 'Pchasz ją przed sobą. Gdy jest obok, udźwigniesz 40 sztuk więcej, a nadmiar zostaje na niej. Przewiezie też jeden duży ładunek.',
+    n: _t('Taczka'),
+    d: _t(
+      'Pchasz ją przed sobą. Gdy jest obok, udźwigniesz 40 sztuk więcej, a nadmiar zostaje na niej. Przewiezie też jeden duży ładunek.',
+    ),
     price: 45,
     rad: 0.4,
     push: 0.85,
@@ -39,8 +42,8 @@ export const VEH = {
     bz: 0.05,
   },
   cart: {
-    n: 'Przyczepka do quada',
-    d: 'Mieści 120 sztuk: plony, materiały i części. Gdy stoi obok ciebie, działa jak większa torba.',
+    n: _t('Przyczepka do quada'),
+    d: _t('Mieści 120 sztuk: plony, materiały i części. Gdy stoi obok ciebie, działa jak większa torba.'),
     price: 150,
     tow: 1,
     len: 1.25,
@@ -50,8 +53,8 @@ export const VEH = {
     bed: 0.4,
   },
   quad: {
-    n: 'Quad',
-    d: 'Najszybszy środek transportu po wyspach.',
+    n: _t('Quad'),
+    d: _t('Najszybszy środek transportu po wyspach.'),
     price: 240,
     sp: 5.7,
     acc: [3.8, 8, 2.4],
@@ -62,8 +65,8 @@ export const VEH = {
     hitch: 0.66,
   },
   tractor: {
-    n: 'Ciągnik',
-    d: 'Ciągnie pług, siewnik i przyczepę.',
+    n: _t('Ciągnik'),
+    d: _t('Ciągnie pług, siewnik i przyczepę.'),
     price: 520,
     sp: 3.8,
     acc: [1.9, 5.5, 1.8],
@@ -74,8 +77,8 @@ export const VEH = {
     hitch: 1.15,
   },
   loader: {
-    n: 'Ładowarka',
-    d: 'Widłami podnosi baloty, palety i big bagi, łyżką zbiera obornik i hałdy. Układa wszystko na przyczepie.',
+    n: _t('Ładowarka'),
+    d: _t('Widłami podnosi baloty, palety i big bagi, łyżką zbiera obornik i hałdy. Układa wszystko na przyczepie.'),
     price: 640,
     sp: 3.2,
     acc: [2, 5.5, 2],
@@ -86,8 +89,8 @@ export const VEH = {
     fork: 1.55,
   },
   combine: {
-    n: 'Kombajn',
-    d: 'Kosi dojrzałą pszenicę i kukurydzę pasem trzech kratek. Ziarno wysypuje do big baga.',
+    n: _t('Kombajn'),
+    d: _t('Kosi dojrzałą pszenicę i kukurydzę pasem trzech kratek. Ziarno wysypuje do big baga.'),
     price: 980,
     sp: 2.5,
     acc: [1.3, 4.2, 1.6],
@@ -98,8 +101,8 @@ export const VEH = {
     tank: 60,
   },
   trailer: {
-    n: 'Przyczepa',
-    d: 'Mieści cztery big bagi albo palety, osiem balotów, albo 80 sztuk luzem z łyżki. Podepnij ją do ciągnika.',
+    n: _t('Przyczepa'),
+    d: _t('Mieści cztery big bagi albo palety, osiem balotów, albo 80 sztuk luzem z łyżki. Podepnij ją do ciągnika.'),
     bulk: 80,
     price: 260,
     tow: 1,
@@ -107,10 +110,12 @@ export const VEH = {
     rad: 0.7,
     cap: 4,
   },
-  plough: { n: 'Pług', d: 'Podpięty do ciągnika orze pas trzech kratek.', price: 180, tow: 1, len: 1.25, rad: 0.5, wide: 3 },
+  plough: { n: _t('Pług'), d: _t('Podpięty do ciągnika orze pas trzech kratek.'), price: 180, tow: 1, len: 1.25, rad: 0.5, wide: 3 },
   tipper: {
-    n: 'Wywrotka',
-    d: 'Przyczepa z wysokimi burtami. Mieści 200 sztuk jednego plonu luzem albo obornika i sama się wysypuje: do silosa, na hałdę albo w Skupie.',
+    n: _t('Wywrotka'),
+    d: _t(
+      'Przyczepa z wysokimi burtami. Mieści 200 sztuk jednego plonu luzem albo obornika i sama się wysypuje: do silosa, na hałdę albo w Skupie.',
+    ),
     price: 380,
     tow: 1,
     len: 2.0,
@@ -118,8 +123,8 @@ export const VEH = {
     bulk: 200,
   },
   baler: {
-    n: 'Prasa do siana',
-    d: 'Podpięta do ciągnika kosi trawę i zwija ją w baloty po 16 siana.',
+    n: _t('Prasa do siana'),
+    d: _t('Podpięta do ciągnika kosi trawę i zwija ją w baloty po 16 siana.'),
     price: 320,
     tow: 1,
     len: 1.55,
@@ -127,8 +132,8 @@ export const VEH = {
     wide: 3,
   },
   seeder: {
-    n: 'Siewnik',
-    d: 'Sieje wybrane nasiona na zaoranej ziemi, trzy rzędy naraz.',
+    n: _t('Siewnik'),
+    d: _t('Sieje wybrane nasiona na zaoranej ziemi, trzy rzędy naraz.'),
     price: 210,
     tow: 1,
     len: 1.25,

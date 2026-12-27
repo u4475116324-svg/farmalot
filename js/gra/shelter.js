@@ -4,6 +4,7 @@ import { KINDS, GOODS, likes } from '../dane/data.js';
 import { qClass } from '../genetyka/plants.js';
 import * as BL from '../grafika/buildings.js';
 import { clock, weatherAt, DAY, SAY, TEMPO } from './time.js';
+import { _t } from '../jezyk/t.js';
 
 const clamp = (v) => Math.min(1, Math.max(0, v)),
   FL = Math.floor,
@@ -49,21 +50,21 @@ export const Shelter = {
       if (this.wxS !== undefined && on && (this.wxN = (this.wxN || 0) + 1) < 4)
         this.app.toast(
           on === 1
-            ? 'Zaczyna padać. Grządki podlewają się same, ale towar i obornik na dworze niszczeją szybciej.'
-            : 'Zaczyna padać śnieg.',
+            ? _t('Zaczyna padać. Grządki podlewają się same, ale towar i obornik na dworze niszczeją szybciej.')
+            : _t('Zaczyna padać śnieg.'),
         );
       this.wxS = on;
     }
     if (!this.auth) return;
     if (k.s === 2 && k.n === 2 && this.sw !== k.day) {
       this.sw = k.day;
-      if (this.sw0) this.say('toast', 'Jutro zima. Zrób zapas siana albo zamów paszę.');
+      if (this.sw0) this.say('toast', _t('Jutro zima. Zrób zapas siana albo zamów paszę.'));
       this.sw0 = 1;
     }
     this.sw0 ||= 1;
     if (k.h >= 6 && k.h < 6.4 && this.cock !== k.day) {
       this.cock = k.day;
-      const l = this.s.ani.filter((a) => a.sx === 'm' && KINDS[a.k].g === 'kury' && a.ag === undefined && !a.wild);
+      const l = this.s.ani.filter((a) => a.sx === 'm' && KINDS[a.k].g === _t('kury') && a.ag === undefined && !a.wild);
       if (l.length) {
         const a = l[FL(R() * l.length)];
         this.say('pop', a.x, 1.1, a.z, 'kukuryku!');
@@ -74,7 +75,7 @@ export const Shelter = {
     // noc mija od razu, ale zwierzęta i rośliny żyją przez ten czas normalnie
     const k = this.ck;
     if (!(k.h >= 18 || k.h < 6)) {
-      this.say('to', pl.id, 'Położysz się od 18:00. Teraz jest ' + k.text + '.');
+      this.say('to', pl.id, _t`Położysz się od 18:00. Teraz jest ${k.text}.`);
       return;
     }
     const left = (((30 - k.h) % 24) / 24) * DAY;
@@ -102,7 +103,7 @@ export const Shelter = {
       t += q;
     }
     this.tx('s', 'a', 'b');
-    this.say('toast', 'Minęła noc. Dzień dobry!');
+    this.say('toast', _t('Minęła noc. Dzień dobry!'));
   },
   c_doors(pl, i) {
     const b = this.s.bld.find((q) => q.i === i);
@@ -112,7 +113,7 @@ export const Shelter = {
     this.say(
       'to',
       pl.id,
-      b.cl ? 'Wrota zamknięte. Zwierzęta zostają w środku.' : 'Wrota otwarte. W dzień zwierzęta wychodzą, na noc wracają.',
+      b.cl ? _t('Wrota zamknięte. Zwierzęta zostają w środku.') : _t('Wrota otwarte. W dzień zwierzęta wychodzą, na noc wracają.'),
     );
   },
   /* ---------- drogi ---------- */
@@ -208,7 +209,7 @@ export const Shelter = {
     if (a.sk0 > this.t) return bed ? this.doze(a, b && at === b) : null;
     const hungry = b && this.crib(b).f > 0 && a.n1 < (a.hg ? 0.72 : 0.42);
     a.hg = hungry ? 1 : 0;
-    const wet = D.g === 'kury' && a.k !== 'duck' && this.wx.rain > 0.3; // kury chowają się przed deszczem
+    const wet = D.g === _t('kury') && a.k !== 'duck' && this.wx.rain > 0.3; // kury chowają się przed deszczem
     const want = bed || (k.winter && k.snow > 0.3) || hungry || wet || (b && b.cl);
     const ins = at && at.s >= 4 && homeFit(at.t, a.k) ? at : null;
     if (want) {
@@ -309,7 +310,7 @@ export const Shelter = {
         if (!(L.n > 0)) {
           M.delete(id);
           this.say('lure', id, null);
-          this.say('to', id, `Skończyła się przynęta: ${GOODS[L.k].n}.`);
+          this.say('to', id, _t`Skończyła się przynęta: ${GOODS[L.k].n}.`);
           continue;
         }
         const R0 = (5 + 6 * L.q) * (this.boost(id).charm ? 1.5 : 1),
@@ -345,7 +346,7 @@ export const Shelter = {
             b.n1 = clamp(b.n1 + 0.12);
             this.taste(b, L.k, L.q, 0.2);
             this.tx('a', 's');
-            this.say('pop', b.x, KINDS[b.k].big ? 1.6 : 0.9, b.z, b.T > 0.99 ? 'mniam' : 'zaufanie ' + Math.round(b.T * 100) + '%');
+            this.say('pop', b.x, KINDS[b.k].big ? 1.6 : 0.9, b.z, b.T > 0.99 ? _t('mniam') : _t`zaufanie ${Math.round(b.T * 100)}%`);
           });
       }
     }

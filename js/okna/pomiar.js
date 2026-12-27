@@ -1,22 +1,23 @@
 // Test wydajności na telefonie: gra sama przechodzi etapy, w każdym wyłączam inną jej część i zapisuję każdą klatkę.
 // Etap, w którym przycinki znikają, wskazuje winnego. Wynik można zapisać do pliku.
+import { _t, DOT } from '../jezyk/t.js';
 const SEC = 8,
   WARM = 1.2; // pierwsza chwila etapu to przełączanie, nie liczę jej
 // w: chodzi, st: liczy świat, dr: rysuje, sh: odświeża cienie, post: rozmycie, res: rozdzielczość, ui: przyciski na ekranie
 const FULL = { w: 1, st: 1, dr: 1, sh: 1, post: 1, res: 1, ui: 1, gr: 1 };
 const PH = [
-  ['Zwykła gra, stoi', { w: 0 }],
-  ['Zwykła gra, chodzi', {}],
-  ['Bez cieni', { sh: 0 }, 1],
-  ['Bez rozmycia', { post: 0 }, 2],
-  ['Bez gęstej trawy', { gr: 0 }],
-  ['Połowa rozdzielczości', { res: 0.5 }],
-  ['Bez przycisków', { ui: 0 }],
-  ['Tylko świat, bez rysowania', { dr: 0 }],
-  ['Tylko rysowanie, świat stoi', { st: 0, w: 0 }],
-  ['Pusta pętla, bez gry', { st: 0, dr: 0, w: 0, ui: 0 }],
+  [_t('Zwykła gra, stoi'), { w: 0 }],
+  [_t('Zwykła gra, chodzi'), {}],
+  [_t('Bez cieni'), { sh: 0 }, 1],
+  [_t('Bez rozmycia'), { post: 0 }, 2],
+  [_t('Bez gęstej trawy'), { gr: 0 }],
+  [_t('Połowa rozdzielczości'), { res: 0.5 }],
+  [_t('Bez przycisków'), { ui: 0 }],
+  [_t('Tylko świat, bez rysowania'), { dr: 0 }],
+  [_t('Tylko rysowanie, świat stoi'), { st: 0, w: 0 }],
+  [_t('Pusta pętla, bez gry'), { st: 0, dr: 0, w: 0, ui: 0 }],
 ];
-const f1 = (v) => v.toFixed(1).replace('.', ',');
+const f1 = (v) => v.toFixed(1).replace('.', DOT);
 
 export function pomiar({ $, el, r, step, draw, res, world, open, toast, info, plan, OV }) {
   let L = null, // przebieg testu
@@ -119,7 +120,7 @@ export function pomiar({ $, el, r, step, draw, res, world, open, toast, info, pl
       if (!P.on) return;
       clean();
       L = null;
-      toast(t || 'Test przerwany.');
+      toast(t || _t('Test przerwany.'));
     },
     async share() {
       const f = new File([file], name(), { type: 'text/plain' });
@@ -139,20 +140,20 @@ export function pomiar({ $, el, r, step, draw, res, world, open, toast, info, pl
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(u), 20000);
-      toast('Zapisuję plik w Pobranych.');
+      toast(_t('Zapisuję plik w Pobranych.'));
     },
     async copy() {
       try {
         await navigator.clipboard.writeText(brief);
-        toast('Skopiowane.');
+        toast(_t('Skopiowane.'));
       } catch (e) {
-        toast('Przeglądarka nie pozwoliła skopiować. Zapisz plik.');
+        toast(_t('Przeglądarka nie pozwoliła skopiować. Zapisz plik.'));
       }
     },
   };
   let stamp = '';
   const name = () => `farmalot-test-${stamp}.txt`;
-  document.addEventListener('visibilitychange', () => document.hidden && P.on && P.stop('Test przerwany, bo gra zeszła z ekranu.'));
+  document.addEventListener('visibilitychange', () => document.hidden && P.on && P.stop(_t('Test przerwany, bo gra zeszła z ekranu.')));
 
   function set(o) {
     OV.sh = o.sh;
@@ -171,7 +172,7 @@ export function pomiar({ $, el, r, step, draw, res, world, open, toast, info, pl
     L.warm = now + WARM * 1000;
     L.end = L.warm + SEC * 1000;
     P.note(`etap ${L.i + 1}: ${p[0]}`);
-    $('pmS').textContent = `Test ${L.i + 1} z ${L.list.length}: ${p[0]}. Nie dotykaj ekranu.`;
+    $('pmS').textContent = _t`Test ${L.i + 1} z ${L.list.length}: ${p[0]}. Nie dotykaj ekranu.`;
   }
   function clean() {
     P.on = false;
@@ -249,18 +250,22 @@ export function pomiar({ $, el, r, step, draw, res, world, open, toast, info, pl
     const best = out.slice(2).filter((o) => o.late < base.late * 0.35),
       empty = out.at(-1);
     let say;
-    if (base.late < 5) say = 'W czasie testu prawie nie było przycinek.';
-    else if (empty.late > base.late * 0.5) say = 'Klatki giną nawet w pustej pętli, bez gry. To wskazuje na telefon albo przeglądarkę.';
-    else if (best.length) say = 'Przycinki prawie znikają w etapach: ' + best.map((o) => o.n.toLowerCase()).join('; ') + '.';
-    else say = 'Żaden pojedynczy element nie usuwa przycinek. Potrzebny będzie zapisany plik.';
+    if (base.late < 5) say = _t('W czasie testu prawie nie było przycinek.');
+    else if (empty.late > base.late * 0.5) say = _t('Klatki giną nawet w pustej pętli, bez gry. To wskazuje na telefon albo przeglądarkę.');
+    else if (best.length) say = _t('Przycinki prawie znikają w etapach: ') + best.map((o) => o.n.toLowerCase()).join('; ') + '.';
+    else say = _t('Żaden pojedynczy element nie usuwa przycinek. Potrzebny będzie zapisany plik.');
     $('pmL').replaceChildren(
       el('p', '', say),
       ...out.map((o) => {
         const e = el('div', 'fact');
-        e.append(el('span', '', o.n), el('b', '', `${f1(o.fps)} kl./s, spóźnionych ${o.late}`));
+        e.append(el('span', '', o.n), el('b', '', _t`${f1(o.fps)} kl./s, spóźnionych ${o.late}`));
         return e;
       }),
-      el('p', 'mut', 'Zapisz plik i wyślij go w rozmowie. Są w nim czasy klatek oraz model telefonu i przeglądarka, nic więcej o tobie.'),
+      el(
+        'p',
+        'mut',
+        _t('Zapisz plik i wyślij go w rozmowie. Są w nim czasy klatek oraz model telefonu i przeglądarka, nic więcej o tobie.'),
+      ),
     );
     open('pom');
   }

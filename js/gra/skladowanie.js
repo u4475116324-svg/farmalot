@@ -8,6 +8,7 @@ import { sackG } from '../grafika/vehicles.js';
 import { FL, inc } from './wspolne.js';
 import { KINDS4, SIZE, bulk } from './magazyn.js';
 import { sackCap, nazwa } from './stosy.js';
+import { _t } from '../jezyk/t.js';
 
 const O = new THREE.Object3D();
 export class Stores {
@@ -29,7 +30,7 @@ export class Stores {
     const e = this.nextSack(),
       [X, Z] = this.cellAt({ ty: 'sack', bag: 1 }),
       A = { x: X, z: Z, once: 0, time: 0.6, act: 1 },
-      box = { label: 'Budynek', sub: `poziom ${b.lv || 1}`, time: 0, run: () => this.app.open('bud', b.i), once: 1 };
+      box = { label: _t('Budynek'), sub: _t`poziom ${b.lv || 1}`, time: 0, run: () => this.app.open('bud', b.i), once: 1 };
     if (!e) return null;
     const row = this.rowSpot({ ty: 'sack', l: [e], f: b.f }, X, Z, this.look, this.gy),
       no = this.rowNo,
@@ -37,13 +38,13 @@ export class Stores {
     return [
       {
         ...A,
-        label: 'Ułóż worek',
+        label: _t('Ułóż worek'),
         sub: `${nazwa(e)} ${e[2]}`,
         cmd: ['putsack', e[0], e[1], e[2], X, Z],
         miss: row ? null : no,
       },
       s && !(bulk(this.v) >= this.bagMax())
-        ? { label: 'Weź', sub: `${nazwa(s.l[0])} ${s.l[0][2]}`, time: 0.6, cmd: ['bagtake', this.onTop(s).i], once: 1 }
+        ? { label: _t('Weź'), sub: `${nazwa(s.l[0])} ${s.l[0][2]}`, time: 0.6, cmd: ['bagtake', this.onTop(s).i], once: 1 }
         : box,
     ];
   }
@@ -63,10 +64,10 @@ export class Stores {
       q = Math.min(q, sackCap(p) - p[2]);
       if (c !== undefined) p[3] = +(((p[3] ?? 0.5) * p[2] + c * q) / (p[2] + q)).toFixed(3);
       p[2] += q;
-      this.say('pop', u.x, (u.y || 0) + 1, u.z, `${nazwa(p)} ${p[2]} z ${sackCap(p)}`);
+      this.say('pop', u.x, (u.y || 0) + 1, u.z, _t`${nazwa(p)} ${p[2]} z ${sackCap(p)}`);
     } else {
       const b = { i: this.s.nid, ty: 'sack', l: [e], on: 'p' + pl.id, x, z, ...(f ? { f } : {}) };
-      if (!this.rowSpot(b, x, z, pl.r, pl.y)) return this.say('to', pl.id, this.rowNo || 'Tu nie ma już miejsca na worek.');
+      if (!this.rowSpot(b, x, z, pl.r, pl.y)) return this.say('to', pl.id, this.rowNo || _t('Tu nie ma już miejsca na worek.'));
       this.s.nid++;
       this.s.bags.push(b);
       this.stackSack(b, x, z, pl.r, pl.y);
@@ -120,7 +121,8 @@ export class Stores {
       }
       if (n) {
         this.tx('b', 'g');
-        if (!b.wk) this.say('toast', 'Magazyn jest teraz prawdziwy: zapasy leżą w nim w workach. Bierzesz je i układasz własnymi rękami.');
+        if (!b.wk)
+          this.say('toast', _t('Magazyn jest teraz prawdziwy: zapasy leżą w nim w workach. Bierzesz je i układasz własnymi rękami.'));
         b.wk = 1;
       }
     }

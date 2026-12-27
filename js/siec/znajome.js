@@ -2,6 +2,7 @@
 // Wszystko leży tylko w tej przeglądarce. Metody Net poniżej trafiają do klasy Net (patrz net.js).
 import { slug } from './room-p2p.js';
 import { slot } from '../gra/dock.js';
+import { _t } from '../jezyk/t.js';
 
 const LIST = 'farmalot-znajome',
   HOST = 'farmalot-autopokoj',
@@ -76,7 +77,7 @@ export class AutoRooms {
         await this.dp;
         if (this.lk !== id || this.mode) break;
         this.lk = 0;
-        this.app.toast(`Otwieram twój pokój „${k.n}”. Znajomi mogą dołączać.`);
+        this.app.toast(_t`Otwieram twój pokój „${k.n}”. Znajomi mogą dołączać.`);
         return this.openRoom(k.n, k.p || '', k.max || 4, !!k.l);
       }
       if (!this.autoList().length) break;

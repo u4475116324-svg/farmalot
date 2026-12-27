@@ -6,6 +6,7 @@ import { TOOLS, CROPS, MATS, KINDS, BUILDS, GOODS, PASZE } from './data.js';
 import { goodModel } from '../grafika/goods.js';
 import { VEH, vehicle, ladderG } from '../grafika/vehicles.js';
 import { wholeModel } from '../grafika/buildings.js';
+import { _t } from '../jezyk/t.js';
 
 const { WOOD, DWOOD, BEET } = K;
 // h: wysokość; step: można na tym stanąć i budować wyżej; solid: blokuje przejście; pass: gracz przechodzi, zwierzęta nie
@@ -16,9 +17,9 @@ const MUR = (g) => {
 };
 export const PARTS = {
   fence: {
-    n: 'Płot',
-    d: 'Zamknięty krąg z ogrodzenia sam staje się zagrodą. Do słupka przywiążesz linę.',
-    cat: 'Ogrodzenia',
+    n: _t('Płot'),
+    d: _t('Zamknięty krąg z ogrodzenia sam staje się zagrodą. Do słupka przywiążesz linę.'),
+    cat: _t('Ogrodzenia'),
     pack: 16,
     price: 20,
     h: 0.7,
@@ -33,9 +34,9 @@ export const PARTS = {
     },
   },
   gate: {
-    n: 'Furtka',
-    d: 'Wąskie przejście w ogrodzeniu dla ludzi i zwierząt na linie.',
-    cat: 'Ogrodzenia',
+    n: _t('Furtka'),
+    d: _t('Wąskie przejście w ogrodzeniu dla ludzi i zwierząt na linie.'),
+    cat: _t('Ogrodzenia'),
     pack: 2,
     price: 14,
     h: 0.7,
@@ -50,9 +51,9 @@ export const PARTS = {
     },
   },
   brama: {
-    n: 'Brama',
-    d: 'Szeroka na trzy kratki, przejadą nią maszyny. Zwierzęta luzem nie przejdą. Przyciskiem Obróć ustawisz kierunek.',
-    cat: 'Ogrodzenia',
+    n: _t('Brama'),
+    d: _t('Szeroka na trzy kratki, przejadą nią maszyny. Zwierzęta luzem nie przejdą. Przyciskiem Obróć ustawisz kierunek.'),
+    cat: _t('Ogrodzenia'),
     pack: 1,
     price: 26,
     h: 0.8,
@@ -67,11 +68,11 @@ export const PARTS = {
       if (still) for (const y of [0.16, 0.42, 0.68]) g.box(0, y, 0, 2.7, 0.11, 0.07, '#d9ab77');
     },
   },
-  bramb: { n: 'Brama', hid: 1, h: 0.1, pass: 1, link: 1, wide: 1, draw: ({ g }) => g.box(0, -0.2, 0, 0.1, 0.1, 0.1, DWOOD) },
+  bramb: { n: _t('Brama'), hid: 1, h: 0.1, pass: 1, link: 1, wide: 1, draw: ({ g }) => g.box(0, -0.2, 0, 0.1, 0.1, 0.1, DWOOD) },
   hedge: {
-    n: 'Żywopłot',
-    d: 'Zielone ogrodzenie. Zamyka zagrodę tak samo jak płot.',
-    cat: 'Ogrodzenia',
+    n: _t('Żywopłot'),
+    d: _t('Zielone ogrodzenie. Zamyka zagrodę tak samo jak płot.'),
+    cat: _t('Ogrodzenia'),
     pack: 10,
     price: 24,
     h: 0.9,
@@ -83,9 +84,9 @@ export const PARTS = {
     },
   },
   murek: {
-    n: 'Kamienny murek',
-    d: 'Najtrwalsze ogrodzenie zagrody.',
-    cat: 'Ogrodzenia',
+    n: _t('Kamienny murek'),
+    d: _t('Najtrwalsze ogrodzenie zagrody.'),
+    cat: _t('Ogrodzenia'),
     pack: 10,
     price: 30,
     h: 0.7,
@@ -99,9 +100,9 @@ export const PARTS = {
     },
   },
   chest: {
-    n: 'Skrzynia',
-    d: 'Schowek na 120 sztuk plonów, nasion, materiałów i części. Taśma może wrzucać do niej plony.',
-    cat: 'Zagroda i ogród',
+    n: _t('Skrzynia'),
+    d: _t('Schowek na 120 sztuk plonów, nasion, materiałów i części. Taśma może wrzucać do niej plony.'),
+    cat: _t('Zagroda i ogród'),
     pack: 1,
     price: 30,
     h: 0.6,
@@ -116,9 +117,9 @@ export const PARTS = {
     },
   },
   trough: {
-    n: 'Koryto',
-    d: 'Nasyp siana, zboża albo warzyw. Zwierzęta w zagrodzie jedzą z niego same, a najedzona para ma młode.',
-    cat: 'Zagroda i ogród',
+    n: _t('Koryto'),
+    d: _t('Nasyp siana, zboża albo warzyw. Zwierzęta w zagrodzie jedzą z niego same, a najedzona para ma młode.'),
+    cat: _t('Zagroda i ogród'),
     pack: 1,
     price: 18,
     h: 0.4,
@@ -132,9 +133,9 @@ export const PARTS = {
     },
   },
   poidlo: {
-    n: 'Poidło',
-    d: 'Napełniasz je konewką. W kurniku, oborze i stajni woda jest na miejscu.',
-    cat: 'Zagroda i ogród',
+    n: _t('Poidło'),
+    d: _t('Napełniasz je konewką. W kurniku, oborze i stajni woda jest na miejscu.'),
+    cat: _t('Zagroda i ogród'),
     pack: 1,
     price: 16,
     h: 0.4,
@@ -148,9 +149,9 @@ export const PARTS = {
     },
   },
   sc_zwir: {
-    n: 'Ścieżka żwirowa',
-    d: 'Tania nawierzchnia. Idziesz i jedziesz po niej szybciej, a trawa się nie wydeptuje.',
-    cat: 'Ścieżki',
+    n: _t('Ścieżka żwirowa'),
+    d: _t('Tania nawierzchnia. Idziesz i jedziesz po niej szybciej, a trawa się nie wydeptuje.'),
+    cat: _t('Ścieżki'),
     pack: 20,
     price: 14,
     h: 0.04,
@@ -171,9 +172,9 @@ export const PARTS = {
     },
   },
   sc_kam: {
-    n: 'Chodnik z kamienia',
-    d: 'Równe płyty. Najszybsza nawierzchnia dla ludzi i maszyn.',
-    cat: 'Ścieżki',
+    n: _t('Chodnik z kamienia'),
+    d: _t('Równe płyty. Najszybsza nawierzchnia dla ludzi i maszyn.'),
+    cat: _t('Ścieżki'),
     pack: 16,
     price: 30,
     h: 0.05,
@@ -190,9 +191,9 @@ export const PARTS = {
     },
   },
   sc_des: {
-    n: 'Pomost z desek',
-    d: 'Drewniane deski, dobre na błoto przy zagrodach.',
-    cat: 'Ścieżki',
+    n: _t('Pomost z desek'),
+    d: _t('Drewniane deski, dobre na błoto przy zagrodach.'),
+    cat: _t('Ścieżki'),
     pack: 16,
     price: 24,
     h: 0.06,
@@ -203,7 +204,7 @@ export const PARTS = {
     },
   },
   sc_plan: {
-    n: 'Plan ścieżki',
+    n: _t('Plan ścieżki'),
     d: '',
     h: 0.02,
     flat: 1,
@@ -216,11 +217,11 @@ export const PARTS = {
       g.box(0, 0, 0, 0.16, 0.03, 0.16, '#f2b92c', { ch: 0, ao: 0 });
     },
   },
-  plot: { n: 'Grządka', d: '', h: 0.1, flat: 1, hid: 1, draw: (k) => K.soil(k, 0, 0, 0.94, 0.94) },
+  plot: { n: _t('Grządka'), d: '', h: 0.1, flat: 1, hid: 1, draw: (k) => K.soil(k, 0, 0, 0.94, 0.94) },
   lamp: {
-    n: 'Latarnia',
-    d: 'Świeci wieczorem i w nocy.',
-    cat: 'Zagroda i ogród',
+    n: _t('Latarnia'),
+    d: _t('Świeci wieczorem i w nocy.'),
+    cat: _t('Zagroda i ogród'),
     pack: 3,
     price: 18,
     h: 1.4,
@@ -230,9 +231,9 @@ export const PARTS = {
     },
   },
   turbine: {
-    n: 'Wiatraczek',
-    d: 'Daje prąd zależnie od wiatru. Połącz go kablem z urządzeniami.',
-    cat: 'Prąd i woda',
+    n: _t('Wiatraczek'),
+    d: _t('Daje prąd zależnie od wiatru. Połącz go kablem z urządzeniami.'),
+    cat: _t('Prąd i woda'),
     pack: 1,
     price: 60,
     h: 2.6,
@@ -248,9 +249,9 @@ export const PARTS = {
     },
   },
   solar: {
-    n: 'Panel słoneczny',
-    d: 'Daje prąd w dzień, najwięcej w południe i bez chmur. Nocą nic.',
-    cat: 'Prąd i woda',
+    n: _t('Panel słoneczny'),
+    d: _t('Daje prąd w dzień, najwięcej w południe i bez chmur. Nocą nic.'),
+    cat: _t('Prąd i woda'),
     pack: 1,
     price: 90,
     h: 0.9,
@@ -279,9 +280,9 @@ export const PARTS = {
     },
   },
   aku: {
-    n: 'Akumulator',
-    d: 'Zbiera nadwyżkę prądu i oddaje ją, gdy nie wieje albo jest noc.',
-    cat: 'Prąd i woda',
+    n: _t('Akumulator'),
+    d: _t('Zbiera nadwyżkę prądu i oddaje ją, gdy nie wieje albo jest noc.'),
+    cat: _t('Prąd i woda'),
     pack: 1,
     price: 120,
     h: 0.75,
@@ -297,9 +298,11 @@ export const PARTS = {
     },
   },
   pompa: {
-    n: 'Pompa',
-    d: 'Postaw najwyżej 6 kratek od studni albo stawu. Wtłacza wodę do rur. Bez prądu wystarcza na jeden zraszacz, z prądem na kilka. Ze stawu weźmie więcej niż ze studni.',
-    cat: 'Prąd i woda',
+    n: _t('Pompa'),
+    d: _t(
+      'Postaw najwyżej 6 kratek od studni albo stawu. Wtłacza wodę do rur. Bez prądu wystarcza na jeden zraszacz, z prądem na kilka. Ze stawu weźmie więcej niż ze studni.',
+    ),
+    cat: _t('Prąd i woda'),
     pack: 1,
     price: 70,
     h: 0.7,
@@ -315,9 +318,9 @@ export const PARTS = {
     },
   },
   zbiornik: {
-    n: 'Zbiornik na wodę',
-    d: 'Mieści zapas wody i trzyma ciśnienie w rurach, gdy pompa nie nadąża. Zbiera też deszcz.',
-    cat: 'Prąd i woda',
+    n: _t('Zbiornik na wodę'),
+    d: _t('Mieści zapas wody i trzyma ciśnienie w rurach, gdy pompa nie nadąża. Zbiera też deszcz.'),
+    cat: _t('Prąd i woda'),
     pack: 1,
     price: 85,
     h: 1.7,
@@ -332,9 +335,9 @@ export const PARTS = {
     },
   },
   kabel: {
-    n: 'Kabel',
-    d: 'Biegnie pod ziemią, więc nie zajmuje miejsca. Wybierz go w budowaniu, wskaż początek i koniec.',
-    cat: 'Prąd i woda',
+    n: _t('Kabel'),
+    d: _t('Biegnie pod ziemią, więc nie zajmuje miejsca. Wybierz go w budowaniu, wskaż początek i koniec.'),
+    cat: _t('Prąd i woda'),
     pack: 20,
     price: 16,
     h: 0.2,
@@ -346,9 +349,9 @@ export const PARTS = {
     },
   },
   rura: {
-    n: 'Rura',
-    d: 'Biegnie pod ziemią i rozprowadza wodę z pompy albo zbiornika. Długie odcinki gubią trochę ciśnienia.',
-    cat: 'Prąd i woda',
+    n: _t('Rura'),
+    d: _t('Biegnie pod ziemią i rozprowadza wodę z pompy albo zbiornika. Długie odcinki gubią trochę ciśnienia.'),
+    cat: _t('Prąd i woda'),
     pack: 20,
     price: 20,
     h: 0.2,
@@ -367,9 +370,9 @@ export const PARTS = {
     },
   },
   sprinkler: {
-    n: 'Zraszacz',
-    d: 'Podlewa grządki dwie kratki dookoła. Nie potrzebuje prądu, tylko wody z rury. Przy słabym ciśnieniu sięga bliżej.',
-    cat: 'Prąd i woda',
+    n: _t('Zraszacz'),
+    d: _t('Podlewa grządki dwie kratki dookoła. Nie potrzebuje prądu, tylko wody z rury. Przy słabym ciśnieniu sięga bliżej.'),
+    cat: _t('Prąd i woda'),
     pack: 2,
     price: 50,
     h: 0.6,
@@ -388,9 +391,9 @@ export const PARTS = {
     },
   },
   belt: {
-    n: 'Taśma',
-    d: 'Wiezie towar w stronę, w którą idziesz przy układaniu. Prądu nie potrzebuje.',
-    cat: 'Mechanizmy',
+    n: _t('Taśma'),
+    d: _t('Wiezie towar w stronę, w którą idziesz przy układaniu. Prądu nie potrzebuje.'),
+    cat: _t('Mechanizmy'),
     pack: 12,
     price: 48,
     h: 0.34,
@@ -409,9 +412,9 @@ export const PARTS = {
     },
   },
   arm: {
-    n: 'Ramię',
-    d: 'Zbiera dojrzałe grządki dookoła i odkłada przed siebie: na taśmę, do przetwórni albo skupu.',
-    cat: 'Mechanizmy',
+    n: _t('Ramię'),
+    d: _t('Zbiera dojrzałe grządki dookoła i odkłada przed siebie: na taśmę, do przetwórni albo skupu.'),
+    cat: _t('Mechanizmy'),
     pack: 1,
     price: 110,
     h: 1.6,
@@ -434,9 +437,9 @@ export const PARTS = {
     },
   },
   mill: {
-    n: 'Przetwórnia',
-    d: 'Zamienia plon w przetwory warte dwa razy więcej. Wydaje je przodem.',
-    cat: 'Mechanizmy',
+    n: _t('Przetwórnia'),
+    d: _t('Zamienia plon w przetwory warte dwa razy więcej. Wydaje je przodem.'),
+    cat: _t('Mechanizmy'),
     pack: 1,
     price: 140,
     h: 1.3,
@@ -585,46 +588,46 @@ export class Batch {
 /* ---------- katalog zamówień: T narzędzia, S nasiona, A zwierzęta, P plany, M materiały, C elementy ---------- */
 export const SHOP = {};
 for (const [k, t] of Object.entries(TOOLS))
-  SHOP['T:' + k] = { n: t.n, d: t.d, pack: t.pack || 1, price: t.price, cat: t.cat || 'Narzędzia', small: 1 };
+  SHOP['T:' + k] = { n: t.n, d: t.d, pack: t.pack || 1, price: t.price, cat: t.cat || _t('Narzędzia'), small: 1 };
 for (const [k, c] of Object.entries(CROPS))
   SHOP['S:' + k] = {
-    n: 'Nasiona: ' + c.n,
-    d: `Rośnie ${c.T} sekund, podlane połowę tego. Sztuka warta ${c.v}.${c.grain ? ' Skosi ją też kombajn.' : ''}`,
+    n: _t('Nasiona: ') + c.n,
+    d: _t`Rośnie ${c.T} sekund, podlane połowę tego. Sztuka warta ${c.v}.${c.grain ? _t(' Skosi ją też kombajn.') : ''}`,
     pack: c.pack || 8,
     price: c.seed,
-    cat: 'Nasiona',
+    cat: _t('Nasiona'),
     small: 1,
   };
 for (const [k, b] of Object.entries(BUILDS)) {
   const q = {};
   for (const e of b.need) for (const m in e) q[m] = (q[m] || 0) + e[m];
   SHOP['P:' + k] = {
-    n: 'Plan: ' + b.n.toLowerCase(),
-    d: `${b.d} Materiały: ${Object.entries(q)
+    n: _t('Plan: ') + b.n.toLowerCase(),
+    d: _t`${b.d} Materiały: ${Object.entries(q)
       .map(([m, n]) => MATS[m].n + ' ' + n)
       .join(', ')}.`,
     pack: 1,
     price: b.price,
-    cat: 'Plany budynków',
+    cat: _t('Plany budynków'),
     small: 1,
   };
 }
-for (const [k, m] of Object.entries(MATS)) SHOP['M:' + k] = { n: m.N, d: m.d, pack: m.pack, price: m.price, cat: 'Materiały' };
+for (const [k, m] of Object.entries(MATS)) SHOP['M:' + k] = { n: m.N, d: m.d, pack: m.pack, price: m.price, cat: _t('Materiały') };
 for (const [k, a] of Object.entries(KINDS)) {
-  const d = a.d + ' Umaszczenie losowe.' + (a.big ? ' Zejdzie na nabrzeże, dalej prowadzisz na linie.' : '');
-  SHOP['A:' + k] = { n: a.n, d, pack: 1, price: a.price, cat: 'Zwierzęta' };
+  const d = a.d + _t(' Umaszczenie losowe.') + (a.big ? _t(' Zejdzie na nabrzeże, dalej prowadzisz na linie.') : '');
+  SHOP['A:' + k] = { n: a.n, d, pack: 1, price: a.price, cat: _t('Zwierzęta') };
   if (!a.pet)
     SHOP[`A:${k}:m`] = {
       n: a.m,
-      d: 'Samiec. Potrzebny, żeby w zagrodzie pojawiły się młode.',
+      d: _t('Samiec. Potrzebny, żeby w zagrodzie pojawiły się młode.'),
       pack: 1,
       price: Math.round((a.price * 0.8) / 5) * 5,
-      cat: 'Zwierzęta',
+      cat: _t('Zwierzęta'),
     };
 }
-for (const [k, v] of Object.entries(VEH)) SHOP['V:' + k] = { n: v.n, d: v.d, pack: 1, price: v.price, cat: 'Maszyny' };
+for (const [k, v] of Object.entries(VEH)) SHOP['V:' + k] = { n: v.n, d: v.d, pack: 1, price: v.price, cat: _t('Maszyny') };
 for (const k of ORDER) SHOP['C:' + k] = { n: PARTS[k].n, d: PARTS[k].d, pack: PARTS[k].pack, price: PARTS[k].price, cat: PARTS[k].cat };
-for (const [k, f] of Object.entries(PASZE)) SHOP['F:' + k] = { n: f.N, d: f.d, pack: f.pack, price: f.price, cat: 'Pasze', small: 1 };
+for (const [k, f] of Object.entries(PASZE)) SHOP['F:' + k] = { n: f.N, d: f.d, pack: f.pack, price: f.price, cat: _t('Pasze'), small: 1 };
 export function shopModel(id) {
   if (id[0] === 'G' || id[0] === 'N') return goodModel(id);
   const [t, k, x] = id.split(':'),

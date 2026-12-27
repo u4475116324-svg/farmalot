@@ -6,6 +6,7 @@ import * as BL from '../grafika/buildings.js';
 import { canGrow } from './poziomy.js';
 import { tree, key, FL } from './wspolne.js';
 import { XB } from './wild.js';
+import { _t } from '../jezyk/t.js';
 
 // co robi dany tryb; przycisk wybiera go po tym, co akurat jest pod ręką
 export const AUTO = {
@@ -59,7 +60,7 @@ export class Auto {
             d = Math.hypot(x + 0.5 - m.x, z + 0.5 - m.z);
           if (!p || p.t !== 'sc_plan' || d > 2.4) continue;
           if (this.pathStock(p.k, x + 0.5, z + 0.5) > 0) out.push({ cmd: ['pave', x, z], x: x + 0.5, z: z + 0.5, d });
-          else this.autoNo = 'brakuje materiału na ścieżkę';
+          else this.autoNo = _t('brakuje materiału na ścieżkę');
         }
     } else
       for (const b of this.s.bld) {
@@ -78,12 +79,14 @@ export class Auto {
           have = this.matNear(b);
         if (!L.length) out.push({ cmd: ['work', b.i], x, z, d });
         else if (L.some(([k]) => have[k] > 0)) out.push({ cmd: ['deliver', b.i], x, z, d });
-        else this.autoNo = 'brakuje: ' + L.map(([k, n]) => `${MATS[k].n} ${n}`).join(', ') + '. Przynieś w torbie albo postaw paletę obok';
+        else
+          this.autoNo =
+            _t('brakuje: ') + L.map(([k, n]) => `${MATS[k].n} ${n}`).join(', ') + _t('. Przynieś w torbie albo postaw paletę obok');
       }
     for (const e of out) {
       const b = this.autoTool(e.cmd[0]);
       if (!b) {
-        this.autoNo = 'potrzebne: ' + best(WORKS[e.cmd[0]], this.v.tools).miss;
+        this.autoNo = _t('potrzebne: ') + best(WORKS[e.cmd[0]], this.v.tools).miss;
         return [];
       }
       Object.assign(e, { time: b.time, tool: b.tool });
@@ -160,7 +163,7 @@ export class Auto {
   setAuto(on) {
     if (on) {
       const k = this.autoKind();
-      if (!k) return this.app.toast('Nie ma tu nic do zrobienia.');
+      if (!k) return this.app.toast(_t('Nie ma tu nic do zrobienia.'));
       this.auto = k;
       this.sel1 = null;
       if (this.job) this.stop();
@@ -182,11 +185,11 @@ export class Auto {
     this.auN = 0.15;
     if (this.auto === 'siew' && !(this.v.seeds[this.seed] > 0)) {
       this.auto = null;
-      return this.app.toast('Auto wyłączone: skończyły się te nasiona. Zmień rodzaj albo zamów przy tablicy.');
+      return this.app.toast(_t('Auto wyłączone: skończyły się te nasiona. Zmień rodzaj albo zamów przy tablicy.'));
     }
     if (!SITE[this.auto] && this.auto !== 'siew' && this.tired()) {
       this.auto = null;
-      return this.app.toast('Auto wyłączone: więcej nie udźwigniesz. Odłóż coś do skrzyni, na paletę albo podstaw taczkę.');
+      return this.app.toast(_t('Auto wyłączone: więcej nie udźwigniesz. Odłóż coś do skrzyni, na paletę albo podstaw taczkę.'));
     }
     const l = this.autoList(this.auto);
     if (!l.length && SITE[this.auto]) {
@@ -194,7 +197,7 @@ export class Auto {
       if ((this.auE = (this.auE || 0) + 0.15) < (this.autoNo ? 0.5 : 1.2)) return;
       this.auE = 0;
       this.auto = null;
-      if (this.autoNo) this.app.toast(`Auto wyłączone: ${this.autoNo}.`);
+      if (this.autoNo) this.app.toast(_t`Auto wyłączone: ${this.autoNo}.`);
       return;
     }
     this.auE = 0;
@@ -208,7 +211,7 @@ export class Auto {
     }
     this.begin({
       auto: 1,
-      label: 'Auto',
+      label: _t('Auto'),
       sub: '',
       ...(this.auto === 'siew' ? { seed: 1 } : {}), // podczas siania nadal można zmienić nasiona
       tool: l[0].tool,

@@ -1,6 +1,7 @@
 // Schowek: jedyne miejsce, które zapisuje i czyta wyspy w przeglądarce.
 // Pilnuje trzech rzeczy: zapisuje tylko karta, w której wyspę otwarto ostatnio; każdy zapis ma numer i drugą kopię,
 // więc nieaktualna karta nic nie skasuje; a starsze stany zostają na liście kopii do przywrócenia.
+import { _t } from '../jezyk/t.js';
 const TAB = Math.random().toString(36).slice(2),
   OWNER = (k) => k + '-karta',
   COPY = (k) => k + '-kopia',
@@ -150,7 +151,7 @@ export function write(k, s) {
   watch(k, s);
   if (lost.length && status.back) status.back(k, lost);
   keep(k, t, s.rev);
-  if (Date.now() - (last[k] || 0) > EVERY) backup(k, t, 'w trakcie gry');
+  if (Date.now() - (last[k] || 0) > EVERY) backup(k, t, _t('w trakcie gry'));
   return true;
 }
 /* ---------- pewny zapis ----------
@@ -207,7 +208,7 @@ export function read(k) {
   const useB = !!B && (!A || rev(B) > rev(A)),
     s = useB ? B : A;
   top = Math.max(top, rev(A), rev(B));
-  if (useB && A && a !== b) backup(k, a, 'z innej karty');
+  if (useB && A && a !== b) backup(k, a, _t('z innej karty'));
   if (useB)
     try {
       localStorage.setItem(k, b);
@@ -219,7 +220,7 @@ export function read(k) {
 export function drop(k) {
   forget(k);
   const t = get(COPY(k)) || get(k);
-  if (parse(t)) backup(k, t, 'przed usunięciem');
+  if (parse(t)) backup(k, t, _t('przed usunięciem'));
   try {
     for (const q of [k, COPY(k), OWNER(k)]) localStorage.removeItem(q);
   } catch (e) {
@@ -277,7 +278,7 @@ export async function backup(k, t, why) {
       old = await ask(S().index('k').getAll(k));
     if (old.length && old.at(-1).t === t) {
       // ten sam stan już jest, ale znacznik „przed…” musi zostać: starszych kopii strażnik nie ogląda
-      if (why.startsWith('przed ')) S().put({ ...old.at(-1), why });
+      if (why.startsWith(_t('przed '))) S().put({ ...old.at(-1), why });
       return;
     }
     await ask(
@@ -313,7 +314,7 @@ export async function rescue(k) {
   if (guard[k]) return;
   const m = new Map();
   for (const c of await copies(k)) {
-    if (String(c.why).startsWith('przed ')) break;
+    if (String(c.why).startsWith(_t('przed '))) break;
     for (const b of houses(parse(c.t))) if (!m.has(at(b))) m.set(at(b), slim(b));
   }
   if (guard[k]) return; // w tym czasie gra już ruszyła i ma aktualną listę

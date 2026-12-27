@@ -10,6 +10,7 @@ import { clamp, lerp } from '../grafika/engine.js';
 import { R, FL, inc } from './wspolne.js';
 import { bulk } from './magazyn.js';
 import { perk, lvl } from './poziomy.js';
+import { _t } from '../jezyk/t.js';
 
 export const BULKUP = 1.2, // hurtem statek płaci o tyle więcej niż Skup
   MINB = 50;
@@ -28,17 +29,17 @@ export class Silos {
   pour(u, B, pl) {
     const S = VEH[u.t].bulk;
     if (this.used(u.i)) {
-      this.say('to', pl.id, 'Na przyczepie leżą już baloty albo palety.');
+      this.say('to', pl.id, _t('Na przyczepie leżą już baloty albo palety.'));
       return 0;
     }
     if (u.bk && u.bk.k !== B.k) {
-      this.say('to', pl.id, `Na przyczepie jest już ${GOODS[u.bk.k].n}. Najpierw ją opróżnij.`);
+      this.say('to', pl.id, _t`Na przyczepie jest już ${GOODS[u.bk.k].n}. Najpierw ją opróżnij.`);
       return 0;
     }
     const h = u.bk ? u.bk.n : 0,
       n = Math.min(B.n, S - h);
     if (n < 1) {
-      this.say('to', pl.id, 'Przyczepa jest pełna.');
+      this.say('to', pl.id, _t('Przyczepa jest pełna.'));
       return 0;
     }
     u.bk = { k: B.k, n: h + n, q: +(((u.bk ? (u.bk.q ?? 0.5) : 0) * h + (B.q ?? 0.5) * n) / (h + n)).toFixed(3) };
@@ -75,7 +76,7 @@ export class Silos {
       B = u && u.bk;
     if (!B || Math.hypot(u.x - pl.x, u.z - pl.z) > 4) return;
     const n = Math.min(10, B.n, FL(this.spare()));
-    if (n < 1) return this.say('to', pl.id, 'Więcej nie udźwigniesz.');
+    if (n < 1) return this.say('to', pl.id, _t('Więcej nie udźwigniesz.'));
     this.gain(B.k, n, B.q ?? 0.5);
     B.n -= n;
     if (B.n < 1) u.bk = null;
@@ -129,14 +130,14 @@ export class Silos {
   scanTipper(u) {
     const B = u.bk,
       A = { once: 1 };
-    if (!B) return { ...A, label: VEH[u.t].n, sub: `pusta, wejdzie ${VEH[u.t].bulk}`, time: 0 };
+    if (!B) return { ...A, label: VEH[u.t].n, sub: _t`pusta, wejdzie ${VEH[u.t].bulk}`, time: 0 };
     const s = `${GOODS[B.k].n} ${B.n}`,
       [x, z] = this.back(u);
-    if (this.atSale(8) && B.k !== 'dung') return { ...A, label: 'Sprzedaj', sub: s, time: 1.2, cmd: ['sellbags', 'b' + u.i] };
+    if (this.atSale(8) && B.k !== 'dung') return { ...A, label: _t('Sprzedaj'), sub: s, time: 1.2, cmd: ['sellbags', 'b' + u.i] };
     const q = this.pitNear(x, z) || this.pitNear(u.x, u.z) || this.nearBoxAt(x, z) || this.nearBoxAt(u.x, u.z);
     if (q && (!q[2].only || q[2].only(B.k)))
-      return { ...A, label: q[2].silo ? 'Do silosa' : 'Do środka', sub: s, time: 0.8, cmd: ['tipb', u.i, 'b', q[0], q[1]] };
-    return { ...A, label: 'Wysyp', sub: s, time: 0.8, cmd: ['tipb', u.i, 'g'] };
+      return { ...A, label: q[2].silo ? _t('Do silosa') : _t('Do środka'), sub: s, time: 0.8, cmd: ['tipb', u.i, 'b', q[0], q[1]] };
+    return { ...A, label: _t('Wysyp'), sub: s, time: 0.8, cmd: ['tipb', u.i, 'g'] };
   }
   /* ---------- statek po plony ---------- */
   siloOf(q) {
@@ -152,9 +153,9 @@ export class Silos {
   c_bulk(pl, i, k) {
     const b = this.s.bld.find((q) => q.i === i && q.t === 'silo' && q.s >= 4 && this.works(q));
     if (!b || this.cf || typeof k !== 'string') return;
-    if (this.s.blk) return this.say('to', pl.id, 'Statek już płynie po poprzedni ładunek.');
+    if (this.s.blk) return this.say('to', pl.id, _t('Statek już płynie po poprzedni ładunek.'));
     const o = this.bulkOffer(b, k);
-    if (o.n < MINB) return this.say('to', pl.id, `Statek przypłynie po co najmniej ${MINB} sztuk.`);
+    if (o.n < MINB) return this.say('to', pl.id, _t`Statek przypłynie po co najmniej ${MINB} sztuk.`);
     for (const [g] of o.l) {
       delete b.st.goods[g];
       if (b.st.gq) delete b.st.gq[g];
@@ -168,7 +169,7 @@ export class Silos {
       this.load();
     }
     this.tx('b', 's', 'h');
-    this.say('toast', `Statek płynie po plony: ${o.n} sztuk za ${o.v} monet.`);
+    this.say('toast', _t`Statek płynie po plony: ${o.n} sztuk za ${o.v} monet.`);
   }
   // załadunek przy nabrzeżu; 1, dopóki statek ma czekać
   loadBulk(dt) {
@@ -201,7 +202,7 @@ export class Silos {
     inc(this.st, 'sold');
     inc(this.st, 'bulk', q.n);
     this.tx('s');
-    this.say('toast', `Statek załadowany: ${q.n} sztuk za ${q.v} monet.`);
+    this.say('toast', _t`Statek załadowany: ${q.n} sztuk za ${q.v} monet.`);
     this.say('pop', 18, 2.6, 1.5, '+' + q.v);
   }
   /* ---------- wygląd ---------- */

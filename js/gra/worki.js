@@ -9,6 +9,7 @@ import * as BL from '../grafika/buildings.js';
 import { SIZE } from './magazyn.js';
 import { DAY } from './time.js';
 import { TAKESV, lvl } from './poziomy.js';
+import { _t } from '../jezyk/t.js';
 
 export const SACK = 20, // tyle mieści worek
   PALLET = 60;
@@ -63,7 +64,7 @@ export class Sacks {
     const n = this.shopLv();
     this.empties(n, ...(this.spotFor(pl) || [pl.x, pl.z]));
     this.tx('s');
-    this.say('to', pl.id, `Gotowe palety: ${n}. Leżą obok ciebie.`);
+    this.say('to', pl.id, _t`Gotowe palety: ${n}. Leżą obok ciebie.`);
   }
   // puste palety zawsze leżą w świecie, jedna na drugiej; e: ile ich jest w stosie
   empties(n, x, z) {
@@ -138,7 +139,7 @@ export class Sacks {
     if (this.loadOn(L[0]) || (b.on && !(b.on[0] === 'v' && VEH[this.veh(+b.on.slice(1))?.t]?.cap > 0))) return;
     const [x, z] = this.where(b);
     if (Math.hypot(x - pl.x, z - pl.z) > 4.5) return;
-    if (this.onTop(b) !== b) return this.say('to', pl.id, 'Najpierw zdejmij to, co leży na wierzchu.');
+    if (this.onTop(b) !== b) return this.say('to', pl.id, _t('Najpierw zdejmij to, co leży na wierzchu.'));
     if ((b.e || 1) > 1) {
       b.e--;
       this.s.bags.push({ i: this.s.nid++, ty: 'pal', l: [], lk: 'box', e: 1, x, z, on: L[0], ...(b.f ? { f: b.f } : {}) });
@@ -162,9 +163,9 @@ export class Sacks {
   c_pallet(pl, i) {
     const b = this.bag(i);
     if (!b || !isEmpty(b) || (b.e || 1) < 2 || b.on || (b.f || null) !== this.cf || Math.hypot(b.x - pl.x, b.z - pl.z) > 4.5) return;
-    if (this.onTop(b) !== b) return this.say('to', pl.id, 'Najpierw zdejmij to, co leży na wierzchu.');
+    if (this.onTop(b) !== b) return this.say('to', pl.id, _t('Najpierw zdejmij to, co leży na wierzchu.'));
     const at = this.clearSpot(b.x, b.z);
-    if (!at) return this.say('to', pl.id, 'Tu nie ma miejsca na paletę.');
+    if (!at) return this.say('to', pl.id, _t('Tu nie ma miejsca na paletę.'));
     b.e--;
     this.addLoad({ ty: 'pal', l: [], lk: 'box', e: 1 }, ...at);
   }
@@ -215,7 +216,7 @@ export class Sacks {
       (T[t] ||= {})[k] = n;
       if (q !== undefined) T.gq[k] = q;
     }
-    return { T, cap: PALLET, n: 'Paleta', pal: b };
+    return { T, cap: PALLET, n: _t('Paleta'), pal: b };
   }
   c_palmv(pl, i, l, back) {
     // przekładanie między torbą a paletą: tylko to, co gracz wybierze
@@ -258,7 +259,7 @@ export class Sacks {
         n += q;
       }
     }
-    if (full) this.say('to', pl.id, back ? 'Więcej nie udźwigniesz. Podstaw taczkę albo przyczepkę.' : 'Paleta jest pełna.');
+    if (full) this.say('to', pl.id, back ? _t('Więcej nie udźwigniesz. Podstaw taczkę albo przyczepkę.') : _t('Paleta jest pełna.'));
     if (!n) return;
     this.relook(b);
     this.tx('g', 's');
@@ -395,7 +396,7 @@ export class Sacks {
     inc(this.s.mat, 'film', -1);
     this.film(b);
     this.tx('g', 's');
-    this.say('to', pl.id, 'Balot owinięty. Po dobie będzie w nim kiszonka, a deszcz i słońce już mu nie szkodzą.');
+    this.say('to', pl.id, _t('Balot owinięty. Po dobie będzie w nim kiszonka, a deszcz i słońce już mu nie szkodzą.'));
   }
   film(b) {
     b.w = 1;
@@ -514,11 +515,11 @@ export class Sacks {
           v.bk = null;
         }
       }
-    if (gone) this.say('toast', `Na dworze zmarnowało się: ${GOODS[gone.replace('*', '')]?.n || 'towar'}. Trzymaj zapasy pod dachem.`);
+    if (gone) this.say('toast', _t`Na dworze zmarnowało się: ${GOODS[gone.replace('*', '')]?.n || 'towar'}. Trzymaj zapasy pod dachem.`);
     if (seen && (this.st.spo || 0) < 2 && !(this.spT > this.t)) {
       this.spT = this.t + 600;
       inc(this.st, 'spo');
-      this.say('toast', 'Towar leżący na dworze traci jakość, a potem znika. Zwieź go pod wiatę albo do magazynu.');
+      this.say('toast', _t('Towar leżący na dworze traci jakość, a potem znika. Zwieź go pod wiatę albo do magazynu.'));
     }
     if (ch || gone) {
       this.settle();

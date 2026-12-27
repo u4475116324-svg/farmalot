@@ -3,6 +3,7 @@
 import { aniName } from '../dane/data.js';
 import { gear, look } from '../genetyka/genes.js';
 import { inc, small } from './wspolne.js';
+import { _t } from '../jezyk/t.js';
 
 export const HAND = 3; // tyle utrzymasz w ręce: krowa albo koń to 3, kucyk, alpaka i świnia 2, owca i koza 1
 const UNIT = { sheep: 1, goat: 1, pig: 2, alpaca: 2, pony: 2, cow: 3, cowred: 3, horse: 3 },
@@ -73,7 +74,7 @@ export class Leading {
     a.sd = k;
     inc(this.st, 'saddle');
     this.tx('a', 's');
-    this.say('to', pl.id, `${aniName(a)} ma siodło. Pociągnie na linach: ${this.pull(a)} (krowa i koń to 3, owca 1).`);
+    this.say('to', pl.id, _t`${aniName(a)} ma siodło. Pociągnie na linach: ${this.pull(a)} (krowa i koń to 3, owca 1).`);
   }
   unsaddle(a) {
     if (!a.sd) return;
@@ -95,13 +96,13 @@ export class Leading {
       this.say(
         'to',
         pl.id,
-        `Więcej nie uciągnie: ${this.pulled(l)} z ${this.pull(l)}. Weź mocniejsze zwierzę, lepsze siodło albo drugą osobę.`,
+        _t`Więcej nie uciągnie: ${this.pulled(l)} z ${this.pull(l)}. Weź mocniejsze zwierzę, lepsze siodło albo drugą osobę.`,
       );
       return;
     }
     inc(this.st, 'hitch', g.length);
     this.tx('a', 's');
-    this.say('pop', l.x, 2, l.z, `przypięte ${this.pulled(l)} z ${this.pull(l)}`);
+    this.say('pop', l.x, 2, l.z, _t`przypięte ${this.pulled(l)} z ${this.pull(l)}`);
   }
   c_untack(pl, i) {
     const l = this.ani(i);
@@ -131,17 +132,18 @@ export class Leading {
     if (a.sd && hand.length) {
       const n = this.roomFor(a, this.myId).length;
       return {
-        label: 'Przypnij',
-        sub: `siodło ${this.pulled(a)} z ${this.pull(a)}`,
+        label: _t('Przypnij'),
+        sub: _t`siodło ${this.pulled(a)} z ${this.pull(a)}`,
         time: 0.6,
         cmd: ['tack', a.i],
-        miss: n ? null : 'Więcej nie uciągnie. Weź mocniejsze zwierzę, lepsze siodło albo drugą osobę.',
+        miss: n ? null : _t('Więcej nie uciągnie. Weź mocniejsze zwierzę, lepsze siodło albo drugą osobę.'),
         ...ex,
       };
     }
-    if ((T.saddle2 > 0 && (a.sd || 0) < 2) || (T.saddle > 0 && !a.sd)) return { label: 'Osiodłaj', time: 1.6, cmd: ['saddle', a.i], ...ex };
+    if ((T.saddle2 > 0 && (a.sd || 0) < 2) || (T.saddle > 0 && !a.sd))
+      return { label: _t('Osiodłaj'), time: 1.6, cmd: ['saddle', a.i], ...ex };
     if (a.sd && this.hitched(a.i).length)
-      return { label: 'Odepnij', sub: `wszystkie ${this.hitched(a.i).length}`, time: 0.6, cmd: ['untack', a.i], ...ex };
+      return { label: _t('Odepnij'), sub: _t`wszystkie ${this.hitched(a.i).length}`, time: 0.6, cmd: ['untack', a.i], ...ex };
     return null;
   }
   // trzymam coś na linie, a obok stoi zwierzę z siodłem: od razu proponuję przypięcie
@@ -154,7 +156,7 @@ export class Leading {
       const g = this.AV.get(a.i)?.G.position || a,
         d = Math.hypot(g.x - m.x, g.z - m.z),
         t = d < bd && this.tackAct(a);
-      if (t && t.label === 'Przypnij' && !t.miss) {
+      if (t && t.label === _t('Przypnij') && !t.miss) {
         bd = d;
         b = { ...t, x: g.x, z: g.z };
       }

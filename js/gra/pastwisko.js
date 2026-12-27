@@ -4,6 +4,7 @@ import { KINDS } from '../dane/data.js';
 import { U, clamp, GZ, graze } from '../grafika/engine.js';
 import { look } from '../genetyka/genes.js';
 import { FL, R, small } from './wspolne.js';
+import { _t } from '../jezyk/t.js';
 
 const B = 4,
   YIELD = 0.35, // tyle najedzenia (1 = cały brzuch krowy) daje pełny kwadrat
@@ -119,8 +120,8 @@ export class Pasture {
       this.say(
         'toast',
         this.weigh(l) > this.feeds(P) * 1.15
-          ? 'Trawa w zagrodzie wyjedzona, zwierząt jest za dużo. Przenieś część albo dosyp karmy.'
-          : 'Trawa w zagrodzie wyjedzona. Przenieś zwierzęta na jakiś czas, żeby odrosła.',
+          ? _t('Trawa w zagrodzie wyjedzona, zwierząt jest za dużo. Przenieś część albo dosyp karmy.')
+          : _t('Trawa w zagrodzie wyjedzona. Przenieś zwierzęta na jakiś czas, żeby odrosła.'),
       );
     }
   }

@@ -9,6 +9,7 @@ import { VEH } from '../grafika/vehicles.js';
 import { cleanLoad } from './ladunki.js';
 import * as BL from '../grafika/buildings.js';
 import { N, KINDS, BUILDS, GOODS, LANDS, COLORS } from '../dane/data.js';
+import { _t } from '../jezyk/t.js';
 
 const H = N / 2,
   FL = Math.floor,
@@ -98,7 +99,7 @@ export const slot = {
     meta.cur = i;
     keep();
   },
-  name: (i = meta.cur) => meta.n[i] || (i === 1 ? 'Pierwsza wyspa' : 'Wyspa ' + i),
+  name: (i = meta.cur) => meta.n[i] || (i === 1 ? _t('Pierwsza wyspa') : _t('Wyspa ') + i),
   rename(i, t) {
     meta.n[i] = String(t).slice(0, 20);
     keep();
@@ -266,11 +267,11 @@ export const Dock = {
     return !!window.KEPA_SERWER || (f ? f === id : id === this.hostId() || this.ro[id] === 'p');
   },
   deny(id, name, f) {
-    if (name === 'name' && !this.full(id, f)) return 'Imiona nadaje gospodarz albo partner.';
-    if (!HARD[name] || this.full(id, f)) return name === 'buy' && f ? 'Wyspy dokupuje gospodarz przy swoim brzegu.' : null;
+    if (name === 'name' && !this.full(id, f)) return _t('Imiona nadaje gospodarz albo partner.');
+    if (!HARD[name] || this.full(id, f)) return name === 'buy' && f ? _t('Wyspy dokupuje gospodarz przy swoim brzegu.') : null;
     return f
-      ? `To wyspa gracza ${this.docks.get(f)?.n || ''}. Tu możesz tylko pomagać.`
-      : 'Jako pomocnik nie sprzedajesz, nie zamawiasz i nie budujesz. Gospodarz może zrobić cię partnerem.';
+      ? _t`To wyspa gracza ${this.docks.get(f)?.n || ''}. Tu możesz tylko pomagać.`
+      : _t('Jako pomocnik nie sprzedajesz, nie zamawiasz i nie budujesz. Gospodarz może zrobić cię partnerem.');
   },
   /* ---------- wygląd i ruch zacumowanej wyspy ---------- */
   addDock(d, now) {
@@ -278,7 +279,7 @@ export const Dock = {
         id: String(d.id),
         u: d.u,
         dz: d.dz ? 1 : 0,
-        n: String(d.n || 'Gracz').slice(0, 14),
+        n: String(d.n || _t('Gracz')).slice(0, 14),
         c: clamp(d.c | 0, 0, 5),
         x: num(d.x),
         z: num(d.z),
@@ -391,7 +392,7 @@ export const Dock = {
         this.me.sit = null;
       }
       this.hr0 = null;
-      this.app.toast('Wyspa odpłynęła. Jesteś z powrotem w porcie.');
+      this.app.toast(_t('Wyspa odpłynęła. Jesteś z powrotem w porcie.'));
     }
   },
   dockDrop(D) {
@@ -452,8 +453,8 @@ export const Dock = {
         D.l.x = D.x;
         D.l.z = D.z;
         this.dockOn(D);
-        if (D.id === this.myId) this.app.toast('Twoja wyspa stoi przy brzegu. Idź za strzałką.');
-        else this.app.toast(`Przypłynęła wyspa gracza ${D.n}.`);
+        if (D.id === this.myId) this.app.toast(_t('Twoja wyspa stoi przy brzegu. Idź za strzałką.'));
+        else this.app.toast(_t`Przypłynęła wyspa gracza ${D.n}.`);
       } else if (D.out && D.k <= 0) {
         if (this.auth) this.dockPurge(D);
         else D.G.visible = false;
@@ -491,11 +492,11 @@ export const Dock = {
     return b;
   },
   dock(peer, n, c, u, d) {
-    if (!d || !Array.isArray(d.cells) || !d.s) return 'Nie udało się wczytać twojej wyspy.';
+    if (!d || !Array.isArray(d.cells) || !d.s) return _t('Nie udało się wczytać twojej wyspy.');
     for (const D of [...this.docks.values()]) if (D.id === peer || (u && D.u === u)) this.dockPurge(D);
-    if (this.docks.size >= MAXDOCK) return 'Przy tej wyspie nie ma już wolnego brzegu. Grasz jako pomocnik.';
+    if (this.docks.size >= MAXDOCK) return _t('Przy tej wyspie nie ma już wolnego brzegu. Grasz jako pomocnik.');
     const at = this.berth();
-    if (!at) return 'Przy tej wyspie nie ma wolnego brzegu. Grasz jako pomocnik.';
+    if (!at) return _t('Przy tej wyspie nie ma wolnego brzegu. Grasz jako pomocnik.');
     const [X, Z] = at,
       s = {};
     for (const k of PK)
@@ -576,7 +577,7 @@ export const Dock = {
         if (q) this.s.bags.push({ ...q, i: nx(), x: b.x + X, z: b.z + Z, on: o ? 'v' + o : null, f: peer });
       }
     this.tx('d', 'a', 'b', 'i', 'v', 'g');
-    this.say('toast', `Na horyzoncie widać wyspę gracza ${D.n}.`);
+    this.say('toast', _t`Na horyzoncie widać wyspę gracza ${D.n}.`);
     return '';
   },
   undock(id) {
@@ -617,7 +618,7 @@ export const Dock = {
     this.s.pal = this.s.pal.filter((p) => p.f !== id);
     this.dockGo(D);
     this.syncPals();
-    this.say('toast', `Wyspa gracza ${D.n} odpływa.`);
+    this.say('toast', _t`Wyspa gracza ${D.n} odpływa.`);
     this.tx('d', 'a', 'v', 'g', 'p');
   },
   dockPurge(D) {
@@ -650,7 +651,7 @@ export const Dock = {
       if (!on && i >= 0) l.splice(i, 1);
     }
     this.tx('d');
-    this.say('to', id, on ? 'Jesteś partnerem: możesz sprzedawać, zamawiać i budować.' : 'Jesteś teraz pomocnikiem.');
+    this.say('to', id, on ? _t('Jesteś partnerem: możesz sprzedawać, zamawiać i budować.') : _t('Jesteś teraz pomocnikiem.'));
   },
   /* ---------- sieć ---------- */
   dockData() {

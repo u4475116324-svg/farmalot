@@ -9,6 +9,7 @@ import { N, LANDS, CROPS } from '../dane/data.js';
 import * as BL from '../grafika/buildings.js';
 import { FL, H, DIR } from './wspolne.js';
 import { NETB } from './instalacje.js';
+import { _t } from '../jezyk/t.js';
 
 const FAR = 16;
 export class Building {
@@ -119,7 +120,7 @@ export class Building {
     }
     this.askK = id;
     this.askT = this.t + 5;
-    this.app.toast(`Tu coś rośnie: ${l.map((e) => e.join(' ')).join(', ')}. Naciśnij jeszcze raz, żeby zniszczyć uprawę i postawić.`);
+    this.app.toast(_t`Tu coś rośnie: ${l.map((e) => e.join(' ')).join(', ')}. Naciśnij jeszcze raz, żeby zniszczyć uprawę i postawić.`);
     return false;
   }
   place(x, z) {
@@ -130,8 +131,8 @@ export class Building {
       if (!this.okSite(k, x, z, this.rot)) {
         this.app.toast(
           k === 'silo'
-            ? 'Silos musi stać przy nabrzeżu, wejściem w stronę zagród, na pustym miejscu. Podejdź bliżej portu.'
-            : 'Tu się nie zmieści. Potrzeba pustego, równego miejsca.',
+            ? _t('Silos musi stać przy nabrzeżu, wejściem w stronę zagród, na pustym miejscu. Podejdź bliżej portu.')
+            : _t('Tu się nie zmieści. Potrzeba pustego, równego miejsca.'),
         );
         return;
       }

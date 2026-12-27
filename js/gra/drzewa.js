@@ -6,6 +6,7 @@ import { Kit, clamp } from '../grafika/engine.js';
 import { model } from '../dane/parts.js';
 import { R, FL, inc, nat } from './wspolne.js';
 import { XB } from './wild.js';
+import { _t } from '../jezyk/t.js';
 
 export const CUTS = 4; // na tyle kawałków dzieli się pień
 const LEN = 0.56, // długość kawałka
@@ -63,7 +64,7 @@ export class Felling {
     inc(this.st, 'log');
     if (--e.n < 1) l.splice(l.indexOf(e), 1);
     this.tx('s');
-    this.say('pop', x, 0.9, z, `+${n} drewno`);
+    this.say('pop', x, 0.9, z, _t`+${n} drewno`);
     this.say('cut', x, z, e.r);
   }
   // środek kawałka, który teraz się odcina: od czubka w stronę pniaka
@@ -82,7 +83,7 @@ export class Felling {
     for (const e of this.s.logs || []) {
       if (Math.abs(e.x - px) > 5 || Math.abs(e.z - pz) > 5 || this.fells?.some((q) => q.i === e.i)) continue;
       const [x, z] = this.logNear(e, px, pz);
-      c(x, z, 0.35, this.mk('log', this.s.tools.saw ? 'Potnij' : 'Porąb', ['log', e.i], { sub: `pień, zostało ${e.n}` }), 0.25);
+      c(x, z, 0.35, this.mk('log', this.s.tools.saw ? _t('Potnij') : _t('Porąb'), ['log', e.i], { sub: _t`pień, zostało ${e.n}` }), 0.25);
     }
   }
   /* ---------- obraz ---------- */

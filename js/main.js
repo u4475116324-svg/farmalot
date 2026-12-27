@@ -28,9 +28,12 @@ import { offers, THEMES, WAY, XB, SNACK } from './gra/wild.js';
 import { known as znane, mine } from './siec/znajome.js';
 import { slot, unbox, homePart, MAXSLOT, slotKey } from './gra/dock.js';
 import { slug, lobby } from './siec/room-p2p.js';
+import { _t, DOT, LOC, EN, setLang, page } from './jezyk/t.js';
+
+page(); // napisy z index.html
 
 const UI = { n: 0 }; // ile razy zmieniło się coś na przyciskach i paskach
-const VER = '0.32.2',
+const VER = '0.33.0',
   $ = (id) => document.getElementById(id),
   cv = $('c'),
   // zmiana napisu albo widoczności każe telefonowi malować przycisk od nowa, więc ruszam stronę tylko wtedy, gdy coś się naprawdę zmienia
@@ -51,7 +54,7 @@ let r;
 try {
   r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
 } catch (e) {
-  $('load').textContent = 'Ta przeglądarka nie włączyła grafiki 3D (WebGL). Otwórz stronę w Chrome albo w aplikacji na telefonie.';
+  $('load').textContent = _t('Ta przeglądarka nie włączyła grafiki 3D (WebGL). Otwórz stronę w Chrome albo w aplikacji na telefonie.');
   throw e;
 }
 r.shadowMap.type = THREE.PCFShadowMap;
@@ -251,19 +254,19 @@ const app = {
   repeat: () => !!rep, // czy to powtórzenie z przytrzymanego przycisku
   cellHint: () =>
     matchMedia('(pointer: fine)').matches
-      ? 'Kursor wskazuje kratkę, lewy przycisk myszy odkłada worek albo nim rzuca.'
-      : 'Przesuń palcem po ekranie, żeby wybrać kratkę. Bez wyboru worek trafia przed ciebie.',
+      ? _t('Kursor wskazuje kratkę, lewy przycisk myszy odkłada worek albo nim rzuca.')
+      : _t('Przesuń palcem po ekranie, żeby wybrać kratkę. Bez wyboru worek trafia przed ciebie.'),
   buildHint: () =>
     matchMedia('(pointer: fine)').matches
-      ? 'Kursor wskazuje miejsce, lewy przycisk myszy stawia, R obraca, prawy kończy. Rurę i kabel prawy wykopuje.'
-      : 'Przesuwaj palcem po ekranie, a potem naciśnij przycisk stawiania. Dwa palce obracają widok.',
-  name: () => who.n || 'Gracz',
+      ? _t('Kursor wskazuje miejsce, lewy przycisk myszy stawia, R obraca, prawy kończy. Rurę i kabel prawy wykopuje.')
+      : _t('Przesuwaj palcem po ekranie, a potem naciśnij przycisk stawiania. Dwa palce obracają widok.'),
+  name: () => who.n || _t('Gracz'),
   color: () => who.c,
   coins(n) {
     const k = TEST.dziala() && W && W.auth && W.v === W.s ? '∞' : n;
     if (last.cn === k) return;
     last.cn = k;
-    txt('coin', k === '∞' ? k : n.toLocaleString('pl-PL'));
+    txt('coin', k === '∞' ? k : n.toLocaleString(LOC));
   },
   // coś, co może poczekać na wolną chwilę między klatkami
   idle(fn) {
@@ -343,7 +346,7 @@ const app = {
           check(A, c).then((q) => {
             if ($('cfoot').dataset.u === String(p.u))
               $('cfoot').textContent =
-                p.foot + (q > 0 ? ', podpis hodowcy zgodny' : q < 0 ? ', UWAGA: dane nie zgadzają się z numerem' : '');
+                p.foot + (q > 0 ? _t(', podpis hodowcy zgodny') : q < 0 ? _t(', UWAGA: dane nie zgadzają się z numerem') : '');
           });
       }
     }
@@ -353,7 +356,7 @@ const app = {
     d.replaceChildren();
     for (const [n, v] of Object.entries(p.stats || {})) {
       const b = el('dd');
-      b.setAttribute('aria-label', v + ' na 5');
+      b.setAttribute('aria-label', v + _t(' na 5'));
       for (let i = 0; i < 5; i++) b.append(el('s', i < v ? 'on' : ''));
       d.append(el('dt', '', n), b);
     }
@@ -370,7 +373,7 @@ const app = {
     crewKey = '';
   },
   progress(p) {
-    $('ceS').textContent = `Wczytuję wyspę znajomego: ${Math.round(p * 100)}%`;
+    $('ceS').textContent = _t`Wczytuję wyspę znajomego: ${Math.round(p * 100)}%`;
   },
   uid: (() => {
     let u = '';
@@ -387,7 +390,7 @@ const app = {
   dockC: 0,
   ask(peer, u, n) {
     const A = $('ask');
-    $('askT').textContent = `${n} prosi o partnerstwo. Partner sprzedaje, zamawia i buduje tak jak ty.`;
+    $('askT').textContent = _t`${n} prosi o partnerstwo. Partner sprzedaje, zamawia i buduje tak jak ty.`;
     A.hidden = false;
     $('askY').onclick = () => {
       A.hidden = true;
@@ -396,14 +399,14 @@ const app = {
     };
     $('askN').onclick = () => {
       A.hidden = true;
-      W.say('to', peer, 'Gospodarz na razie się nie zgodził. Grasz jako pomocnik.');
+      W.say('to', peer, _t('Gospodarz na razie się nie zgodził. Grasz jako pomocnik.'));
     };
   },
   sameRoom: (a, b) => slug(a) === slug(b),
   // znajomy otworzył pokój: tuż po starcie gry dołączam od razu, a w trakcie pytam i odliczam
   autoAsk(n, who) {
     if (performance.now() < 25000) {
-      app.toast(`${who} gra. Dołączam do pokoju „${n}”…`);
+      app.toast(_t`${who} gra. Dołączam do pokoju „${n}”…`);
       return Promise.resolve(true);
     }
     const A = $('ask'),
@@ -414,17 +417,17 @@ const app = {
       const end = (v) => {
           clearInterval(t);
           A.hidden = true;
-          Y.textContent = 'Zgoda';
+          Y.textContent = _t('Zgoda');
           ok(v);
         },
-        put = () => (Y.textContent = `Dołącz (${s})`),
+        put = () => (Y.textContent = _t`Dołącz (${s})`),
         // na wyprawie i z otwartym oknem nie odlicza, żeby nic nie przerwać
         t = setInterval(() => {
           if (W.s.ex || openN || W.build || W.job) return;
           if (--s <= 0) end(true);
           else put();
         }, 1000);
-      $('askT').textContent = `${who} otwiera pokój „${n}”. Dołączyć?`;
+      $('askT').textContent = _t`${who} otwiera pokój „${n}”. Dołączyć?`;
       put();
       Y.onclick = () => end(true);
       N.onclick = () => end(false);
@@ -459,16 +462,16 @@ const app = {
     const zostaly = part && app.dockOrig.bld ? app.dockOrig.bld.length - part.bld.length : 0;
     app.toast(
       OWN
-        ? 'Dołączasz do wspólnej wyspy.'
+        ? _t('Dołączasz do wspólnej wyspy.')
         : zostaly
-          ? `Dopływasz główną częścią wyspy. Pozostałe działki i budynki na nich (${zostaly}) czekają w domu.`
-          : 'Jesteś na wyspie znajomego. Wszystko, co zrobicie, jest wspólne.',
+          ? _t`Dopływasz główną częścią wyspy. Pozostałe działki i budynki na nich (${zostaly}) czekają w domu.`
+          : _t('Jesteś na wyspie znajomego. Wszystko, co zrobicie, jest wspólne.'),
     );
   },
   takeover() {
     const t = W.dump(true);
     load('gra', { s: t, id: net.me, stay: 1 });
-    app.toast('Prowadzący wyszedł. Teraz ty prowadzisz wspólną wyspę.');
+    app.toast(_t('Prowadzący wyszedł. Teraz ty prowadzisz wspólną wyspę.'));
   },
   back(why) {
     SCH.note('powrót z pokoju na swoją wyspę');
@@ -590,7 +593,7 @@ function label() {
   const tag = (name, price, get, run, off) => {
     const e = el('button', 'tag'),
       n = el('span');
-    n.append(el('i'), price.toLocaleString('pl-PL'));
+    n.append(el('i'), price.toLocaleString(LOC));
     e.append(el('b', '', name), n);
     e.onclick = run;
     add(e, get, off, { price, tag: 1 });
@@ -608,16 +611,16 @@ function label() {
   if (W.isGame) {
     const a = new THREE.Vector3(W.sale0[0], 2.95, W.sale0[1]),
       b = new THREE.Vector3(W.board0[0], 2.2, W.board0[1]);
-    add(el('div', 'who', 'Skup'), () => a);
-    add(el('div', 'who', 'Zamówienia'), () => b);
+    add(el('div', 'who', _t('Skup')), () => a);
+    add(el('div', 'who', _t('Zamówienia')), () => b);
     for (const D of W.docks.values())
       if (D.on) {
         const p = new THREE.Vector3(D.sale[0], 2.95, D.sale[1]),
           q = new THREE.Vector3(D.board[0], 2.2, D.board[1]),
           f = new THREE.Vector3(D.x + 10.6, 3.9, D.z - 7.4);
-        add(el('div', 'who', 'Skup'), () => p);
-        add(el('div', 'who', 'Zamówienia'), () => q);
-        add(el('div', 'who me', 'Wyspa: ' + D.n), () => f);
+        add(el('div', 'who', _t('Skup')), () => p);
+        add(el('div', 'who', _t('Zamówienia')), () => q);
+        add(el('div', 'who me', _t('Wyspa: ') + D.n), () => f);
       }
     // urządzenia, które stoją: krótko, czego im brakuje
     for (const [x, z, t] of W.bad || []) {
@@ -693,31 +696,31 @@ function tips() {
       n = `${aniName(a)}, ${TIER[look(a.k, a.d).tier]}`;
       dots = Math.round(a.sn * 5);
       d = a.tt
-        ? 'w pułapce, zabierz'
+        ? _t('w pułapce, zabierz')
         : a.nt > 0
-          ? 'w sieci, łap szybko!'
+          ? _t('w sieci, łap szybko!')
           : a.zt > 0
-            ? 'opadło z sił, łap!'
+            ? _t('opadło z sił, łap!')
             : a.T >= 0.6
-              ? 'ufa ci, podejdź'
+              ? _t('ufa ci, podejdź')
               : WAY[a.k].t;
     } else if (a && a.fr) {
       n = aniName(a);
       dots = Math.round((a.sn ?? 0) * 5);
-      d = a.T >= 0.8 ? 'spokojne' : a.sn >= 0.6 ? 'szarpie się! daj przysmak' : 'zmęczone, zbiera siły';
+      d = a.T >= 0.8 ? _t('spokojne') : a.sn >= 0.6 ? _t('szarpie się! daj przysmak') : _t('zmęczone, zbiera siły');
     } else if (a) {
       n = aniName(a);
       dots = Math.round(a.T * 5);
       d = a.wild
-        ? 'dzikie'
+        ? _t('dzikie')
         : a.hl < 0.6
-          ? 'słabnie!'
+          ? _t('słabnie!')
           : a.n2 < 0.3
-            ? 'chce pić'
+            ? _t('chce pić')
             : a.n1 < 0.3
-              ? 'chce jeść'
+              ? _t('chce jeść')
               : KINDS[a.k].big && a.n3 < 0.25
-                ? 'brudne'
+                ? _t('brudne')
                 : TIER[look(a.k, a.d).tier];
     } else if (
       ((c) => {
@@ -732,17 +735,17 @@ function tips() {
       /* odmiana rośliny */
     } else if (A && A.nk && (pk = W.netInfo(...A.nk.split(',').map(Number)))) [n, d] = pk;
     else if ((pk = W.peek(A))) [n, d] = pk;
-    else if (x && x[1] !== 'pusta') [n, d] = x;
+    else if (x && x[1] !== _t('pusta')) [n, d] = x;
     else if (W.docks.has(W.here)) {
-      n = 'Wyspa: ' + W.docks.get(W.here).n;
-      d = W.here === W.myId ? 'twój magazyn' : 'pomagasz tutaj';
+      n = _t('Wyspa: ') + W.docks.get(W.here).n;
+      d = W.here === W.myId ? _t('twój magazyn') : _t('pomagasz tutaj');
     } else {
       const e = W.edge();
       if (e) {
         const c = W.v.coins,
           p = W.landPrice();
-        n = 'Nieznana ziemia';
-        d = c >= p ? `do kupienia za ${p}` : `za ${p}, brakuje ${p - c}`;
+        n = _t('Nieznana ziemia');
+        d = c >= p ? _t`do kupienia za ${p}` : _t`za ${p}, brakuje ${p - c}`;
       }
     }
   }
@@ -772,7 +775,8 @@ function setHour(now) {
   H0 = H;
   ht = now ? 1 : 0;
   if (now) H = HOURS[hour];
-  $('hour').textContent = W && W.isGame ? 'Światło: ' + (sunny ? 'zawsze dzień' : 'według pory') : 'Pora: ' + HOURS[hour].name;
+  $('hour').textContent =
+    W && W.isGame ? _t('Światło: ') + (sunny ? _t('zawsze dzień') : _t('według pory')) : _t('Pora: ') + _t(HOURS[hour].name);
   ckK = '';
   if (!W || !W.isGame) U.season.value.set(0, 0, 0, 0);
   lit();
@@ -815,11 +819,11 @@ function sky(dt) {
     $('ckI').innerHTML = n === 2 ? CLOUD + DROPS : n === 3 ? CLOUD + FLAKES : n > 3 ? CLOUD : n ? MOON : SUN;
   }
 }
-const SEAS = ['Wiosna', 'Lato', 'Jesień', 'Zima'];
+const SEAS = [_t('Wiosna'), _t('Lato'), _t('Jesień'), _t('Zima')];
 // u góry jest sama ikona słońca albo księżyca, godzinę i porę roku podaje po dotknięciu
 $('clk').onclick = () =>
   app.toast(
-    `${W.ck.text}, ${SEAS[W.ck.s].toLowerCase()}, dzień ${W.ck.n}, ${windText(W.wnd ?? 0.5)}, ${groundText(W.soak || 0, W.ice)}. ${forecast(W.s.tm || 0)}`,
+    _t`${W.ck.text}, ${SEAS[W.ck.s].toLowerCase()}, dzień ${W.ck.n}, ${windText(W.wnd ?? 0.5)}, ${groundText(W.soak || 0, W.ice)}. ${forecast(W.s.tm || 0)}`,
   );
 function weather(dt) {
   // śnieg i liście wokół widoku, tylko ozdoba
@@ -853,7 +857,7 @@ const nextHour = () => {
     } catch (e) {
       /* nic */
     }
-    $('hour').textContent = 'Światło: ' + (sunny ? 'zawsze dzień' : 'według pory');
+    $('hour').textContent = _t('Światło: ') + (sunny ? _t('zawsze dzień') : _t('według pory'));
     ckK = '';
     return;
   }
@@ -1202,7 +1206,7 @@ function choose(e) {
     const m = W.me.G.position;
     if (Math.hypot(e.x - m.x, e.z - m.z) < e.near) return app.open(e.open, e.at);
     if (e.open === 'exp')
-      return app.toast(e.x > XB ? 'Podejdź bliżej do łodzi albo dotknij zegara wyprawy u góry.' : 'Podejdź bliżej do łodzi.');
+      return app.toast(e.x > XB ? _t('Podejdź bliżej do łodzi albo dotknij zegara wyprawy u góry.') : _t('Podejdź bliżej do łodzi.'));
   }
   const same = W.sel1 && W.sel1.key === e.key;
   if (same && e.key[0] === 'a') {
@@ -1311,7 +1315,7 @@ const second = () => {
     if (!W.isGame || (W.me.G.position.x > XB && !W.build && !W.mount() && !W.drv())) return;
     const v = W.drv(),
       q = W.mount();
-    if (v) return Math.abs(W.vs) > 2.5 ? app.toast('Najpierw zwolnij.') : W.send('out', v.i);
+    if (v) return Math.abs(W.vs) > 2.5 ? app.toast(_t('Najpierw zwolnij.')) : W.send('out', v.i);
     if (q) return W.send('unride', q.i);
     W.setBuild(!W.build);
     kitKey = '';
@@ -1320,12 +1324,12 @@ const second = () => {
   grab = () => {
     if (W.build && W.pA) {
       W.pA = null;
-      app.toast('Początek skasowany.');
+      app.toast(_t('Początek skasowany.'));
     } else if (W.digAt()) W.send('netoff', ...W.digAt());
     else if (W.build && W.tc0) {
       const p = W.at(...W.tc0);
       if (p && (p.t.startsWith('t_') || p.t === 'rock' || p.t === 'stump'))
-        app.toast('Drzewa i skały usuwa się narzędziem, poza trybem budowania.');
+        app.toast(_t('Drzewa i skały usuwa się narzędziem, poza trybem budowania.'));
       else W.send('take', ...W.tc0);
     }
   };
@@ -1398,14 +1402,14 @@ $('seed').onclick = () => {
     const l = FEED.filter((q) => W.v.goods[q] > 0);
     if (l.length) {
       W.fk = l[(l.indexOf(W.fk) + 1) % l.length];
-      app.toast('Karma: ' + GOODS[W.fk].n + '.');
+      app.toast(_t('Karma: ') + GOODS[W.fk].n + '.');
     }
     return;
   }
   const own = seedList(),
     l = own.length ? own : Object.keys(CROPS);
   W.seed = l[(l.indexOf(W.seed) + 1) % l.length];
-  app.toast('Nasiona: ' + seedName(W.seed) + klas(W.seed) + '.');
+  app.toast(_t('Nasiona: ') + seedName(W.seed) + klas(W.seed) + '.');
 };
 const seedList = () => {
     const o = Object.keys(CROPS);
@@ -1413,7 +1417,7 @@ const seedList = () => {
       .filter((k) => W.v.seeds[k] > 0 && CROPS[seedKey(k)[0]])
       .sort((a, b) => o.indexOf(seedKey(a)[0]) - o.indexOf(seedKey(b)[0]) || seedClass(b) - seedClass(a));
   },
-  klas = (k) => (seedClass(k) < 0 ? '' : `, klasa ${seedClass(k) + 1}`);
+  klas = (k) => (seedClass(k) < 0 ? '' : _t`, klasa ${seedClass(k) + 1}`);
 addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   if (k === 'escape') {
@@ -1480,7 +1484,7 @@ function hud() {
   if (relabelT) label();
   if (!W.isGame) {
     const p = W.near();
-    txt('mt', p ? 'Zobacz' : 'Akcja');
+    txt('mt', p ? _t('Zobacz') : _t('Akcja'));
     txt('ms', p ? p.name : '');
     $('main').classList.toggle('dim', !p);
     for (const n of ['kit', 'seed', 'hand', 'a1', 'a2', 'jp', 'dir']) show(n, false);
@@ -1503,7 +1507,7 @@ function hud() {
     if (last.hv !== hot) {
       last.hv = hot;
       $('bag').classList.toggle('heavy', hot);
-      if (hot) app.toast('Niesiesz za dużo i idziesz wolniej. Odłóż coś do skrzyni, na paletę albo weź taczkę.');
+      if (hot) app.toast(_t('Niesiesz za dużo i idziesz wolniej. Odłóż coś do skrzyni, na paletę albo weź taczkę.'));
     }
   }
   if (W.goal) quest(W.goal, W.s.q);
@@ -1512,36 +1516,36 @@ function hud() {
       P = W.sel && W.sel[0] === 'P',
       Q = W.sel && W.sel[0] === 'Q';
     const dg = Q && (W.digAt() || [])[0] === W.sel.slice(2);
-    txt('mt', dg ? 'Wykop' : Q ? (W.pA ? 'Dotąd' : 'Odtąd') : P ? 'Wytycz' : 'Postaw');
+    txt('mt', dg ? _t('Wykop') : Q ? (W.pA ? _t('Dotąd') : _t('Odtąd')) : P ? _t('Wytycz') : _t('Postaw'));
     txt(
       'ms',
       W.over && W.okPut && !Q
-        ? 'zniszczy uprawę'
+        ? _t('zniszczy uprawę')
         : Q
           ? W.pA
-            ? `kratek ${W.pvN}, masz ${n}`
+            ? _t`kratek ${W.pvN}, masz ${n}`
             : dg
-              ? 'odcinek'
+              ? _t('odcinek')
               : NETB[W.sel.slice(2)]
-                ? 'masz ' + n
-                : 'ścieżki'
+                ? _t('masz ') + n
+                : _t('ścieżki')
           : n
             ? P
-              ? 'plac'
-              : 'zostało ' + n
-            : 'brak',
+              ? _t('plac')
+              : _t('zostało ') + n
+            : _t('brak'),
     );
     $('main').classList.toggle('dim', !((n || Q) && W.okPut));
     $('main').style.setProperty('--p', 0);
   } else {
     const au = W.job && W.job.d.auto;
-    txt('mt', au ? 'Zbieram' : W.sel1 && W.sel1.go ? 'Idę' : a ? a.label : 'Akcja');
+    txt('mt', au ? _t('Zbieram') : W.sel1 && W.sel1.go ? _t('Idę') : a ? a.label : _t('Akcja'));
     txt(
       'ms',
       W.job
         ? Math.max(0, W.job.d.time - W.job.t)
             .toFixed(1)
-            .replace('.', ',') + ' s'
+            .replace('.', DOT) + _t(' s')
         : (a && a.sub) || '',
     );
     $('main').classList.toggle('dim', !au && (!a || !!a.miss || (!a.time && !a.run && !a.cmd)));
@@ -1553,14 +1557,14 @@ function hud() {
   }
   show('a1', b ? !NETB[W.sel?.slice(2)] : !!b2);
   show('a2', b);
-  if (b) txt('a2t', W.pA ? 'Anuluj' : W.digAt() ? 'Wykop' : 'Zabierz');
+  if (b) txt('a2t', W.pA ? _t('Anuluj') : W.digAt() ? _t('Wykop') : _t('Zabierz'));
   $('a2').classList.toggle('dig', b && !!W.digAt());
   show('au', !b && !!W.auK && W.autoFree());
   if (last.au !== W.auto) {
     last.au = W.auto;
     $('au').setAttribute('aria-pressed', !!W.auto);
   }
-  txt('auS', W.auK || '');
+  txt('auS', _t(W.auK || ''));
   show('nx', !b && !W.job && W.many > 1 && !W.tg);
   const tk = W.trkAt();
   show('trk', !!tk && !b);
@@ -1574,7 +1578,7 @@ function hud() {
     $('a3').setAttribute('aria-pressed', b);
     $('a1i').style.display = b ? '' : 'none';
   }
-  txt('a1t', b ? 'Obróć' : b2 ? b2.label : '');
+  txt('a1t', b ? _t('Obróć') : b2 ? b2.label : '');
   txt('a1s', b ? '' : (b2 && b2.sub) || '');
   const b3 = b ? null : W.act3;
   show('a4', !!b3);
@@ -1589,7 +1593,7 @@ function hud() {
       W.xr.visible = !q;
     }
   }
-  txt('a3t', b ? 'Koniec' : W.drv() ? 'Wysiądź' : W.mount() ? 'Zsiądź' : 'Buduj');
+  txt('a3t', b ? _t('Koniec') : W.drv() ? _t('Wysiądź') : W.mount() ? _t('Zsiądź') : _t('Buduj'));
   const inX = W.me.G.position.x > XB;
   snackK = inX && (W.stm ?? 1) < 0.5 ? SNACK.find((k) => S.goods[k] > 0) : null;
   const sf = !!(a && (a.seed || a.feed)) && !snackK;
@@ -1610,15 +1614,15 @@ function hud() {
   }
   W.hand = hand;
   show('zm', !b);
-  txt('zm', '×' + (Math.abs(goal.zoom - Math.round(goal.zoom)) < 0.06 ? Math.round(goal.zoom) : goal.zoom.toFixed(1).replace('.', ',')));
+  txt('zm', '×' + (Math.abs(goal.zoom - Math.round(goal.zoom)) < 0.06 ? Math.round(goal.zoom) : goal.zoom.toFixed(1).replace('.', DOT)));
   const feedK = W.v.goods[W.fk] > 0 ? W.fk : FEED.find((q) => W.v.goods[q] > 0) || 'hay';
   show('seed', !b && (sf || !!snackK || W.auto === 'siew') && (!W.job || W.auto === 'siew'));
-  if (snackK) iconBtn('seed', 'G:' + snackK, S.goods[snackK], 'Zjedz dla sił: ' + GOODS[snackK].n);
-  else if (a && a.feed) iconBtn('seed', 'G:' + feedK, S.goods[feedK] || 0, 'Zmień karmę: ' + GOODS[feedK].n);
-  else iconBtn('seed', 'N:' + seedKey(W.seed)[0], S.seeds[W.seed] || 0, 'Zmień nasiona: ' + seedName(W.seed) + klas(W.seed));
+  if (snackK) iconBtn('seed', 'G:' + snackK, S.goods[snackK], _t('Zjedz dla sił: ') + GOODS[snackK].n);
+  else if (a && a.feed) iconBtn('seed', 'G:' + feedK, S.goods[feedK] || 0, _t('Zmień karmę: ') + GOODS[feedK].n);
+  else iconBtn('seed', 'N:' + seedKey(W.seed)[0], S.seeds[W.seed] || 0, _t('Zmień nasiona: ') + seedName(W.seed) + klas(W.seed));
   const hn = hand && S.goods[hand] > 0;
   show('hand', !!hn && !b && !W.tg && !W.drv() && !W.mount() && !W.held());
-  if (hn) iconBtn('hand', 'G:' + hand, S.goods[hand], (W.lure ? 'Schowaj przynętę: ' : 'Wab przysmakiem: ') + goodName(hand));
+  if (hn) iconBtn('hand', 'G:' + hand, S.goods[hand], (W.lure ? _t('Schowaj przynętę: ') : _t('Wab przysmakiem: ')) + goodName(hand));
   if (last.lu !== !!W.lure) {
     last.lu = !!W.lure;
     $('hand').setAttribute('aria-pressed', !!W.lure);
@@ -1667,17 +1671,17 @@ function hud() {
       'kitN',
       dn
         ? W.byMouse
-          ? `${same ? 'Kliknij' : 'Prawy przycisk myszy'}: wykopie żółty odcinek (${what})`
-          : `„Wykop” zabierze żółty odcinek (${what})`
+          ? _t`${same ? _t('Kliknij') : _t('Prawy przycisk myszy')}: wykopie żółty odcinek (${what})`
+          : _t`„Wykop” zabierze żółty odcinek (${what})`
         : !st.length
-          ? 'Nie masz czego postawić. Zamów plan budynku albo płot przy tablicy.'
+          ? _t('Nie masz czego postawić. Zamów plan budynku albo płot przy tablicy.')
           : nm && NETB[W.sel.slice(2)]
-            ? nm + (W.pA ? ': wskaż koniec' : ': wskaż początek i koniec')
+            ? nm + (W.pA ? _t(': wskaż koniec') : _t(': wskaż początek i koniec'))
             : nm
-              ? 'Plan: ' + nm.toLowerCase() + (W.rot % 4 === 3 ? ', cały plac od rogu do rogu' : `, szerokość ${(W.rot % 4) + 1}`)
+              ? _t('Plan: ') + nm.toLowerCase() + (W.rot % 4 === 3 ? _t(', cały plac od rogu do rogu') : _t`, szerokość ${(W.rot % 4) + 1}`)
               : SHOP[W.sel]
                 ? SHOP[W.sel].n +
-                  (W.sel === 'C:pompa' && W.tc0 ? (W.source(...W.tc0) ? ': sięgnie do wody' : ': tu za daleko od wody') : '')
+                  (W.sel === 'C:pompa' && W.tc0 ? (W.source(...W.tc0) ? _t(': sięgnie do wody') : _t(': tu za daleko od wody')) : '')
                 : '',
     );
   }
@@ -1693,7 +1697,7 @@ function quest(g, n) {
     qT = now + 7000;
   }
   if (qOpen && qT && now > qT) qOpen = false;
-  const end = !g.p && !g.at && g.t.startsWith('Gospodarstwo');
+  const end = !g.p && !g.at && g.t.startsWith(_t('Gospodarstwo'));
   show('qI', !end || qOpen);
   show('quest', qOpen);
   txt('qt', g.t);
@@ -1736,8 +1740,8 @@ const SIDE = ['shC', 'kitL'].map((i) => {
     q = el('button', 'ar r', '›');
   L.before(b);
   b.append(l, L, q);
-  l.ariaLabel = 'Przewiń w lewo';
-  q.ariaLabel = 'Przewiń w prawo';
+  l.ariaLabel = _t('Przewiń w lewo');
+  q.ariaLabel = _t('Przewiń w prawo');
   for (const [e, s] of [
     [l, -1],
     [q, 1],
@@ -1797,7 +1801,7 @@ function goBack(n, from) {
   let b = H.querySelector('.bk');
   if (!b) {
     b = el('button', 'bk');
-    b.setAttribute('aria-label', 'Wróć do menu');
+    b.setAttribute('aria-label', _t('Wróć do menu'));
     b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg>';
     b.onclick = () => openSheet(PARENT[n]);
     H.prepend(b);
@@ -1818,7 +1822,7 @@ function openSheet(n, arg) {
   if (n === 'ust') lvText();
   if (n === 'shop') {
     cart = {};
-    cat ||= 'Narzędzia';
+    cat ||= _t('Narzędzia');
     shop();
   }
   if (n === 'sell') {
@@ -1911,8 +1915,8 @@ function shop() {
         m = el('button', '', '−'),
         n = el('span', '', '0'),
         p = el('button', '', '+');
-      m.ariaLabel = 'Mniej: ' + d.n;
-      p.ariaLabel = 'Więcej: ' + d.n;
+      m.ariaLabel = _t('Mniej: ') + d.n;
+      p.ariaLabel = _t('Więcej: ') + d.n;
       m.onclick = () => {
         cart[i] = Math.max(0, (cart[i] || 0) - 1);
         sum();
@@ -1925,8 +1929,8 @@ function shop() {
       const e = row(
         pic(i),
         d.n,
-        d.d + (own ? ' Masz już jedną sztukę.' : ''),
-        price(d.pack > 1 ? `${d.price} za ${d.pack} szt.` : String(d.price)),
+        d.d + (own ? _t(' Masz już jedną sztukę.') : ''),
+        price(d.pack > 1 ? _t`${d.price} za ${d.pack} szt.` : String(d.price)),
         s,
       );
       e.up = (left, full) => {
@@ -1955,12 +1959,12 @@ function sum() {
     .querySelectorAll('.row')
     .forEach((e) => e.up(W.v.coins - c, n >= max));
   $('shS').textContent = !ok
-    ? 'Statek jest w drodze. Następny rejs zamówisz, gdy odpłynie.'
+    ? _t('Statek jest w drodze. Następny rejs zamówisz, gdy odpłynie.')
     : !max
-      ? 'Na nabrzeżu nie ma miejsca. Rozpakuj paczki.'
-      : `Paczki: ${n} z ${max}. Masz ${W.v.coins} monet.`;
+      ? _t('Na nabrzeżu nie ma miejsca. Rozpakuj paczki.')
+      : _t`Paczki: ${n} z ${max}. Masz ${W.v.coins} monet.`;
   $('shGo').disabled = !ok || !n;
-  $('shGo').textContent = n ? 'Zamów za ' + c : 'Zamów';
+  $('shGo').textContent = n ? _t('Zamów za ') + c : _t('Zamów');
 }
 $('shGo').onclick = () => {
   if (!many().n) return;
@@ -1990,9 +1994,9 @@ function sell() {
             m = el('button', '', '−'),
             n = el('span', '', '0'),
             p = el('button', '', '+'),
-            all = el('button', 'all', 'Całość');
-          m.ariaLabel = 'Mniej: ' + goodName(k);
-          p.ariaLabel = 'Więcej: ' + goodName(k);
+            all = el('button', 'all', _t('Całość'));
+          m.ariaLabel = _t('Mniej: ') + goodName(k);
+          p.ariaLabel = _t('Więcej: ') + goodName(k);
           const set = (v) => {
             sale[k] = clamp(v, 0, W.v.goods[k] || 0);
             if (!sale[k]) delete sale[k];
@@ -2007,8 +2011,8 @@ function sell() {
           const e = row(
             pic('G:' + k),
             goodName(k),
-            `masz ${G[k]}${W.v.gq && W.v.gq[k] !== undefined ? `, klasa ${qClass(W.v.gq[k]) + 1}` : ''}`,
-            price(W.price(k) + ' za sztukę'),
+            _t`masz ${G[k]}${W.v.gq && W.v.gq[k] !== undefined ? _t`, klasa ${qClass(W.v.gq[k]) + 1}` : ''}`,
+            price(W.price(k) + _t(' za sztukę')),
             c,
           );
           e.up = () => {
@@ -2021,7 +2025,7 @@ function sell() {
           };
           return e;
         })
-      : [el('p', '', 'Nie masz nic na sprzedaż. Zbierz plon, jajka, mleko albo wełnę.')]),
+      : [el('p', '', _t('Nie masz nic na sprzedaż. Zbierz plon, jajka, mleko albo wełnę.'))]),
   );
   saleUi();
 }
@@ -2033,12 +2037,12 @@ function saleUi() {
     .forEach((e) => e.up());
   const b = $('seL').querySelector('.bill');
   if (b && !bill) b.remove();
-  $('seS').textContent = l.length ? 'Sprzedajesz: ' + sztuk(l) : 'Zaznacz, co chcesz sprzedać.';
+  $('seS').textContent = l.length ? _t('Sprzedajesz: ') + sztuk(l) : _t('Zaznacz, co chcesz sprzedać.');
   $('seGo').disabled = !v;
-  $('seGo').textContent = v ? 'Sprzedaj za ' + v : 'Sprzedaj';
+  $('seGo').textContent = v ? _t('Sprzedaj za ') + v : _t('Sprzedaj');
   const r = Object.keys(W.v.goods).filter((k) => !KEEP.includes(k));
   $('seA').hidden = !r.length;
-  $('seA').textContent = r.every((k) => sale[k] >= W.v.goods[k]) ? 'Odznacz wszystko' : 'Zaznacz wszystko poza paszą i obornikiem';
+  $('seA').textContent = r.every((k) => sale[k] >= W.v.goods[k]) ? _t('Odznacz wszystko') : _t('Zaznacz wszystko poza paszą i obornikiem');
 }
 $('seA').onclick = () => {
   const r = Object.keys(W.v.goods).filter((k) => !KEEP.includes(k)),
@@ -2051,7 +2055,7 @@ $('seA').onclick = () => {
 $('seGo').onclick = () => {
   const l = Object.entries(sale);
   if (!l.length) return;
-  bill = `Sprzedane: ${sztuk(l)}. Dostajesz ${saleSum()} monet.`;
+  bill = _t`Sprzedane: ${sztuk(l)}. Dostajesz ${saleSum()} monet.`;
   if (!W.send('sells', l)) {
     bill = '';
     return;
@@ -2070,9 +2074,9 @@ function craft() {
     l = Object.entries(TOOLS).filter((q) => q[1].craft);
   icons(['M:pallet', 'M:ladder', ...Object.keys(PATHS).map((k) => 'C:' + k), ...l.map((q) => 'T:' + q[0]), ...pa.map((q) => 'F:' + q[0])]);
   $('crL').replaceChildren(
-    el('h3', '', 'Pasze'),
+    el('h3', '', _t('Pasze')),
     ...pa.map(([k, f]) => {
-      const b = el('button', 'one1', 'Zrób 10');
+      const b = el('button', 'one1', _t('Zrób 10'));
       b.disabled = f.a.some((q) => (W.v.goods[q] || 0) < 3);
       b.onclick = () => {
         W.send('mixf', k);
@@ -2080,15 +2084,15 @@ function craft() {
       };
       return row(
         pic('F:' + k),
-        `${f.N}${W.v.goods[k] ? `, masz ${W.v.goods[k]}` : ''}`,
+        `${f.N}${W.v.goods[k] ? _t`, masz ${W.v.goods[k]}` : ''}`,
         f.d,
-        el('em', '', f.a.map((q) => `${GOODS[q].n} ${W.v.goods[q] || 0} z 3`).join(', ')),
+        el('em', '', f.a.map((q) => _t`${GOODS[q].n} ${W.v.goods[q] || 0} z 3`).join(', ')),
         b,
       );
     }),
-    el('h3', '', 'Palety'),
+    el('h3', '', _t('Palety')),
     (() => {
-      const b = el('button', 'one1', `Zrób ${W.shopLv()}`);
+      const b = el('button', 'one1', _t`Zrób ${W.shopLv()}`);
       b.disabled = (W.v.mat.wood || 0) < 3;
       b.onclick = () => {
         W.send('mkpal');
@@ -2096,24 +2100,24 @@ function craft() {
       };
       return row(
         pic('M:pallet'),
-        'Palety',
-        'Każda mieści 60 sztuk i pasuje na widły. Gotowe kładą się obok ciebie w stos.',
-        el('em', '', `drewno ${W.v.mat.wood || 0} z 3`),
+        _t('Palety'),
+        _t('Każda mieści 60 sztuk i pasuje na widły. Gotowe kładą się obok ciebie w stos.'),
+        el('em', '', _t`drewno ${W.v.mat.wood || 0} z 3`),
         b,
       );
     })(),
     (() => {
-      const b = el('button', 'one1', 'Zrób');
+      const b = el('button', 'one1', _t('Zrób'));
       b.disabled = (W.v.mat.wood || 0) < 6;
       b.onclick = () => {
         W.send('mklad');
         setTimeout(craft, W.auth ? 0 : 350);
       };
-      return row(pic('M:ladder'), 'Drabina', MATS.ladder.d, el('em', '', `drewno ${W.v.mat.wood || 0} z 6`), b);
+      return row(pic('M:ladder'), _t('Drabina'), MATS.ladder.d, el('em', '', _t`drewno ${W.v.mat.wood || 0} z 6`), b);
     })(),
-    el('h3', '', 'Ścieżki'),
+    el('h3', '', _t('Ścieżki')),
     ...Object.entries(PATHS).map(([k, p]) => {
-      const b = el('button', 'one1', `Zrób ${p.make}`);
+      const b = el('button', 'one1', _t`Zrób ${p.make}`);
       b.disabled = Object.entries(p.craft).some(([m, n]) => (W.v.mat[m] || 0) < n);
       b.onclick = () => {
         W.send('mkpath', k);
@@ -2121,21 +2125,21 @@ function craft() {
       };
       return row(
         pic('C:' + k),
-        `${PARTS[k].n}${W.v.inv[k] ? `, masz ${W.v.inv[k]}` : ''}`,
+        `${PARTS[k].n}${W.v.inv[k] ? _t`, masz ${W.v.inv[k]}` : ''}`,
         PARTS[k].d,
         el(
           'em',
           '',
           Object.entries(p.craft)
-            .map(([m, n]) => `${MATS[m].n} ${W.v.mat[m] || 0} z ${n}`)
+            .map(([m, n]) => _t`${MATS[m].n} ${W.v.mat[m] || 0} z ${n}`)
             .join(', '),
         ),
         b,
       );
     }),
-    el('h3', '', 'Narzędzia'),
+    el('h3', '', _t('Narzędzia')),
     ...l.map(([k, t]) => {
-      const b = el('button', 'one1', W.v.tools[k] ? 'Masz' : 'Zrób'),
+      const b = el('button', 'one1', W.v.tools[k] ? _t('Masz') : _t('Zrób')),
         no = Object.entries(t.craft).some(([m, n]) => (W.v.mat[m] || 0) < n);
       b.disabled = no || !!W.v.tools[k];
       b.onclick = () => {
@@ -2146,7 +2150,7 @@ function craft() {
         'em',
         '',
         Object.entries(t.craft)
-          .map(([m, n]) => `${MATS[m].n} ${W.v.mat[m] || 0} z ${n}`)
+          .map(([m, n]) => _t`${MATS[m].n} ${W.v.mat[m] || 0} z ${n}`)
           .join(', '),
       );
       return row(pic('T:' + k), t.n, t.d, em, b);
@@ -2154,7 +2158,14 @@ function craft() {
   );
 }
 /* ---------- torba, skrzynia i magazyn: te same kafelki z obrazkami ---------- */
-const TITLE = { goods: 'Zbiory', seeds: 'Nasiona', mat: 'Materiały', inv: 'Do postawienia', tools: 'Narzędzia', plans: 'Plany budynków' },
+const TITLE = {
+    goods: _t('Zbiory'),
+    seeds: _t('Nasiona'),
+    mat: _t('Materiały'),
+    inv: _t('Do postawienia'),
+    tools: _t('Narzędzia'),
+    plans: _t('Plany budynków'),
+  },
   picOf = (t, k) =>
     t === 'goods'
       ? 'G:' + k
@@ -2197,18 +2208,18 @@ function tiles(L, S, types, onTap, mark) {
       e.append(pic(picOf(t, k)));
       if (n > 1 || t !== 'tools') e.append(el('b', '', String(n)));
       if (q >= 0) {
-        const u = el('u', '', 'kl. ' + (q + 1));
+        const u = el('u', '', _t('kl. ') + (q + 1));
         u.style.background = TIERC[q];
         e.append(u);
       }
       e.append(el('span', '', nameOf(t, k)));
       if (onTap) {
         e.onclick = () => onTap(t, k, n);
-        e.ariaLabel = `${mark ? 'Wybierz' : 'Przełóż'}: ${nameOf(t, k)}, ${n}`;
+        e.ariaLabel = `${mark ? _t('Wybierz') : _t('Przełóż')}: ${nameOf(t, k)}, ${n}`;
       }
       if (mark && mark(t, k)) {
         e.classList.add('sel');
-        e.append(el('i', '', t === 'seeds' ? 'wybrane' : 'w ręce'));
+        e.append(el('i', '', t === 'seeds' ? _t('wybrane') : _t('w ręce')));
       }
       g.append(e);
       c++;
@@ -2227,7 +2238,11 @@ const weight = () => {
   const w = el('div');
   w.append(b);
   e.append(
-    el('span', '', `Niesiesz ${n} z ${m}${m > 40 ? ' (z taczką albo przyczepką)' : ''}${n > m ? '. Za ciężko, idziesz wolniej.' : ''}`),
+    el(
+      'span',
+      '',
+      _t`Niesiesz ${n} z ${m}${m > 40 ? _t(' (z taczką albo przyczepką)') : ''}${n > m ? _t('. Za ciężko, idziesz wolniej.') : ''}`,
+    ),
     w,
   );
   return e;
@@ -2237,18 +2252,18 @@ function bags() {
     L = $('baL');
   L.replaceChildren(weight());
   {
-    const b = el('button', 'one1 wide', `Stado: ${herd.all().length}`);
+    const b = el('button', 'one1 wide', _t`Stado: ${herd.all().length}`);
     b.onclick = () => openSheet('flock');
     L.append(b);
   }
   const box = nearBox();
   if (box) {
-    const b = el('button', 'one1 wide', 'Przełóż rzeczy: ' + box.n.toLowerCase());
+    const b = el('button', 'one1 wide', _t('Przełóż rzeczy: ') + box.n.toLowerCase());
     b.onclick = () => app.open('box', box.at);
     L.append(b);
   }
   if (W.me.G.position.x < XB) {
-    const b = el('button', 'one1 wide', 'Zapakuj do worka albo na paletę');
+    const b = el('button', 'one1 wide', _t('Zapakuj do worka albo na paletę'));
     b.onclick = () => app.open('box', { pack: 1 });
     L.append(b);
   }
@@ -2257,20 +2272,20 @@ function bags() {
     pick = (t, k) => {
       if (t === 'seeds') W.seed = k;
       else if (tempts(k)) equip(k);
-      else return app.toast('Żadne zwierzę tego nie je, więc nie da się tym wabić.');
+      else return app.toast(_t('Żadne zwierzę tego nie je, więc nie da się tym wabić.'));
       const y = L.scrollTop;
       bags();
       L.scrollTop = y;
     };
   let c = 0;
-  L.append(el('p', 'mut', 'Dotknij przysmaku, żeby wziąć go do ręki, albo nasion, żeby nimi siać.'));
+  L.append(el('p', 'mut', _t('Dotknij przysmaku, żeby wziąć go do ręki, albo nasion, żeby nimi siać.')));
   c += tiles(L, plain, ['goods', 'seeds'], pick, mark);
   {
     const l = seedList().filter((k) => seedClass(k) >= 0);
     c += l.length;
     if (l.length) {
       L.append(
-        el('h3', '', 'Odmiany nasion'),
+        el('h3', '', _t('Odmiany nasion')),
         ...l.map((k) => {
           const V = plant(...seedKey(k)),
             e = el('button', 'beast vari'),
@@ -2283,7 +2298,7 @@ function bags() {
           e.append(dot(V.hex), m, el('em', '', String(S.seeds[k])));
           e.onclick = () => {
             W.seed = k;
-            app.toast('Wybrane nasiona: ' + V.name + '.');
+            app.toast(_t('Wybrane nasiona: ') + V.name + '.');
             openSheet(null);
           };
           return e;
@@ -2292,7 +2307,7 @@ function bags() {
     }
   }
   c += tiles(L, S, ['tools', 'mat', 'inv', 'plans']);
-  if (!c) L.append(el('p', '', 'Pusto. Zbierz marchew i rozpakuj skrzynię z nabrzeża.'));
+  if (!c) L.append(el('p', '', _t('Pusto. Zbierz marchew i rozpakuj skrzynię z nabrzeża.')));
 }
 let boxCell = null,
   boxKey = '',
@@ -2321,9 +2336,9 @@ function nearBox() {
 function shipBulk(b) {
   const e = el('section', 'half'),
     q = W.s.blk;
-  e.append(el('h2', '', 'Statek po plony'));
+  e.append(el('h2', '', _t('Statek po plony')));
   if (q) {
-    e.append(el('p', '', `Statek zabiera ${q.n} sztuk i zapłaci ${q.v} monet po załadunku.`));
+    e.append(el('p', '', _t`Statek zabiera ${q.n} sztuk i zapłaci ${q.v} monet po załadunku.`));
     return e;
   }
   const all = W.bulkOffer(b),
@@ -2333,15 +2348,15 @@ function shipBulk(b) {
       'p',
       'mut',
       all.n < MINB
-        ? `Zgromadź co najmniej ${MINB} sztuk, a statek przypłynie i zapłaci o 20% więcej niż Skup.`
-        : 'Statek przypłynie i zapłaci o 20% więcej niż Skup.',
+        ? _t`Zgromadź co najmniej ${MINB} sztuk, a statek przypłynie i zapłaci o 20% więcej niż Skup.`
+        : _t('Statek przypłynie i zapłaci o 20% więcej niż Skup.'),
     ),
   );
   for (const k of ['*', ...(all.l.length > 1 ? all.l.map((x) => x[0]) : [])]) {
     const o = k === '*' ? all : W.bulkOffer(b, k);
     if (o.n < MINB) continue;
-    const c = el('button', '', k === '*' ? 'Zabierz wszystko' : goodName(k));
-    c.append(el('small', '', `${o.n} sztuk za ${o.v} monet`));
+    const c = el('button', '', k === '*' ? _t('Zabierz wszystko') : goodName(k));
+    c.append(el('small', '', _t`${o.n} sztuk za ${o.v} monet`));
     c.onclick = () => {
       if (W.send('bulk', b.i, k)) openSheet(null);
     };
@@ -2365,7 +2380,7 @@ function boxUi(force) {
   const ref = boxCell && !Array.isArray(boxCell) ? boxCell : null,
     B = ref
       ? ref.pack
-        ? { pack: 1, n: 'Zapakuj do worka', T: {}, cap: 0 }
+        ? { pack: 1, n: _t('Zapakuj do worka'), T: {}, cap: 0 }
         : ref.l
           ? W.palBox(ref.l)
           : W.cartBox(ref.v)
@@ -2396,9 +2411,9 @@ function boxUi(force) {
       fast.append(e);
     };
   for (const [v, t] of [
-    [1, 'Po 1'],
-    [10, 'Po 10'],
-    ['all', 'Całość'],
+    [1, _t('Po 1')],
+    [10, _t('Po 10')],
+    ['all', _t('Całość')],
   ]) {
     const e = el('button', '', t);
     e.setAttribute('aria-pressed', boxN === v);
@@ -2409,14 +2424,14 @@ function boxUi(force) {
     seg.append(e);
   }
   const fit = (l) => (B.only ? l.filter((e) => e[0] === 'goods' && B.only(e[1])) : l);
-  if (!B.silo && !B.pack) btn2('Dołóż do swoich', 'to, co już tu leży', fit(W.matching(T)));
-  if (!B.pack) btn2(B.silo ? 'Wsyp plony' : 'Odłóż zapasy', 'zostaw podręczne', fit(W.surplus()));
-  if (!B.pack && Object.keys(W.needs()).length) btn2('Weź na budowę', 'brakujące materiały', W.forSite(T), 1);
-  if (!B.pack) btn2('Weź wszystko', 'ile udźwigniesz', W.all(T), 1);
+  if (!B.silo && !B.pack) btn2(_t('Dołóż do swoich'), _t('to, co już tu leży'), fit(W.matching(T)));
+  if (!B.pack) btn2(B.silo ? _t('Wsyp plony') : _t('Odłóż zapasy'), _t('zostaw podręczne'), fit(W.surplus()));
+  if (!B.pack && Object.keys(W.needs()).length) btn2(_t('Weź na budowę'), _t('brakujące materiały'), W.forSite(T), 1);
+  if (!B.pack) btn2(_t('Weź wszystko'), _t('ile udźwigniesz'), W.all(T), 1);
   if (B.pack) {
     const n = W.palHere() || W.palHere(1),
-      e = el('button', '', 'Na paletę');
-    e.append(el('small', '', !n ? 'połóż jedną obok' : n.e > 1 ? 'weź jedną ze stosu' : 'leży obok ciebie'));
+      e = el('button', '', _t('Na paletę'));
+    e.append(el('small', '', !n ? _t('połóż jedną obok') : n.e > 1 ? _t('weź jedną ze stosu') : _t('leży obok ciebie')));
     e.disabled = !n;
     e.onclick = () => (n.e > 1 ? onePallet(n.i) : app.open('box', { l: n.i }));
     fast.append(e);
@@ -2425,16 +2440,16 @@ function boxUi(force) {
       'p',
       'mut',
       B.pack
-        ? 'Dotknij rzeczy: do 20 sztuk wyląduje w worku przed tobą.'
-        : `Zajęte ${bulk(T)} z ${B.cap}. Dotknij rzeczy, żeby ją przełożyć.`,
+        ? _t('Dotknij rzeczy: do 20 sztuk wyląduje w worku przed tobą.')
+        : _t`Zajęte ${bulk(T)} z ${B.cap}. Dotknij rzeczy, żeby ją przełożyć.`,
     ),
     up = el('section', 'half'),
     dn = el('section', 'half');
-  up.append(el('h2', '', 'W środku'));
-  if (!tiles(up, T, KINDS4, tap(1))) up.append(el('p', 'mut', 'Pusto.'));
-  dn.append(el('h2', '', 'W torbie'), weight());
+  up.append(el('h2', '', _t('W środku')));
+  if (!tiles(up, T, KINDS4, tap(1))) up.append(el('p', 'mut', _t('Pusto.')));
+  dn.append(el('h2', '', _t('W torbie')), weight());
   const mine = B.only ? { goods: Object.fromEntries(Object.entries(W.v.goods).filter(([k]) => B.only(k))), gq: W.v.gq } : W.v;
-  if (!tiles(dn, mine, KINDS4, tap(0))) dn.append(el('p', 'mut', 'Pusto. Narzędzia zawsze zostają przy tobie.'));
+  if (!tiles(dn, mine, KINDS4, tap(0))) dn.append(el('p', 'mut', _t('Pusto. Narzędzia zawsze zostają przy tobie.')));
   L.replaceChildren(...(B.silo ? [shipBulk(B.b)] : []), fast, seg, cap, ...(B.pack ? [] : [up]), dn);
   L.scrollTop = at;
 }
@@ -2451,7 +2466,7 @@ const herd = stado({
   mark(a) {
     openSheet(null);
     W.track(a.i);
-    app.toast(`${aniName(a)}: strzałka pokazuje drogę. Z bliska przycisk działa na to zwierzę, nawet w tłoku.`);
+    app.toast(_t`${aniName(a)}: strzałka pokazuje drogę. Z bliska przycisk działa na to zwierzę, nawet w tłoku.`);
   },
   pick: (a, from) => insp.open(a, from === 'lab' && a.xm & 1 ? 'geny' : undefined, from),
 });
@@ -2470,7 +2485,7 @@ function toBoat(...cmd) {
   W.send(...cmd);
   setTimeout(() => {
     if (W === w && !document.hidden && !(W.me.G.position.x > XB) && !W.tpq && !$('toast').textContent)
-      app.toast('Gospodarz nie odpowiada. Sprawdź, czy ma grę na ekranie, i spróbuj jeszcze raz.');
+      app.toast(_t('Gospodarz nie odpowiada. Sprawdź, czy ma grę na ekranie, i spróbuj jeszcze raz.'));
   }, 5000);
 }
 function exped() {
@@ -2489,7 +2504,7 @@ function exped() {
     const far = W.farFromBoat(at),
       lost = far ? mine.filter((a) => a.fr) : [],
       go = mine.filter((a) => !lost.includes(a)),
-      b = el('button', 'go wide', 'Wróć do portu'),
+      b = el('button', 'go wide', _t('Wróć do portu')),
       names = (l) => l.map((a) => aniLow(a)).join(', ');
     b.onclick = () => {
       openSheet(null);
@@ -2497,37 +2512,49 @@ function exped() {
       W.send('exback');
     };
     L.append(
-      el('p', '', go.length ? `Wracają z tobą: ${names(go)}.` : lost.length ? '' : 'Nie prowadzisz teraz żadnych zwierząt.'),
+      el('p', '', go.length ? _t`Wracają z tobą: ${names(go)}.` : lost.length ? '' : _t('Nie prowadzisz teraz żadnych zwierząt.')),
       ...(lost.length
-        ? [el('p', 'bill bad', `Zostaną na brzegu, bo jesteś daleko od łodzi: ${names(lost)}. Doprowadź je do łodzi albo włóż do klatek.`)]
+        ? [
+            el(
+              'p',
+              'bill bad',
+              _t`Zostaną na brzegu, bo jesteś daleko od łodzi: ${names(lost)}. Doprowadź je do łodzi albo włóż do klatek.`,
+            ),
+          ]
         : []),
       b,
     );
     return;
   }
   if (ex) {
-    const b = el('button', 'one1', 'Dołącz');
+    const b = el('button', 'one1', _t('Dołącz'));
     b.onclick = () => toBoat('exjoin');
-    const e = row(null, THEMES[ex.th].n, 'Wyprawa trwa. Dołączasz za darmo, z liną, wierzchowcem i zwierzętami, które prowadzisz.', '', b);
+    const e = row(
+      null,
+      THEMES[ex.th].n,
+      _t('Wyprawa trwa. Dołączasz za darmo, z liną, wierzchowcem i zwierzętami, które prowadzisz.'),
+      '',
+      b,
+    );
     L.append(e);
   } else {
-    L.append(el('h3', '', 'Dokąd dziś płynie łódź'));
+    L.append(el('h3', '', _t('Dokąd dziś płynie łódź')));
     for (const { i, T: t, L: l } of offers(W.s.tm)) {
       const no = S.coins < l.cost,
-        b = el('button', 'one1' + (no ? ' brak' : ''), no ? `Brakuje ${l.cost - S.coins}` : 'Płyń');
-      b.onclick = () => (no ? app.toast(`Masz ${S.coins} monet, a ta łódź kosztuje ${l.cost}.`) : toBoat('exgo', i));
+        b = el('button', 'one1' + (no ? _t(' brak') : ''), no ? _t`Brakuje ${l.cost - S.coins}` : _t('Płyń'));
+      b.onclick = () => (no ? app.toast(_t`Masz ${S.coins} monet, a ta łódź kosztuje ${l.cost}.`) : toBoat('exgo', i));
       L.append(
         row(
           null,
           t.n,
-          `Trudność: ${l.n}. ${l.isl} parceli i ${l.time / 60} minut, ${t.d}. Rzadkie sztuki: ${l.rare}.`,
+          _t`Trudność: ${l.n}. ${l.isl} parceli i ${l.time / 60} minut, ${t.d}. Rzadkie sztuki: ${l.rare}.`,
           price(String(l.cost)),
           b,
         ),
       );
     }
   }
-  L.append(el('h3', '', 'Zabierasz'));
+  L.append(el('h3', '', _t('Zabierasz')));
   const g = el('div', 'grid');
   for (const k of gear) {
     const d = el('div');
@@ -2540,9 +2567,9 @@ function exped() {
       'p',
       '',
       (mine.length
-        ? 'Popłyną z tobą: ' + mine.map((a) => aniLow(a)).join(', ') + '. '
-        : 'Wsiądź na konia albo przyprowadź zwierzę juczne na linie, a popłynie z tobą. ') +
-        'Sprzęt zamówisz przy tablicy, w dziale Wyprawy. Przysmaki z magazynu też się przydadzą.',
+        ? _t('Popłyną z tobą: ') + mine.map((a) => aniLow(a)).join(', ') + '. '
+        : _t('Wsiądź na konia albo przyprowadź zwierzę juczne na linie, a popłynie z tobą. ')) +
+        _t('Sprzęt zamówisz przy tablicy, w dziale Wyprawy. Przysmaki z magazynu też się przydadzą.'),
     ),
   );
 }
@@ -2551,26 +2578,26 @@ $('flB').onclick = () => openSheet('flock');
 const keyUi = (t) => {
   const on = TEST.dziala();
   $('tkS').textContent =
-    t || (on ? 'Klucz działa w tej wersji. Masz nieskończone monety na swoich wyspach.' : `Klucz pasuje tylko do wersji ${VER}.`);
+    t || (on ? _t('Klucz działa w tej wersji. Masz nieskończone monety na swoich wyspach.') : _t`Klucz pasuje tylko do wersji ${VER}.`);
   $('tkI').hidden = on;
-  $('tkG').textContent = on ? 'Wyłącz klucz' : 'Włącz';
+  $('tkG').textContent = on ? _t('Wyłącz klucz') : _t('Włącz');
   show('tkF', on);
-  $('tkF').textContent = 'Buduj od razu: ' + (TEST.odRazu() ? 'tak' : 'nie');
+  $('tkF').textContent = _t('Buduj od razu: ') + (TEST.odRazu() ? _t('tak') : _t('nie'));
 };
 $('tkF').onclick = () => {
   TEST.przelacz();
-  keyUi(TEST.odRazu() ? 'Budynki, rozbudowa, naprawy i ścieżki są gotowe od razu, bez materiałów. Plan nadal jest potrzebny.' : '');
+  keyUi(TEST.odRazu() ? _t('Budynki, rozbudowa, naprawy i ścieżki są gotowe od razu, bez materiałów. Plan nadal jest potrzebny.') : '');
 };
 $('tkB').onclick = () => openSheet('klucz');
 $('tkG').onclick = async () => {
   if (TEST.dziala()) {
     TEST.wylacz();
-    keyUi('Wyłączone. Wrócił prawdziwy stan konta.');
+    keyUi(_t('Wyłączone. Wrócił prawdziwy stan konta.'));
     return;
   }
   const ok = await TEST.odblokuj($('tkI').value);
   $('tkI').value = '';
-  keyUi(ok ? '' : 'Ten klucz nie pasuje do tej wersji gry.');
+  keyUi(ok ? '' : _t('Ten klucz nie pasuje do tej wersji gry.'));
 };
 TEST.wznow();
 $('xt').onclick = () => openSheet('exp');
@@ -2584,7 +2611,7 @@ let delI = 0;
 const ile = (n, a, b, c) => n + ' ' + (n === 1 ? a : n % 10 > 1 && n % 10 < 5 && (n % 100 < 12 || n % 100 > 14) ? b : c);
 function sail(i, neu) {
   if (net.mode || net.trying || net.auto) {
-    app.toast(net.mode === 'h' ? 'Najpierw zamknij pokój.' : 'Najpierw wróć na swoją wyspę.');
+    app.toast(net.mode === 'h' ? _t('Najpierw zamknij pokój.') : _t('Najpierw wróć na swoją wyspę.'));
     return;
   }
   if (W.isGame) {
@@ -2595,7 +2622,7 @@ function sail(i, neu) {
   load('gra', {});
   W.save();
   openSheet(null);
-  app.toast(neu ? 'Nowa wyspa gotowa. Zaczynasz od zera.' : `Grasz na wyspie: ${slot.name()}.`);
+  app.toast(neu ? _t('Nowa wyspa gotowa. Zaczynasz od zera.') : _t`Grasz na wyspie: ${slot.name()}.`);
 }
 function isles() {
   if (W.isGame && W.auth) W.save();
@@ -2609,15 +2636,15 @@ function isles() {
         t = el(
           'p',
           '',
-          `${s.coins.toLocaleString('pl-PL')} monet, ${ile(s.lands, 'kawałek lądu', 'kawałki lądu', 'kawałków lądu')}, ${ile(s.ani, 'zwierzę', 'zwierzęta', 'zwierząt')}`,
+          _t`${s.coins.toLocaleString(LOC)} monet, ${ile(s.lands, _t('kawałek lądu'), _t('kawałki lądu'), _t('kawałków lądu'))}, ${ile(s.ani, _t('zwierzę'), _t('zwierzęta'), _t('zwierząt'))}`,
         ),
         b = el('div', 'two'),
-        g = el('button', '', cur ? 'Tu grasz' : 'Graj'),
-        d = el('button', '', delI === s.i ? 'Na pewno usunąć?' : 'Usuń');
+        g = el('button', '', cur ? _t('Tu grasz') : _t('Graj')),
+        d = el('button', '', delI === s.i ? _t('Na pewno usunąć?') : _t('Usuń'));
       n.value = s.name;
       n.maxLength = 20;
-      n.ariaLabel = 'Nazwa wyspy';
-      n.oninput = () => slot.rename(s.i, n.value.trim() || 'Wyspa ' + s.i);
+      n.ariaLabel = _t('Nazwa wyspy');
+      n.oninput = () => slot.rename(s.i, n.value.trim() || _t('Wyspa ') + s.i);
       g.disabled = cur;
       g.onclick = () => sail(s.i);
       d.onclick = () => {
@@ -2638,7 +2665,7 @@ function isles() {
   );
   const f = slot.free();
   $('isN').disabled = !f || l.length >= MAXSLOT;
-  $('isN').textContent = l.length >= MAXSLOT ? 'Masz już pięć wysp' : `Załóż nową wyspę (${l.length} z ${MAXSLOT})`;
+  $('isN').textContent = l.length >= MAXSLOT ? _t('Masz już pięć wysp') : _t`Załóż nową wyspę (${l.length} z ${MAXSLOT})`;
 }
 $('isN').onclick = () => {
   const f = slot.free();
@@ -2648,20 +2675,20 @@ $('svC').onclick = async () => {
   const t = $('svT');
   try {
     await navigator.clipboard.writeText(t.value);
-    app.toast('Zapis skopiowany. Wklej go na drugim urządzeniu.');
+    app.toast(_t('Zapis skopiowany. Wklej go na drugim urządzeniu.'));
   } catch (e) {
     t.focus();
     t.select();
-    app.toast('Zaznaczyłem zapis. Skopiuj go ręcznie.');
+    app.toast(_t('Zaznaczyłem zapis. Skopiuj go ręcznie.'));
   }
 };
 $('svJ').onclick = async () => {
   try {
     await navigator.clipboard.writeText(`Farmalot ${VER}\n` + SCH.journal().join('\n'));
-    app.toast('Dziennik skopiowany.');
+    app.toast(_t('Dziennik skopiowany.'));
   } catch (e) {
     getSelection().selectAllChildren($('svD'));
-    app.toast('Zaznaczyłem dziennik. Skopiuj go ręcznie.');
+    app.toast(_t('Zaznaczyłem dziennik. Skopiuj go ręcznie.'));
   }
 };
 $('svL').onclick = () => {
@@ -2672,14 +2699,14 @@ $('svL').onclick = () => {
     /* zły tekst */
   }
   if (!s || s.v !== 3 || !Array.isArray(s.cells) || !Array.isArray(s.ani)) {
-    app.toast('To nie wygląda na zapis z tej gry.');
+    app.toast(_t('To nie wygląda na zapis z tej gry.'));
     return;
   }
   if (net.mode === 'g' || net.crew().length) {
-    app.toast('Zapis wczytasz, gdy grasz sam.');
+    app.toast(_t('Zapis wczytasz, gdy grasz sam.'));
     return;
   }
-  restore(s, 'przed wczytaniem zapisu');
+  restore(s, _t('przed wczytaniem zapisu'));
 };
 function restore(s, why) {
   W.save();
@@ -2690,18 +2717,18 @@ function restore(s, why) {
   load('gra', { s, reset: 1 });
   W.save();
   openSheet(null);
-  app.toast('Gospodarstwo wczytane.');
+  app.toast(_t('Gospodarstwo wczytane.'));
 }
 // lista kopii tej wyspy: gra robi je sama, a przywrócenie też zostawia kopię tego, co było
 async function copies() {
   const l = await SCH.copies(slotKey()),
     L = $('svK');
-  $('svD').textContent = SCH.journal().slice(-12).reverse().join('\n') || 'Jeszcze pusty.';
+  $('svD').textContent = SCH.journal().slice(-12).reverse().join('\n') || _t('Jeszcze pusty.');
   L.replaceChildren(
     ...l.map((c) => {
       const e = el('div', 'isle'),
         b = el('div', 'two'),
-        g = el('button', '', 'Wczytaj'),
+        g = el('button', '', _t('Wczytaj')),
         n = {};
       for (const t of c.bld) n[t] = (n[t] || 0) + 1;
       const h = Object.entries(n)
@@ -2710,25 +2737,29 @@ async function copies() {
       let ok = 0;
       g.onclick = () => {
         if (!ok++) {
-          g.textContent = 'Na pewno?';
+          g.textContent = _t('Na pewno?');
           return;
         }
-        if (net.mode === 'g' || net.crew().length) return app.toast('Kopię wczytasz, gdy grasz sam.');
-        restore(JSON.parse(c.t), 'przed wczytaniem kopii');
+        if (net.mode === 'g' || net.crew().length) return app.toast(_t('Kopię wczytasz, gdy grasz sam.'));
+        restore(JSON.parse(c.t), _t('przed wczytaniem kopii'));
       };
       b.append(g);
       e.append(
         el(
           'strong',
           '',
-          new Date(c.at).toLocaleString('pl-PL', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) + ', ' + c.why,
+          new Date(c.at).toLocaleString(LOC, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) + ', ' + c.why,
         ),
-        el('p', '', `${c.coins.toLocaleString('pl-PL')} monet, ${ile(c.ani, 'zwierzę', 'zwierzęta', 'zwierząt')}, budynki: ${h || 'brak'}`),
+        el(
+          'p',
+          '',
+          _t`${c.coins.toLocaleString(LOC)} monet, ${ile(c.ani, _t('zwierzę'), _t('zwierzęta'), _t('zwierząt'))}, budynki: ${h || _t('brak')}`,
+        ),
         b,
       );
       return e;
     }),
-    ...(l.length ? [] : [el('p', 'mut', 'Pierwsza kopia powstanie za chwilę, potem gra robi ją najwyżej co 10 minut.')]),
+    ...(l.length ? [] : [el('p', 'mut', _t('Pierwsza kopia powstanie za chwilę, potem gra robi ją najwyżej co 10 minut.'))]),
   );
 }
 
@@ -2741,7 +2772,7 @@ $('cols').replaceChildren(
   ...COLORS.map((c, i) => {
     const b = el('button');
     b.style.background = c;
-    b.ariaLabel = 'Kolor ' + (i + 1);
+    b.ariaLabel = _t('Kolor ') + (i + 1);
     b.onclick = () => {
       who.c = i;
       keepMe();
@@ -2782,17 +2813,18 @@ function crew() {
   if (net.mode && net.info) {
     const on = net.mode === 'h' ? mine.here() && app.sameRoom(mine.o.n, net.info.n) : !!(znane.get(net.info.n) || {}).a;
     $('inK').textContent =
-      (net.mode === 'h' ? 'Otwieraj ten pokój sam przy starcie gry: ' : 'Dołączaj tu sam, gdy gospodarz gra: ') + (on ? 'tak' : 'nie');
+      (net.mode === 'h' ? _t('Otwieraj ten pokój sam przy starcie gry: ') : _t('Dołączaj tu sam, gdy gospodarz gra: ')) +
+      (on ? _t('tak') : _t('nie'));
     $('inK').setAttribute('aria-pressed', on);
   }
   show('ceGo', !OWN && (net.state !== 'rooms' || !!net.mode));
   if (net.state === 'rooms' && !net.mode) {
-    $('rGo').textContent = (net.trying && !net.lk) || net.auto ? 'Przerwij' : pH ? 'Otwórz pokój' : 'Dołącz';
+    $('rGo').textContent = (net.trying && !net.lk) || net.auto ? _t('Przerwij') : pH ? _t('Otwórz pokój') : _t('Dołącz');
     roomList();
   }
   if (net.info && net.mode)
     $('inT').textContent =
-      `Pokój: ${net.info.n}${net.mode === 'h' ? (net.info.pass ? ', hasło: ' + net.info.pass : ', bez hasła') + `, miejsc: ${net.info.max}` : ''}`;
+      _t`Pokój: ${net.info.n}${net.mode === 'h' ? (net.info.pass ? _t(', hasło: ') + net.info.pass : _t(', bez hasła')) + _t`, miejsc: ${net.info.max}` : ''}`;
   const line = (p, t, b) => {
     const e = el('div', 'peer'),
       u = el('u');
@@ -2809,52 +2841,62 @@ function crew() {
     const a = net.room ? net.room.addr() : [];
     $('ceS').textContent =
       !net.room || !net.room.connected()
-        ? 'Łączę z serwerem…'
+        ? _t('Łączę z serwerem…')
         : cr.length
-          ? 'Razem z tobą są na wyspie:'
-          : 'Na razie nikogo więcej tu nie ma.';
-    $('ceT').textContent = a.length ? 'Znajomi w tej samej sieci wpisują w przeglądarce: ' + a.join(' albo ') : '';
+          ? _t('Razem z tobą są na wyspie:')
+          : _t('Na razie nikogo więcej tu nie ma.');
+    $('ceT').textContent = a.length ? _t('Znajomi w tej samej sieci wpisują w przeglądarce: ') + a.join(_t(' albo ')) : '';
     for (const p of cr) L.append(line(p, net.label(p)));
     return;
   }
   if (net.state === 'rooms') {
-    $('ceT').textContent =
-      'Gra łączy przeglądarki bezpośrednio, więc gracze w pokoju widzą nawzajem swoje adresy IP. Pokój działa, dopóki gospodarz ma grę na wierzchu.';
+    $('ceT').textContent = _t(
+      'Gra łączy przeglądarki bezpośrednio, więc gracze w pokoju widzą nawzajem swoje adresy IP. Pokój działa, dopóki gospodarz ma grę na wierzchu.',
+    );
     if (!net.mode) {
       $('ceS').textContent = net.msg || '';
       return;
     }
   }
-  if (net.state === 'wait') $('ceS').textContent = 'Łączę z pokojem…';
+  if (net.state === 'wait') $('ceS').textContent = _t('Łączę z pokojem…');
   else if (net.state === 'off')
-    $('ceS').textContent =
-      'Tu nie ma połączenia z innymi graczami. Otwórz grę w Claude, zalogowany na swoje konto, albo z własnego serwera.';
-  else if (app.joining) $('ceS').textContent = 'Łączę z wyspą znajomego…';
+    $('ceS').textContent = _t(
+      'Tu nie ma połączenia z innymi graczami. Otwórz grę w Claude, zalogowany na swoje konto, albo z własnego serwera.',
+    );
+  else if (app.joining) $('ceS').textContent = _t('Łączę z wyspą znajomego…');
   else if (net.mode) {
     $('ceS').textContent =
       net.mode === 'h'
         ? cr.length
-          ? 'Grają u ciebie:'
-          : 'Twoja wyspa jest otwarta. Czekam, aż ktoś dołączy.'
-        : 'Grasz u znajomego. Są tu:';
+          ? _t('Grają u ciebie:')
+          : _t('Twoja wyspa jest otwarta. Czekam, aż ktoś dołączy.')
+        : _t('Grasz u znajomego. Są tu:');
     for (const p of cr) {
       const h = p.peer === net.host,
         pr = W.isGame && !!W.ro[p.peer],
         d = W.isGame && W.docks.has(p.peer);
       let b = null;
       if (net.mode === 'h' && W.isGame) {
-        b = el('button', 'one1', pr ? 'Cofnij partnera' : 'Zrób partnerem');
+        b = el('button', 'one1', pr ? _t('Cofnij partnera') : _t('Zrób partnerem'));
         b.onclick = () => {
           W.grant(p.peer, String(p.presence.u || ''), !pr);
           crewKey = '';
         };
       }
-      L.append(line(p, net.label(p) + (h ? ', gospodarz' : (d ? ', z własną wyspą' : '') + (pr ? ', partner' : d ? '' : ', pomocnik')), b));
+      L.append(
+        line(
+          p,
+          net.label(p) + (h ? _t(', gospodarz') : (d ? _t(', z własną wyspą') : '') + (pr ? _t(', partner') : d ? '' : _t(', pomocnik'))),
+          b,
+        ),
+      );
     }
   } else {
-    $('ceS').textContent = open.length ? 'Otwarte wyspy:' : 'Nikt nie ma teraz otwartej wyspy. Otwórz swoją, a znajomi zobaczą ją tutaj.';
+    $('ceS').textContent = open.length
+      ? _t('Otwarte wyspy:')
+      : _t('Nikt nie ma teraz otwartej wyspy. Otwórz swoją, a znajomi zobaczą ją tutaj.');
     for (const p of open) {
-      const b = el('button', 'one1', 'Dołącz');
+      const b = el('button', 'one1', _t('Dołącz'));
       b.onclick = () => {
         app.joining = true;
         net.join(p.peer);
@@ -2867,22 +2909,22 @@ function crew() {
   go.textContent =
     net.mode === 'h'
       ? net.room.p2p
-        ? 'Zamknij pokój'
-        : 'Zamknij wyspę dla innych'
+        ? _t('Zamknij pokój')
+        : _t('Zamknij wyspę dla innych')
       : net.mode === 'g'
-        ? 'Wróć na swoją wyspę'
-        : 'Otwórz swoją wyspę';
+        ? _t('Wróć na swoją wyspę')
+        : _t('Otwórz swoją wyspę');
 }
 const ROLE = {
-  r: 'Pomagasz w pracach gospodarza. Nie wydajesz jego monet i nie budujesz.',
-  p: 'Masz te same prawa co gospodarz, gdy się zgodzi. Do tego czasu jesteś pomocnikiem.',
+  r: _t('Pomagasz w pracach gospodarza. Nie wydajesz jego monet i nie budujesz.'),
+  p: _t('Masz te same prawa co gospodarz, gdy się zgodzi. Do tego czasu jesteś pomocnikiem.'),
   d: '',
 };
 function roleUi() {
   for (const k of ['r', 'p', 'd']) $('ro_' + k).setAttribute('aria-pressed', net.role === k);
   $('roT').textContent =
     net.role === 'd'
-      ? `Twoja „${slot.name()}” przypłynie do brzegu gospodarza. Masz na niej swoje monety i magazyn, a gdy wyjdziesz, odpłynie z tobą. Dokupione kawałki lądu zostają u ciebie.`
+      ? _t`Twoja „${slot.name()}” przypłynie do brzegu gospodarza. Masz na niej swoje monety i magazyn, a gdy wyjdziesz, odpłynie z tobą. Dokupione kawałki lądu zostają u ciebie.`
       : ROLE[net.role];
 }
 for (const k of ['r', 'p', 'd'])
@@ -2920,12 +2962,12 @@ const p2pUi = () => {
   $('pJ').setAttribute('aria-pressed', !pH);
   $('pH').setAttribute('aria-pressed', pH);
   show('pX', pH);
-  $('rPl').textContent = pH ? 'Hasło (podasz je znajomym)' : 'Hasło, jeśli pokój je ma';
+  $('rPl').textContent = pH ? _t('Hasło (podasz je znajomym)') : _t('Hasło, jeśli pokój je ma');
   $('rM').textContent = rMax;
-  $('rA').textContent = 'Otwieraj sam przy starcie gry: ' + (pAuto ? 'tak' : 'nie');
+  $('rA').textContent = _t('Otwieraj sam przy starcie gry: ') + (pAuto ? _t('tak') : _t('nie'));
   $('rA').setAttribute('aria-pressed', pAuto);
-  $('rL').textContent = 'Pokaż na liście pokoi: ' + (listed ? 'tak' : 'nie');
-  $('rGo').textContent = pH ? 'Otwórz pokój' : 'Dołącz';
+  $('rL').textContent = _t('Pokaż na liście pokoi: ') + (listed ? _t('tak') : _t('nie'));
+  $('rGo').textContent = pH ? _t('Otwórz pokój') : _t('Dołącz');
   crewKey = '';
 };
 $('pJ').onclick = () => {
@@ -2969,9 +3011,9 @@ $('rGo').onclick = async () => {
     net.forget();
     return net.quit('');
   }
-  if (slug(n).length < 3) return app.toast('Nazwa pokoju musi mieć co najmniej trzy litery.');
+  if (slug(n).length < 3) return app.toast(_t('Nazwa pokoju musi mieć co najmniej trzy litery.'));
   if (!who.n) {
-    app.toast('Najpierw wpisz swoje imię w grze.');
+    app.toast(_t('Najpierw wpisz swoje imię w grze.'));
     $('nick').focus();
     return;
   }
@@ -2990,11 +3032,11 @@ $('inK').onclick = () => {
     const on = !(mine.here() && app.sameRoom(mine.o.n, i.n));
     net.autoHost(on);
     pAuto = on;
-    app.toast(on ? 'Pokój otworzy się sam za każdym razem, gdy włączysz grę na tej wyspie.' : 'Pokój będziesz otwierać ręcznie.');
+    app.toast(on ? _t('Pokój otworzy się sam za każdym razem, gdy włączysz grę na tej wyspie.') : _t('Pokój będziesz otwierać ręcznie.'));
   } else {
     const on = !(znane.get(i.n) || {}).a;
     znane.auto(i.n, on);
-    app.toast(on ? 'Gdy gospodarz będzie grał, gra dołączy sama.' : 'Do tego pokoju będziesz dołączać ręcznie.');
+    app.toast(on ? _t('Gdy gospodarz będzie grał, gra dołączy sama.') : _t('Do tego pokoju będziesz dołączać ręcznie.'));
   }
   crewKey = '';
   crew();
@@ -3004,7 +3046,7 @@ $('inC').onclick = async () => {
     t = location.href.split('#')[0] + '#pokoj=' + encodeURIComponent(i.n || '');
   try {
     await navigator.clipboard.writeText(t);
-    app.toast(i.pass ? 'Link skopiowany. Hasło wyślij osobno.' : 'Link skopiowany.');
+    app.toast(i.pass ? _t('Link skopiowany. Hasło wyślij osobno.') : _t('Link skopiowany.'));
   } catch (e) {
     app.toast(t);
   }
@@ -3012,14 +3054,14 @@ $('inC').onclick = async () => {
 // pokoje, w których już grałem: dołączenie jednym dotknięciem i samodołączanie
 function knownList(L) {
   if (!znane.l.length) return;
-  L.append(el('p', '', 'Grałeś już tutaj:'));
+  L.append(el('p', '', _t('Grałeś już tutaj:')));
   for (const r of znane.l) {
     const e = el('div', 'peer room'),
       t = el('span', '', r.n),
-      j = el('button', 'one1', 'Dołącz'),
-      a = el('button', 'one1 aj', 'Dołączaj sam: ' + (r.a ? 'tak' : 'nie')),
-      x = el('button', 'one1 aj', 'Zapomnij');
-    if (r.who) t.append(el('small', '', 'gospodarz: ' + r.who));
+      j = el('button', 'one1', _t('Dołącz')),
+      a = el('button', 'one1 aj', _t('Dołączaj sam: ') + (r.a ? _t('tak') : _t('nie'))),
+      x = el('button', 'one1 aj', _t('Zapomnij'));
+    if (r.who) t.append(el('small', '', _t('gospodarz: ') + r.who));
     a.setAttribute('aria-pressed', !!r.a);
     j.onclick = async () => {
       if ((net.trying && !net.lk) || net.auto) return;
@@ -3049,10 +3091,10 @@ function roomList() {
   if (pH) return;
   knownList($('pK'));
   if (!lob) {
-    const b = el('button', 'one1 wide', 'Pokaż listę otwartych pokoi');
+    const b = el('button', 'one1 wide', _t('Pokaż listę otwartych pokoi'));
     b.onclick = async () => {
       b.disabled = true;
-      b.textContent = 'Szukam pokoi…';
+      b.textContent = _t('Szukam pokoi…');
       lob = await lobby((l) => {
         rooms = l;
         crewKey = '';
@@ -3062,10 +3104,10 @@ function roomList() {
     L.append(b);
     return;
   }
-  L.append(el('p', '', rooms.length ? 'Otwarte pokoje:' : 'Szukam. Na razie nikt nie ogłosił pokoju.'));
+  L.append(el('p', '', rooms.length ? _t('Otwarte pokoje:') : _t('Szukam. Na razie nikt nie ogłosił pokoju.')));
   for (const r of rooms) {
     const e = el('div', 'peer'),
-      b = el('button', 'one1', 'Wybierz'),
+      b = el('button', 'one1', _t('Wybierz')),
       u = el('u');
     u.style.background = r.lock ? '#b8244f' : '#5aa548';
     b.onclick = () => {
@@ -3073,7 +3115,7 @@ function roomList() {
       if (r.lock) $('rP').focus();
       else $('rGo').click();
     };
-    e.append(u, el('span', '', `${r.n}, ${r.now} z ${r.max}${r.lock ? ', na hasło' : ''}`), b);
+    e.append(u, el('span', '', _t`${r.n}, ${r.now} z ${r.max}${r.lock ? _t(', na hasło') : ''}`), b);
     L.append(e);
   }
 }
@@ -3082,7 +3124,7 @@ $('ceGo').onclick = () => {
   if (net.mode) net.forget();
   if (net.mode === 'h') net.noHost = 1;
   else if (net.mode === 'g' && net.info) net.skipRoom(net.info.n);
-  if (net.mode) net.leave(net.mode === 'h' ? 'Wyspa zamknięta dla innych.' : 'Wracasz na swoją wyspę.');
+  if (net.mode) net.leave(net.mode === 'h' ? _t('Wyspa zamknięta dla innych.') : _t('Wracasz na swoją wyspę.'));
   else {
     if (id !== 'gra') load('gra');
     net.start(W);
@@ -3095,10 +3137,17 @@ const turn = (s) => {
   goal.yaw = Math.round((goal.yaw - Math.PI / 4) / (Math.PI / 2)) * (Math.PI / 2) + Math.PI / 4 + (s * Math.PI) / 2;
 };
 $('turn').onclick = () => turn(-1);
+// język wykrywa się sam z ustawień przeglądarki; przycisk przełącza polski i angielski i wczytuje grę od nowa z tego samego zapisu
+$('lng').textContent = EN ? 'English → zmień na polski' : 'Polski → switch to English';
+$('lng').onclick = () => {
+  if (net.mode) return app.toast(_t('Najpierw wyjdź z pokoju.'));
+  if (W.isGame && W.auth) W.save();
+  setLang(EN ? 'pl' : 'en');
+};
 $('hour').onclick = nextHour;
 $('gfx').onclick = () => {
   cfg.hq = !cfg.hq;
-  $('gfx').textContent = 'Grafika: ' + (cfg.hq ? 'ulepszona' : 'prosta');
+  $('gfx').textContent = _t('Grafika: ') + (cfg.hq ? _t('ulepszona') : _t('prosta'));
   load(id, { keep: 1 });
   if (cfg.hq) {
     lv = TOUCH ? 1 : 0;
@@ -3113,18 +3162,18 @@ $('gfx').onclick = () => {
 };
 $('fps').onclick = () => {
   meter = !meter;
-  $('fps').textContent = 'Licznik klatek: ' + (meter ? 'włączony' : 'wyłączony');
+  $('fps').textContent = _t('Licznik klatek: ') + (meter ? _t('włączony') : _t('wyłączony'));
   if (!meter) $('mtr').textContent = '';
 };
 // ostrość i efekty: gra sama schodzi niżej, gdy telefon nie wyrabia, ale wyżej wraca tylko na życzenie
-const LVN = ['najładniejsza', 'ładna', 'średnia', 'szybka', 'najszybsza'],
-  lvText = () => ($('lvB').textContent = `Jakość: ${LVN[lv]} (${lv + 1} z 5)`);
+const LVN = [_t('najładniejsza'), _t('ładna'), _t('średnia'), _t('szybka'), _t('najszybsza')],
+  lvText = () => ($('lvB').textContent = _t`Jakość: ${LVN[lv]} (${lv + 1} z 5)`);
 try {
   grass.mode = localStorage.getItem('farmalot-trawa') === '0' ? 0 : 1;
 } catch (e) {
   /* nic */
 }
-const grT = () => ($('grB').textContent = 'Trawa: ' + (grass.mode ? 'gęsta' : 'rzadka'));
+const grT = () => ($('grB').textContent = _t('Trawa: ') + (grass.mode ? _t('gęsta') : _t('rzadka')));
 grT();
 $('grB').onclick = () => {
   grass.mode ^= 1;
@@ -3154,26 +3203,26 @@ $('pmC').onclick = () => PT.copy();
 let sure = 0;
 $('again').onclick = () => {
   if (OWN && net.crew().length) {
-    app.toast('Zrobisz to, gdy zostaniesz na serwerze sam.');
+    app.toast(_t('Zrobisz to, gdy zostaniesz na serwerze sam.'));
     return;
   }
   if (net.mode === 'g') {
-    app.toast('Najpierw wróć na swoją wyspę.');
+    app.toast(_t('Najpierw wróć na swoją wyspę.'));
     return;
   }
   if (!sure) {
     sure = 1;
-    $('again').textContent = 'Na pewno? Skasuje wszystko';
+    $('again').textContent = _t('Na pewno? Skasuje wszystko');
     setTimeout(() => {
       sure = 0;
-      $('again').textContent = 'Zacznij od nowa';
+      $('again').textContent = _t('Zacznij od nowa');
     }, 3500);
     return;
   }
   if (net.mode && !OWN) net.leave('');
   wipe();
   sure = 0;
-  $('again').textContent = 'Zacznij od nowa';
+  $('again').textContent = _t('Zacznij od nowa');
   load('gra', { reset: 1 });
   openSheet(null);
 };
@@ -3207,7 +3256,7 @@ document.addEventListener('visibilitychange', () => {
 });
 let failN = 0;
 // strażnik oddał budynki, których zabrakło w stanie gry: stawiam je też na żywej wyspie
-const domki = (l) => l.map((t) => (BUILDS[t.t || t] || { n: 'Budynek' }).n.toLowerCase()).join(', ');
+const domki = (l) => l.map((t) => (BUILDS[t.t || t] || { n: _t('Budynek') }).n.toLowerCase()).join(', ');
 SCH.status.back = (k, l) => {
   if (!W || !W.isGame || !W.auth || k !== slotKey()) return;
   for (const b of l) {
@@ -3219,13 +3268,13 @@ SCH.status.back = (k, l) => {
     } else W.s.bld.push({ ...b, i: W.s.nid++ });
   }
   W.tx('b');
-  app.toast(`Zniknął budynek (${domki(l)}), więc gra postawiła go z powrotem. Powód jest w dzienniku: menu, Zapis i kopie.`);
+  app.toast(_t`Zniknął budynek (${domki(l)}), więc gra postawiła go z powrotem. Powód jest w dzienniku: menu, Zapis i kopie.`);
 };
 SCH.status.late = () => {
   if (W) W.nosave = 1;
   location.reload();
 };
-SCH.status.fail = () => failN++ % 10 === 0 && app.toast('Nie udało się zapisać gry. Skopiuj zapis w menu, żeby go nie stracić.');
+SCH.status.fail = () => failN++ % 10 === 0 && app.toast(_t('Nie udało się zapisać gry. Skopiuj zapis w menu, żeby go nie stracić.'));
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 if (window.claude && window.claude.hot && window.claude.hot.snapshot)
   window.claude.hot.snapshot(() => {
@@ -3428,7 +3477,7 @@ addEventListener('error', (e) => {
   // zamiast cichej awarii: krótki opis, który można mi przesłać
   if (!e.message || errN++ > 2) return;
   const f = (e.filename || '').split('/').pop().split('?')[0];
-  app.toast(`Błąd gry ${VER}: ${e.message} (${f}:${e.lineno}). Zrób zrzut ekranu i odśwież stronę.`);
+  app.toast(_t`Błąd gry ${VER}: ${e.message} (${f}:${e.lineno}). Zrób zrzut ekranu i odśwież stronę.`);
 });
 // Rytm klatek. Ekran 120 Hz woła 120 razy na sekundę, a gra rysuje co drugie wołanie (na 60 i 90 Hz każde).
 // Termin następnej klatki liczę od planu, a nie od ostatniej: po jednej spóźnionej gra wraca do rytmu, zamiast gubić kolejne pół klatki.
@@ -3470,12 +3519,12 @@ function loop(t) {
       }
     }
     win = cnt = 0;
-    if (meter && W.isGame) $('mtr').textContent = `${fps} kl./s, poziom ${cfg.hq ? lv + 1 : 'prosty'}`;
+    if (meter && W.isGame) $('mtr').textContent = _t`${fps} kl./s, poziom ${cfg.hq ? lv + 1 : _t('prosty')}`;
   }
 }
 setDpr();
 if (OWN) for (const n of ['myI', 'ceGo']) show(n, false);
-if (OWN) $('saT').textContent = 'Wspólna wyspa zapisuje się sama na serwerze.';
+if (OWN) $('saT').textContent = _t('Wspólna wyspa zapisuje się sama na serwerze.');
 async function boot() {
   let s = null;
   if (OWN)
@@ -3491,9 +3540,9 @@ async function boot() {
     await Promise.race([SCH.rescue(slotKey()), new Promise((q) => setTimeout(q, 3000))]);
   }
   load('gra', s && s.v === 3 ? { s } : {});
-  if (healed.includes(slotKey())) app.toast('Telefon zamknął grę przed zapisem na dysk. Wczytałem ostatni pewny stan.');
+  if (healed.includes(slotKey())) app.toast(_t('Telefon zamknął grę przed zapisem na dysk. Wczytałem ostatni pewny stan.'));
   if (W.s.oddane) {
-    app.toast(`W zapisie brakowało budynku (${domki(W.s.oddane)}). Gra postawiła go z powrotem.`);
+    app.toast(_t`W zapisie brakowało budynku (${domki(W.s.oddane)}). Gra postawiła go z powrotem.`);
     delete W.s.oddane;
   }
   step(0.016);
@@ -3505,13 +3554,14 @@ async function boot() {
     if (n && net.state === 'rooms') {
       $('rN').value = n;
       openSheet('crew');
-      app.toast('Zaproszenie do pokoju „' + n + '”. Wpisz imię i hasło, jeśli jest.');
+      app.toast(_t('Zaproszenie do pokoju „') + n + _t('”. Wpisz imię i hasło, jeśli jest.'));
     } else net.autoStart();
   });
   if (OWN && !who.n) openSheet('crew');
   if (window.__manual)
     window.__k = {
       SCH,
+      insp,
       U,
       sky: () => {
         ckT = 0;
@@ -3578,7 +3628,7 @@ async function fresh(start) {
   if (start && !tried) return go();
   if (told === v || tried) return;
   told = v;
-  app.toast(net.mode ? `Jest nowa wersja ${v}. Po grze odśwież stronę.` : `Jest nowa wersja ${v}. Odśwież stronę, zapis zostanie.`);
+  app.toast(net.mode ? _t`Jest nowa wersja ${v}. Po grze odśwież stronę.` : _t`Jest nowa wersja ${v}. Odśwież stronę, zapis zostanie.`);
 }
 fresh(true);
 setInterval(() => !document.hidden && fresh(), 300000);

@@ -12,6 +12,7 @@ import { cosy } from './shelter.js';
 import { perk, lvl } from './poziomy.js';
 import { TEMPO, YEAR, BIRTH } from './time.js';
 import { issue, nice } from '../genetyka/cert.js';
+import { _t, DOT } from '../jezyk/t.js';
 
 const R = Math.random,
   FL = Math.floor,
@@ -109,7 +110,7 @@ export const Farm = {
     if (n) a.nm = n;
     else delete a.nm;
     this.tx('a');
-    this.say('to', pl.id, n ? `Od teraz nazywa się ${n}.` : 'Imię usunięte.');
+    this.say('to', pl.id, n ? _t`Od teraz nazywa się ${n}.` : _t('Imię usunięte.'));
   },
   unpackAni(a) {
     if (!a.n) return a;
@@ -218,7 +219,7 @@ export const Farm = {
     p.fm[g] = (p.fm[g] || 0) + add;
     p.f = (p.f || 0) + add;
     const neu = diet(rawMix(p.fm), p.fq).mix.filter((m) => !was.includes(m.t));
-    if (neu.length && pl) this.say('to', pl.id, `Dobra mieszanka! Młode mogą dostać: ${neu.map((m) => m.t).join(', ')}.`);
+    if (neu.length && pl) this.say('to', pl.id, _t`Dobra mieszanka! Młode mogą dostać: ${neu.map((m) => m.t).join(', ')}.`);
   },
   bite(a, p, w) {
     const m = (p.fm ||= { hay: p.f }),
@@ -301,56 +302,62 @@ export const Farm = {
   aniInfo(a) {
     const D = KINDS[a.k],
       L = look(a.k, a.d),
-      kg = a.kg >= 10 ? Math.round(a.kg) : a.kg.toFixed(1).replace('.', ','),
-      sex = D.pet ? '' : this.adult(a) ? (a.sx === 'm' ? 'Samiec. ' : 'Samica. ') : `Młode, dorośnie w ${Math.round(a.ag * 100)}%. `,
-      how = `Umaszczenie: ${coat(L)}. Zwierzę ${sizeName(L)}, futro ${furName(L)}, ${kg} kg.${a.xm & 2 && L.hidden.length ? ` Ukryte w genach: ${L.hidden.join(', ')}.` : ''}`,
+      kg = a.kg >= 10 ? Math.round(a.kg) : a.kg.toFixed(1).replace('.', DOT),
+      sex = D.pet
+        ? ''
+        : this.adult(a)
+          ? a.sx === 'm'
+            ? _t('Samiec. ')
+            : _t('Samica. ')
+          : _t`Młode, dorośnie w ${Math.round(a.ag * 100)}%. `,
+      how = _t`Umaszczenie: ${coat(L)}. Zwierzę ${sizeName(L)}, futro ${furName(L)}, ${kg} kg.${a.xm & 2 && L.hidden.length ? _t` Ukryte w genach: ${L.hidden.join(', ')}.` : ''}`,
       base = { id: a.i, tier: L.tier, rank: TIER[L.tier], odds: oneIn(L.odds) };
     if (a.wild)
       return {
         ...base,
-        name: 'Dzikie: ' + aniLow(a),
-        text: `${sex}${how} ${a.sn !== undefined && WAY[a.k] ? `Jak złapać: ${WAY[a.k].t}. ` : 'Podchodź powoli, bieg płoszy. '}Lubi: ${D.like.map((q) => GOODS[q].n).join(', ')}.`,
-        stats: { Zaufanie: this.bar5(a.T) },
+        name: _t('Dzikie: ') + aniLow(a),
+        text: _t`${sex}${how} ${a.sn !== undefined && WAY[a.k] ? _t`Jak złapać: ${WAY[a.k].t}. ` : _t('Podchodź powoli, bieg płoszy. ')}Lubi: ${D.like.map((q) => GOODS[q].n).join(', ')}.`,
+        stats: { [_t('Zaufanie')]: this.bar5(a.T) },
       };
     const E = diet(a.di, a.dq),
       life = this.lifeOf(a),
       n = Math.round(a.y),
       age =
         a.y < 1
-          ? `${Math.max(1, Math.round(a.y * 12))} mies.`
-          : `${n} ${n === 1 ? 'rok' : n % 10 > 1 && n % 10 < 5 && (n % 100 < 12 || n % 100 > 14) ? 'lata' : 'lat'}`;
+          ? _t`${Math.max(1, Math.round(a.y * 12))} mies.`
+          : `${n} ${n === 1 ? _t('rok') : n % 10 > 1 && n % 10 < 5 && (n % 100 < 12 || n % 100 > 14) ? _t('lata') : _t('lat')}`;
     const st = {
-        Zdrowie: this.bar5(a.hl),
-        Najedzenie: this.bar5(a.n1),
-        Napojenie: this.bar5(a.n2),
-        ...(D.big ? { Pielęgnacja: this.bar5(a.n3) } : {}),
-        Dieta: Math.round(E.score * 5),
-        Wypoczynek: this.bar5(a.rs ?? 0.8),
-        Zaufanie: this.bar5(a.T),
-        ...(D.ride ? { Wyszkolenie: this.bar5(a.tr) } : {}),
+        [_t('Zdrowie')]: this.bar5(a.hl),
+        [_t('Najedzenie')]: this.bar5(a.n1),
+        [_t('Napojenie')]: this.bar5(a.n2),
+        ...(D.big ? { [_t('Pielęgnacja')]: this.bar5(a.n3) } : {}),
+        [_t('Dieta')]: Math.round(E.score * 5),
+        [_t('Wypoczynek')]: this.bar5(a.rs ?? 0.8),
+        [_t('Zaufanie')]: this.bar5(a.T),
+        ...(D.ride ? { [_t('Wyszkolenie')]: this.bar5(a.tr) } : {}),
       },
       need =
         a.hl < 0.6
-          ? ' Słabnie z zaniedbania i może paść!'
+          ? _t(' Słabnie z zaniedbania i może paść!')
           : a.n2 < 0.3
-            ? ' Chce pić.'
+            ? _t(' Chce pić.')
             : a.n1 < 0.3
-              ? ' Jest głodne.'
+              ? _t(' Jest głodne.')
               : this.chill(a)
-                ? ' Marznie na dworze: potrzebuje budynku.'
+                ? _t(' Marznie na dworze: potrzebuje budynku.')
                 : (a.rs ?? 1) < 0.25
-                  ? ' Jest niewyspane.'
+                  ? _t(' Jest niewyspane.')
                   : D.big && a.n3 < 0.3
-                    ? ' Przydałoby się czyszczenie.'
+                    ? _t(' Przydałoby się czyszczenie.')
                     : a.y > life * 0.9
-                      ? ' Jest już bardzo stare.'
+                      ? _t(' Jest już bardzo stare.')
                       : '';
     return {
       ...base,
       name: aniName(a),
-      text: `${sex}Wiek: ${age}. Warte około ${this.value(a)} monet.${need}${a.zz ? ' Śpi.' : ''} ${how}`,
+      text: _t`${sex}Wiek: ${age}. Warte około ${this.value(a)} monet.${need}${a.zz ? _t(' Śpi.') : ''} ${how}`,
       stats: st,
-      foot: a.u ? 'Nr ' + nice(a.u) : 'Numer w przygotowaniu',
+      foot: a.u ? _t('Nr ') + nice(a.u) : _t('Numer w przygotowaniu'),
       u: a.u,
     };
   },
@@ -454,25 +461,25 @@ export const Farm = {
       g = {};
     let yg = 0;
     for (const a of l) {
-      const q = KINDS[a.k].g || (a.k === 'dog' ? 'pies' : 'kot');
+      const q = KINDS[a.k].g || (a.k === 'dog' ? _t('pies') : _t('kot'));
       g[q] = (g[q] || 0) + 1;
       if (!this.adult(a)) yg++;
     }
     const nm = P.b
       ? {
-          coop: 'Kurnik',
-          barn: 'Obora',
-          stable: 'Stajnia',
-          arena: 'Ujeżdżalnia',
-          green: 'Szklarnia',
-          dom: 'Dom',
-          workshop: 'Warsztat',
-          store: 'Magazyn',
-          lab: 'Gabinet hodowcy',
+          coop: _t('Kurnik'),
+          barn: _t('Obora'),
+          stable: _t('Stajnia'),
+          arena: _t('Ujeżdżalnia'),
+          green: _t('Szklarnia'),
+          dom: _t('Dom'),
+          workshop: _t('Warsztat'),
+          store: _t('Magazyn'),
+          lab: _t('Gabinet hodowcy'),
         }[P.b.t]
-      : 'Zagroda';
+      : _t('Zagroda');
     if (P.b && ['green', 'dom', 'workshop', 'store', 'lab'].includes(P.b.t)) return null;
-    if (!l.length) return [`${nm}, ${P.n} m²`, P.b && P.b.t === 'arena' ? 'tu szkolisz konie' : 'pusta'];
+    if (!l.length) return [`${nm}, ${P.n} m²`, P.b && P.b.t === 'arena' ? _t('tu szkolisz konie') : _t('pusta')];
     const F = [...P.cells].map((k) => this.C.get(k)).filter(Boolean),
       f = F.filter((p) => p.t === 'trough').reduce((s, p) => s + (p.f || 0), P.b ? this.crib(P.b).f || 0 : 0),
       w = !!(P.b && HOMES[P.b.t]) || F.some((p) => p.t === 'poidlo' && p.f > 0),
@@ -484,23 +491,23 @@ export const Farm = {
         .map(([n, c]) => n + ' ' + c)
         .slice(0, 4)
         .join(', ')}`,
-      (yg ? `młode ${yg}, ` : '') +
+      (yg ? _t`młode ${yg}, ` : '') +
         (!f
           ? l.some((a) => a.hl < 0.6)
-            ? 'słabną, pilnie karma i woda!'
+            ? _t('słabną, pilnie karma i woda!')
             : l.some((a) => a.n1 < 0.35)
-              ? 'głodne, koryto puste'
+              ? _t('głodne, koryto puste')
               : P.b || this.lushNow() < 0.15
-                ? 'koryto puste, dosyp karmy'
-                : `trawa ${Math.round(this.penGrass(P) * 100)}%, ${this.weigh(l) > this.feeds(P) * 1.15 ? 'za dużo zwierząt, dokarmiaj' : 'pasą się same'}`
-          : `karma ${Math.ceil(f)}, ` +
+                ? _t('koryto puste, dosyp karmy')
+                : _t`trawa ${Math.round(this.penGrass(P) * 100)}%, ${this.weigh(l) > this.feeds(P) * 1.15 ? _t('za dużo zwierząt, dokarmiaj') : _t('pasą się same')}`
+          : _t`karma ${Math.ceil(f)}, ` +
             (!w
-              ? 'brak wody'
+              ? _t('brak wody')
               : full
-                ? 'za ciasno na młode'
+                ? _t('za ciasno na młode')
                 : gr
-                  ? `młode za chwilę, ${Math.round(pr * 100)}%`
-                  : 'nie ma pary do rozmnażania')),
+                  ? _t`młode za chwilę, ${Math.round(pr * 100)}%`
+                  : _t('nie ma pary do rozmnażania'))),
     ];
   },
   pairs(l) {
@@ -550,7 +557,7 @@ export const Farm = {
         a.hl -= dt / (700 * L.tough);
         if (!this.cw || this.t - this.cw > 240) {
           this.cw = this.t;
-          this.say('toast', `${aniName(a)} marznie na dworze. Zimą zwierzęta potrzebują kurnika, obory albo stajni.`);
+          this.say('toast', _t`${aniName(a)} marznie na dworze. Zimą zwierzęta potrzebują kurnika, obory albo stajni.`);
         }
       }
       a.n2 = clamp(a.n2 - dt / (800 * L.tough));
@@ -586,7 +593,7 @@ export const Farm = {
             this.bite(a, p, D.big ? 1 : 0.25);
             this.dc.add(k);
             if (Math.ceil(p.f) % 4 === 0) this.dirty = true;
-            this.say('pop', a.x, 1, a.z, 'mniam');
+            this.say('pop', a.x, 1, a.z, _t('mniam'));
           }
           if (p.t === 'poidlo' && a.n2 < 0.6) {
             a.n2 = clamp(a.n2 + 0.5);
@@ -599,7 +606,7 @@ export const Farm = {
         a.hl = Math.max(0, a.hl - (dt / (480 * L.tough)) * bad);
         if (a.hl < 0.6 && !a.wr) {
           a.wr = 1;
-          this.say('toast', `${aniName(a)} słabnie: ${a.n2 < 0.03 ? 'daj wody' : 'daj karmy'}, bo padnie.`);
+          this.say('toast', _t`${aniName(a)} słabnie: ${a.n2 < 0.03 ? _t('daj wody') : _t('daj karmy')}, bo padnie.`);
           this.tx('a');
         }
         if (a.hl <= 0) dead.push(a);
@@ -616,7 +623,7 @@ export const Farm = {
           dead.push(a);
         } else if (a.y > lf * 0.93 && !a.wo) {
           a.wo = 1;
-          this.say('toast', `${aniName(a)} jest już bardzo stare i niedługo odejdzie.`);
+          this.say('toast', _t`${aniName(a)} jest już bardzo stare i niedługo odejdzie.`);
         }
       } // rok to cztery pory roku, 4 godziny gry
       const full = this.kg0(a) * (a.ag === undefined ? 1 : 0.08 + 0.92 * a.ag),
@@ -627,7 +634,7 @@ export const Farm = {
         if (a.ag >= 1) {
           delete a.ag;
           this.tx('a');
-          this.say('pop', a.x, 1.5, a.z, 'dorosło');
+          this.say('pop', a.x, 1.5, a.z, _t('dorosło'));
         }
       }
       if (this.cond(a) < 0.15) a.T = Math.max(0.1, a.T - dt / 400);
@@ -636,8 +643,8 @@ export const Farm = {
       this.gone(
         a,
         a.oldd
-          ? `${aniName(a)}: odeszło ze starości, miało ${Math.floor(a.y)} lat.`
-          : `${aniName(a)}: padło z ${a.n2 < 0.03 ? 'pragnienia' : 'głodu'}.`,
+          ? _t`${aniName(a)}: odeszło ze starości, miało ${Math.floor(a.y)} lat.`
+          : _t`${aniName(a)}: padło z ${a.n2 < 0.03 ? _t('pragnienia') : _t('głodu')}.`,
       );
     const done = new Set();
     for (const P of [...(this.pens || [])].sort((p, q) => !!(q.b && HOMES[q.b.t]) - !!(p.b && HOMES[p.b.t]))) {
@@ -706,7 +713,7 @@ export const Farm = {
         this.tx('a', 's');
         this.say(
           'toast',
-          `Nowe życie: ${KINDS[top[0].k].b.toLowerCase()}${n > 1 ? ` i jeszcze ${n - 1}` : ''}, ${coat(top[1])}${`, ${TIER[top[1].tier]}${top[1].tier > 2 ? '!' : '.'}`}`,
+          _t`Nowe życie: ${KINDS[top[0].k].b.toLowerCase()}${n > 1 ? _t` i jeszcze ${n - 1}` : ''}, ${coat(top[1])}${`, ${TIER[top[1].tier]}${top[1].tier > 2 ? '!' : '.'}`}`,
         );
         this.say('fx', a.x, 1.2, a.z, 10, top[1].tier > 2 ? '#f2b92c' : '#e8709a', 1, 0.14);
       }
@@ -750,7 +757,7 @@ export const Farm = {
       if (w.snow > 0.4) {
         this.C.delete(key(x, z));
         this.tc(x, z);
-        this.say('to', pl.id, 'Pod śniegiem nie ma trawy na siano.');
+        this.say('to', pl.id, _t('Pod śniegiem nie ma trawy na siano.'));
         return;
       }
     }
@@ -759,7 +766,7 @@ export const Farm = {
     this.tc(x, z);
     this.tx('s');
     this.say('fx', x + 0.5, 0.2, z + 0.5, 7, '#8ccb54', 1.2, 0.08);
-    this.say('pop', x + 0.5, 0.8, z + 0.5, `+${hn} siano`);
+    this.say('pop', x + 0.5, 0.8, z + 0.5, _t`+${hn} siano`);
   },
   c_feed(pl, x, z, g) {
     const p = this.find(x, z, 'trough'),
@@ -780,7 +787,7 @@ export const Farm = {
     this.gain(k, m, q);
     inc(this.st, 'mixf');
     this.tx('s');
-    this.say('to', pl.id, `${f.N}: gotowe ${m} porcji.`);
+    this.say('to', pl.id, _t`${f.N}: gotowe ${m} porcji.`);
   },
   c_pour(pl, x, z) {
     const p = this.find(x, z, 'poidlo');
@@ -823,7 +830,7 @@ export const Farm = {
     )
       return;
     if ((a.f || null) !== this.cf) {
-      this.say('to', pl.id, 'To zwierzę należy do innej wyspy. Sprzeda je tylko właściciel u siebie.');
+      this.say('to', pl.id, _t('To zwierzę należy do innej wyspy. Sprzeda je tylko właściciel u siebie.'));
       return;
     }
     if (a.cg) this.unload(a);
@@ -835,7 +842,7 @@ export const Farm = {
     inc(this.st, 'soldani');
     this.tx('a', 's');
     this.say('pop', this.saleAt[0], 2.6, this.saleAt[1], '+' + v);
-    this.say('toast', `Sprzedane: ${aniLow(a)} za ${v} monet.`);
+    this.say('toast', _t`Sprzedane: ${aniLow(a)} za ${v} monet.`);
   },
   canRide(a) {
     return !!KINDS[a.k].ride && this.adult(a) && !a.ride && !a.wild && a.T >= 0.5;
@@ -857,7 +864,7 @@ export const Farm = {
     a.tr = Math.min(1, (a.tr || 0) + 0.03);
     inc(this.st, 'hop');
     this.tx('a', 's');
-    this.say('pop', pl.x, 2.6, pl.z, `skok! wyszkolenie ${Math.round(a.tr * 100)}%`);
+    this.say('pop', pl.x, 2.6, pl.z, _t`skok! wyszkolenie ${Math.round(a.tr * 100)}%`);
   },
   c_unride(pl, i) {
     const a = this.ani(i);
@@ -896,7 +903,7 @@ export const Farm = {
     if (b && b.t === 'shed' && b.s >= 4 && this.works(b)) {
       const m = perk('shed', lvl(b));
       v.sv = Math.round(this.t) + m * 60;
-      this.say('to', pl.id, `Serwis pod wiatą zrobiony. Przez ${m} ${m < 5 ? 'minuty' : 'minut'} pojedzie szybciej.`);
+      this.say('to', pl.id, _t`Serwis pod wiatą zrobiony. Przez ${m} ${m < 5 ? _t('minuty') : _t('minut')} pojedzie szybciej.`);
     }
     this.tx('v');
   },
@@ -941,7 +948,7 @@ export const Farm = {
           this.say(
             'to',
             pl.id,
-            v.tk.k !== p.c ? 'W zbiorniku jest inne ziarno. Najpierw je wysyp.' : 'Zbiornik pełny. Wysyp ziarno do big baga.',
+            v.tk.k !== p.c ? _t('W zbiorniku jest inne ziarno. Najpierw je wysyp.') : _t('Zbiornik pełny. Wysyp ziarno do big baga.'),
           );
         continue;
       }
@@ -1295,7 +1302,7 @@ export const Farm = {
           a.tr = Math.min(1, a.tr + dt / 140);
           if (FL(o * 10) !== FL(a.tr * 10)) {
             this.tx('a');
-            this.say('pop', a.x, 2.4, a.z, `wyszkolenie ${Math.round(a.tr * 100)}%`);
+            this.say('pop', a.x, 2.4, a.z, _t`wyszkolenie ${Math.round(a.tr * 100)}%`);
           }
         }
         if (!ar && p.v > 3 && a.tr < 0.3 && R() < dt * 0.09 * (1 - a.tr * 3)) {
@@ -1305,7 +1312,7 @@ export const Farm = {
           a.tx = a.x + (R() - 0.5) * 9;
           a.tz = a.z + (R() - 0.5) * 9;
           this.tx('a');
-          this.say('to', p.id, 'Koń cię zrzucił. Poszkol go na ujeżdżalni.');
+          this.say('to', p.id, _t('Koń cię zrzucił. Poszkol go na ujeżdżalni.'));
         }
       }
   },
@@ -1503,31 +1510,31 @@ export const Farm = {
             }
           }
         A = b
-          ? { label: 'Podepnij', sub: VEH[b.t].n.toLowerCase(), time: 0.8, cmd: ['hitch', v.i, b.i], x: b.x, z: b.z, once: 1 }
-          : { label: VEH[v.t].n, sub: v.t === 'quad' ? 'pełny gaz' : 'podjedź tyłem do maszyny', time: 0, once: 1 };
+          ? { label: _t('Podepnij'), sub: VEH[b.t].n.toLowerCase(), time: 0.8, cmd: ['hitch', v.i, b.i], x: b.x, z: b.z, once: 1 }
+          : { label: VEH[v.t].n, sub: v.t === 'quad' ? _t('pełny gaz') : _t('podjedź tyłem do maszyny'), time: 0, once: 1 };
       } else {
         if (tow.t === 'trailer' && !tow.bk) {
           const n = this.s.bags.filter((b) => b.on === 'v' + tow.i).length;
           A =
             n && this.atSale(8)
-              ? { label: 'Sprzedaj', sub: 'ładunek: ' + n, time: 1.5, cmd: ['sellbags', 'v' + tow.i], once: 1 }
+              ? { label: _t('Sprzedaj'), sub: _t('ładunek: ') + n, time: 1.5, cmd: ['sellbags', 'v' + tow.i], once: 1 }
               : n
-                ? { label: 'Zrzuć', sub: `ładunek: ${n}`, time: 0.8, cmd: ['tipload', tow.i], once: 1 }
-                : { label: 'Przyczepa', sub: 'pusta', time: 0, once: 1 };
+                ? { label: _t('Zrzuć'), sub: _t`ładunek: ${n}`, time: 0.8, cmd: ['tipload', tow.i], once: 1 }
+                : { label: _t('Przyczepa'), sub: _t('pusta'), time: 0, once: 1 };
           const B = n && !this.atSale(8) && this.nearBoxAt(tow.x, tow.z),
             l = B && this.s.bags.find((b) => b.on === 'v' + tow.i);
-          if (l) A = { label: 'Do środka', sub: B[2].n.toLowerCase(), time: 1, cmd: ['bagin', l.i, B[0], B[1]] };
+          if (l) A = { label: _t('Do środka'), sub: B[2].n.toLowerCase(), time: 1, cmd: ['bagin', l.i, B[0], B[1]] };
         } else if (VEH[tow.t].bulk) A = this.scanTipper(tow);
-        else if (tow.t === 'cart') A = { label: 'Przyczepka', sub: `niesiesz ${bulk(this.v)} z ${this.bagMax()}`, time: 0, once: 1 };
+        else if (tow.t === 'cart') A = { label: _t('Przyczepka'), sub: _t`niesiesz ${bulk(this.v)} z ${this.bagMax()}`, time: 0, once: 1 };
         else
           A = {
-            label: this.low ? 'Podnieś' : 'Opuść',
+            label: this.low ? _t('Podnieś') : _t('Opuść'),
             sub:
               tow.t === 'plough'
-                ? 'pług'
+                ? _t('pług')
                 : tow.t === 'baler'
-                  ? `prasa, siano ${tow.tk ? tow.tk.n : 0} z 16`
-                  : `siewnik: ${seedName(this.seed)} ${this.s.seeds[this.seed] || 0}`,
+                  ? _t`prasa, siano ${tow.tk ? tow.tk.n : 0} z 16`
+                  : _t`siewnik: ${seedName(this.seed)} ${this.s.seeds[this.seed] || 0}`,
             time: 0,
             run: () => {
               this.low = !this.low;
@@ -1535,18 +1542,18 @@ export const Farm = {
             once: 1,
             seed: tow.t === 'seeder' ? 1 : 0,
           };
-        B = { label: 'Odepnij', time: 0.6, cmd: ['unhitch', v.i], once: 1 };
+        B = { label: _t('Odepnij'), time: 0.6, cmd: ['unhitch', v.i], once: 1 };
       }
     }
     if (v.t === 'combine') {
       const n = v.tk ? v.tk.n : 0,
         u = n >= 5 && this.nearVeh(m.x, m.z, 3.6, (q) => VEH[q.t].bulk > 0 && (!q.bk || q.bk.k === v.tk.k));
-      if (u) B = { label: 'Do big baga', time: 1.4, cmd: ['dump', v.i], once: 1 };
+      if (u) B = { label: _t('Do big baga'), time: 1.4, cmd: ['dump', v.i], once: 1 };
       A = u
-        ? { label: 'Na przyczepę', sub: `ziarno ${n} z 60`, time: 1.4, cmd: ['dump', v.i, u.i], once: 1 }
+        ? { label: _t('Na przyczepę'), sub: _t`ziarno ${n} z 60`, time: 1.4, cmd: ['dump', v.i, u.i], once: 1 }
         : n >= 5
-          ? { label: 'Wysyp', sub: `ziarno ${n} z 60`, time: 1.4, cmd: ['dump', v.i], once: 1 }
-          : { label: 'Kombajn', sub: 'wjedź w dojrzałe zboże', time: 0, once: 1 };
+          ? { label: _t('Wysyp'), sub: _t`ziarno ${n} z 60`, time: 1.4, cmd: ['dump', v.i], once: 1 }
+          : { label: _t('Kombajn'), sub: _t('wjedź w dojrzałe zboże'), time: 0, once: 1 };
     }
     const T = v.mk > 0 ? null : this.scanTow(v);
     if (T && (v.ln || T.mk > 0)) {
@@ -1555,10 +1562,10 @@ export const Farm = {
     } else if (T && !B) B = T;
     if (v.mk > 0 && v.t !== 'loader')
       A = {
-        label: 'Zakopany',
-        sub: 'odkop pieszo',
+        label: _t('Zakopany'),
+        sub: _t('odkop pieszo'),
         time: 1,
-        miss: 'Wysiądź i odkop koła albo podsyp żwir. Ciągnik z liną zrobi to szybciej.',
+        miss: _t('Wysiądź i odkop koła albo podsyp żwir. Ciągnik z liną zrobi to szybciej.'),
         once: 1,
       };
     if (v.t === 'loader') return this.scanLoader(v);
@@ -1573,13 +1580,20 @@ export const Farm = {
       const S = VEH[v.t],
         n = v.st ? bulk(v.st) : 0;
       if (S.push) {
-        c(g.x, g.z, 0.2, { label: 'Weź taczkę', sub: n ? `leży ${n}` : `udźwig +${S.hold}`, time: 0, cmd: ['push', v.i], once: 1 }, 0.5, {
-          label: 'Otwórz',
-          sub: 'wybierz rzeczy',
-          time: 0,
-          run: () => this.app.open('box', { v: v.i }),
-          once: 1,
-        });
+        c(
+          g.x,
+          g.z,
+          0.2,
+          { label: _t('Weź taczkę'), sub: n ? _t`leży ${n}` : _t`udźwig +${S.hold}`, time: 0, cmd: ['push', v.i], once: 1 },
+          0.5,
+          {
+            label: _t('Otwórz'),
+            sub: _t('wybierz rzeczy'),
+            time: 0,
+            run: () => this.app.open('box', { v: v.i }),
+            once: 1,
+          },
+        );
         continue;
       }
       if (v.t === 'cart') {
@@ -1588,7 +1602,7 @@ export const Farm = {
           g.x,
           g.z,
           0,
-          { label: 'Otwórz', sub: 'wybierz rzeczy', time: 0, run: () => this.app.open('box', { v: v.i }), once: 1 },
+          { label: _t('Otwórz'), sub: _t('wybierz rzeczy'), time: 0, run: () => this.app.open('box', { v: v.i }), once: 1 },
           0.5,
           b || a,
         );
@@ -1599,10 +1613,10 @@ export const Farm = {
           g.z,
           -0.2,
           k
-            ? { label: 'Wsyp', sub: `${GOODS[k].n} ${this.s.goods[k]}`, time: 1, cmd: ['tipin', v.i], once: 1 }
-            : { label: S.n, sub: 'podepnij ciągnikiem', time: 0, run: () => this.app.info({ name: S.n, text: S.d }), once: 1 },
+            ? { label: _t('Wsyp'), sub: `${GOODS[k].n} ${this.s.goods[k]}`, time: 1, cmd: ['tipin', v.i], once: 1 }
+            : { label: S.n, sub: _t('podepnij ciągnikiem'), time: 0, run: () => this.app.info({ name: S.n, text: S.d }), once: 1 },
           0.6,
-          v.bk ? { label: 'Weź', sub: `${GOODS[v.bk.k].n} ${v.bk.n}`, time: 0.8, cmd: ['tipout', v.i] } : null,
+          v.bk ? { label: _t('Weź'), sub: `${GOODS[v.bk.k].n} ${v.bk.n}`, time: 0.8, cmd: ['tipout', v.i] } : null,
         );
       } else if (S.tow)
         c(
@@ -1611,7 +1625,7 @@ export const Farm = {
           -0.35,
           {
             label: S.n,
-            sub: v.t === 'cart' ? 'podepnij quadem' : 'podepnij ciągnikiem',
+            sub: v.t === 'cart' ? _t('podepnij quadem') : _t('podepnij ciągnikiem'),
             time: 0,
             run: () => this.app.info({ name: S.n, text: S.d }),
             once: 1,
@@ -1619,7 +1633,7 @@ export const Farm = {
           0.5,
         );
       else {
-        const go = { label: 'Wsiądź', sub: S.n.toLowerCase(), time: 0, cmd: ['in', v.i], once: 1 };
+        const go = { label: _t('Wsiądź'), sub: S.n.toLowerCase(), time: 0, cmd: ['in', v.i], once: 1 };
         v.mk > 0 ? c(g.x, g.z, 0.3, this.digAct(v), 0.7, go) : c(g.x, g.z, 0.5, go, 0.7);
       }
     }
@@ -1627,7 +1641,7 @@ export const Farm = {
   },
   cellFarm(c, p, x, z, X, Z) {
     if (p.t === 'chest') {
-      c(X, Z, 0.2, { label: 'Otwórz', sub: 'skrzynia', time: 0, run: () => this.app.open('box', [x, z]), once: 1 }, 0.3);
+      c(X, Z, 0.2, { label: _t('Otwórz'), sub: _t('skrzynia'), time: 0, run: () => this.app.open('box', [x, z]), once: 1 }, 0.3);
       return true;
     }
     if (p.t === 'trough') {
@@ -1638,11 +1652,11 @@ export const Farm = {
         Z,
         0.15,
         g && f < 36
-          ? this.mk('feed', 'Nasyp', ['feed', x, z, g], { sub: `${GOODS[g].n}, ${Math.ceil(f)} z 40`, feed: 1 })
+          ? this.mk('feed', _t('Nasyp'), ['feed', x, z, g], { sub: _t`${GOODS[g].n}, ${Math.ceil(f)} z 40`, feed: 1 })
           : {
-              label: 'Koryto',
-              sub: `${Math.ceil(f)} z 40`,
-              miss: f >= 36 ? null : 'Nie masz karmy. Skoś trawę kosą albo weź zboże i warzywa.',
+              label: _t('Koryto'),
+              sub: _t`${Math.ceil(f)} z 40`,
+              miss: f >= 36 ? null : _t('Nie masz karmy. Skoś trawę kosą albo weź zboże i warzywa.'),
               time: f >= 36 ? 0 : 1,
               once: 1,
             },
@@ -1658,16 +1672,16 @@ export const Farm = {
         Z,
         0.15,
         f > 16
-          ? { label: 'Poidło', sub: `${Math.ceil(f)} z 24`, time: 0, once: 1 }
+          ? { label: _t('Poidło'), sub: _t`${Math.ceil(f)} z 24`, time: 0, once: 1 }
           : can
-            ? this.mk('pour', 'Nalej wody', ['pour', x, z], {
-                sub: `${Math.ceil(f)} z 24`,
+            ? this.mk('pour', _t('Nalej wody'), ['pour', x, z], {
+                sub: _t`${Math.ceil(f)} z 24`,
                 run: () => {
                   this.can = 0;
                 },
                 act: 2,
               })
-            : { label: 'Nalej wody', sub: 'pusta konewka', miss: 'Napełnij konewkę przy studni albo stawie i wróć.', time: 1 },
+            : { label: _t('Nalej wody'), sub: _t('pusta konewka'), miss: _t('Napełnij konewkę przy studni albo stawie i wróć.'), time: 1 },
         0.2,
       );
       return true;

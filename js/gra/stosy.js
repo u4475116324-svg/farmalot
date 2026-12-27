@@ -10,6 +10,7 @@ import { SIZE } from './magazyn.js';
 import { SACK, tall } from './worki.js';
 import { GOODS, MATS, CROPS } from '../dane/data.js';
 import { PARTS } from '../dane/parts.js';
+import { _t } from '../jezyk/t.js';
 
 const HIGH = 5, // tyle worków w jednym równym stosie; w magazynie więcej
   REACH = 1.25; // na taką wysokość sięga się z miejsca, w którym się stoi
@@ -25,7 +26,7 @@ export const nazwa = ([t, k]) =>
       ? MATS[k]?.n
       : t === 'inv'
         ? PARTS[k]?.n.toLowerCase()
-        : 'nasiona' + (CROPS[k] ? ' ' + CROPS[k].n.toLowerCase() : '');
+        : _t('nasiona') + (CROPS[k] ? ' ' + CROPS[k].n.toLowerCase() : '');
 
 export class Piles {
   // worki leżące dokładnie nad workiem b i on sam, od dołu
@@ -65,7 +66,7 @@ export class Piles {
     }
     this.tx('g');
     this.say('fx', a.x, (a.y || 0) + 0.3, a.z, 5, '#d8c39a', 0.9, 0.08);
-    this.say('pop', a.x, (a.y || 0) + 1, a.z, `${nazwa(p)} ${p[2]} z ${sackCap(p)}`);
+    this.say('pop', a.x, (a.y || 0) + 1, a.z, _t`${nazwa(p)} ${p[2]} z ${sackCap(p)}`);
   }
   /* ---------- równe stosy ---------- */
   highAt(x, z) {
@@ -89,15 +90,15 @@ export class Piles {
     this.rowNo = null;
     if (!l.length) {
       if (this.emptyAt(X, Z, b)) return [X, Z, 0, this.layDir(X, Z, r), 1, this.highAt(X, Z)];
-      this.rowNo = 'Ta kratka jest zajęta. Wybierz inną.';
+      this.rowNo = _t('Ta kratka jest zajęta. Wybierz inną.');
       return null;
     }
     const t = l[l.length - 1],
       y = +((t.y || 0) + tall(t)).toFixed(2),
       H = this.highAt(X, Z);
-    if (l.some((q) => (q.f || null) !== (b.f || null))) this.rowNo = 'To worki z innej wyspy.';
-    else if (l.length >= H || y > H * 0.3 - 0.2) this.rowNo = `Ten stos jest pełny: ${H} worków.`;
-    else if (y > g + REACH) this.rowNo = 'Za wysoko. Podstaw drabinę albo wybierz niższy stos.';
+    if (l.some((q) => (q.f || null) !== (b.f || null))) this.rowNo = _t('To worki z innej wyspy.');
+    else if (l.length >= H || y > H * 0.3 - 0.2) this.rowNo = _t`Ten stos jest pełny: ${H} worków.`;
+    else if (y > g + REACH) this.rowNo = _t('Za wysoko. Podstaw drabinę albo wybierz niższy stos.');
     else return [X, Z, y, l[0].o || this.layDir(X, Z, r), l.length + 1, H];
     return null;
   }
@@ -181,12 +182,12 @@ export class Piles {
       return [
         pal
           ? l.length > 1
-            ? `Stos palet: ${l.length}`
-            : 'Paleta'
+            ? _t`Stos palet: ${l.length}`
+            : _t('Paleta')
           : l[0].ty === 'sack'
-            ? `Stos worków: ${l.length} z ${this.highAt(l[0].x, l[0].z)}`
-            : `Stos: ${l.length}`,
-        d.length ? (l.length > 1 ? 'od góry: ' : '') + d.join(', ') : 'pusta',
+            ? _t`Stos worków: ${l.length} z ${this.highAt(l[0].x, l[0].z)}`
+            : _t`Stos: ${l.length}`,
+        d.length ? (l.length > 1 ? _t('od góry: ') : '') + d.join(', ') : _t('pusta'),
       ];
     }
     const S = this.inStore(m.x, m.z);
@@ -200,13 +201,13 @@ export class Piles {
     this.pkT = this.t + 0.7;
     this.pkS = S;
     return (this.pkV = [
-      'W magazynie',
+      _t('W magazynie'),
       a.length
         ? a
             .slice(0, 10)
             .map((q) => q.join(' '))
-            .join(', ') + (a.length > 10 ? ' i inne' : '')
-        : 'pusto',
+            .join(', ') + (a.length > 10 ? _t(' i inne') : '')
+        : _t('pusto'),
     ]);
   }
   /* ---------- wybór kratki palcem albo kursorem ---------- */
@@ -448,7 +449,7 @@ export class Piles {
     inc(this.s.mat, 'wood', -6);
     this.addLadder(...(this.spotFor(pl) || [pl.x, pl.z]));
     this.tx('s');
-    this.say('to', pl.id, 'Drabina stoi obok ciebie. Przeniesiesz ją w rękach.');
+    this.say('to', pl.id, _t('Drabina stoi obok ciebie. Przeniesiesz ją w rękach.'));
   }
   // drabina wyjęta z paczki albo z palety nie mieści się w torbie, więc staje obok portu
   noLadders() {

@@ -6,6 +6,7 @@ import { perk, lvl } from './poziomy.js';
 import { CROPS } from '../dane/data.js';
 import { clamp } from '../grafika/engine.js';
 import { inc } from './wspolne.js';
+import { _t } from '../jezyk/t.js';
 
 export const KINDS4 = ['goods', 'seeds', 'mat', 'inv'];
 export const SIZE = { goods: 1, seeds: 0.1, mat: 1, inv: 1 }; // ile miejsca zajmuje jedna sztuka
@@ -28,11 +29,11 @@ export function stPut(T, t, k, n, q) {
 export class Storage {
   boxAt(x, z) {
     const p = this.at(x, z);
-    if (p && p.t === 'chest') return { p, cap: CHEST, n: 'Skrzynia', x: x + 0.5, z: z + 0.5, r: 3.6 };
+    if (p && p.t === 'chest') return { p, cap: CHEST, n: _t('Skrzynia'), x: x + 0.5, z: z + 0.5, r: 3.6 };
     const b = this.s.bld.find((q) => q.t === 'silo' && q.s >= 4 && this.works(q) && BL.inside(q, x + 0.5, z + 0.5, 0));
     if (!b) return null;
     const [X, Z] = BL.centre(b);
-    return { p: b, cap: perk('silo', lvl(b)), n: 'Silos', x: X, z: Z, r: 6, b, silo: 1, only: (k) => !!CROPS[k.replace('*', '')] };
+    return { p: b, cap: perk('silo', lvl(b)), n: _t('Silos'), x: X, z: Z, r: 6, b, silo: 1, only: (k) => !!CROPS[k.replace('*', '')] };
   }
   // torba jest wspólna dla ludzi z jednej wyspy, więc im was więcej, tym więcej uniesiecie
   bagMax(f = this.here) {
@@ -78,7 +79,8 @@ export class Storage {
       free -= q * SIZE[t];
       n += q;
     }
-    if (full) this.say('to', pl.id, back ? 'Więcej nie udźwigniesz. Podstaw taczkę albo przyczepkę.' : `${B.n}: brak miejsca na resztę.`);
+    if (full)
+      this.say('to', pl.id, back ? _t('Więcej nie udźwigniesz. Podstaw taczkę albo przyczepkę.') : _t`${B.n}: brak miejsca na resztę.`);
     if (!n) return;
     inc(this.st, 'stow');
     if (B.b) this.tx('b');
