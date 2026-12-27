@@ -44,7 +44,7 @@ export class Bumps {
       cross(x1, z1, r1, b, X, Z, R, W) &&
       (!cross(x0, z0, rr, b, X, Z, R, W) || Math.hypot(X - x1, Z - z1) < Math.hypot(X - x0, Z - z0) - 1e-4);
     for (const u of this.s.veh) {
-      if (u === v || u === tow || u.pu) continue;
+      if (u === v || u === tow) continue;
       const m = this.VV.get(u.i)?.G;
       if (!m) continue;
       const X = m.position.x,
@@ -62,6 +62,13 @@ export class Bumps {
     for (const w of this.RR)
       if (!w[4] && cross(x, z, r, b, (w[0] + w[2]) / 2, (w[1] + w[3]) / 2, 0, [(w[2] - w[0]) / 2, (w[3] - w[1]) / 2])) return true;
     return false;
+  }
+  // pchana taczka: czy zmieści się przed graczem stojącym w x, z i patrzącym w stronę r
+  barrowOk(w, x, z, r) {
+    const d = VEH[w.t].push,
+      s = Math.sin(r),
+      c = Math.cos(r);
+    return this.free(x + s * (d - 0.1), z + c * (d - 0.1), 0.26, 0) && this.free(x + s * (d + 0.3), z + c * (d + 0.3), 0.22, 0);
   }
   thud(q) {
     // mocniejsze uderzenie: kurz i lekkie odbicie

@@ -154,14 +154,19 @@ export class Loads {
     this.tx('v');
     this.say('fx', v.x, 0.7, v.z, 6, '#d3a06c', 1, 0.09);
   }
-  // przycisk przy wózku: zabierz z niego albo połóż na nim
-  cartAct(v) {
+  // przyciski przy wózku: [połóż na nim kolejne rzeczy, zabierz z niego]
+  cartActs(v) {
     const on = this.onCart(v, this.v),
       n = Math.ceil(on.reduce((s, e) => s + e[2] * SIZE[e[0]], 0)),
-      up = on.length ? [] : this.surplus();
-    if (on.length) return { label: 'Weź do torby', sub: `z wózka ${n}`, time: 0.6, cmd: ['cart', v.i], once: 1 };
-    if (up.length) return { label: 'Połóż rzeczy', sub: 'z torby na wózek', time: 0.6, cmd: ['cart', v.i, up], once: 1 };
-    return null;
+      was = new Map(on.map((e) => [e[0] + ':' + e[1], e[2]])),
+      up = this.surplus()
+        .map(([t, k, q]) => [t, k, q - (was.get(t + ':' + k) || 0)])
+        .filter((e) => e[2] > 0),
+      free = VEH[v.t].hold - n;
+    return [
+      up.length && free >= 1 ? { label: 'Połóż rzeczy', sub: `z torby, wolne ${free}`, time: 0.6, cmd: ['cart', v.i, up], once: 1 } : null,
+      on.length ? { label: 'Weź do torby', sub: `z wózka ${n}`, time: 0.6, cmd: ['cart', v.i], once: 1 } : null,
+    ].filter(Boolean);
   }
   take1(t, k, n, q) {
     if (t === 'goods') this.gain(k, n, q ?? 0.5);

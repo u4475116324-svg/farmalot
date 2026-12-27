@@ -1,7 +1,6 @@
 // Aplikacja: kamera, gałka i przyciski, HUD, okna, wspólna gra i pętla rysowania.
 import * as THREE from 'three';
 import { cfg, U, HOURS, mixHour, makeWater, MAXB, Fx, Post, clamp, lerp, smooth, turnTo } from './grafika/engine.js';
-import { machines, islands } from './grafika/scenes.js';
 import { Game } from './gra/game.js';
 import { wipe } from './gra/zapis.js';
 import * as SCH from './gra/schowek.js';
@@ -24,7 +23,7 @@ import { slot, unbox, homePart, MAXSLOT, slotKey } from './gra/dock.js';
 import { slug, lobby } from './siec/room-p2p.js';
 
 const UI = { n: 0 }; // ile razy zmieniło się coś na przyciskach i paskach
-const VER = '0.21.1',
+const VER = '0.21.2',
   $ = (id) => document.getElementById(id),
   cv = $('c'),
   // zmiana napisu albo widoczności każe telefonowi malować przycisk od nowa, więc ruszam stronę tylko wtedy, gdy coś się naprawdę zmienia
@@ -41,7 +40,6 @@ const VER = '0.21.1',
     if (x !== undefined) e.textContent = x;
     return e;
   };
-const SCENES = { gra: null, maszyny: machines, archipelag: islands };
 let r;
 try {
   r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
@@ -434,7 +432,7 @@ function load(name, opt = {}) {
     if (old.auth) delete o.s.sh;
   }
   if (g && !OWN) SCH.claim(slotKey());
-  W = g ? new Game(app, o) : SCENES[name](app, {});
+  W = new Game(app, o);
   scene.add(W.root);
   if (keep && old && old.isGame) {
     W.can = old.can;
@@ -452,7 +450,6 @@ function load(name, opt = {}) {
   $('a3').hidden = !g;
   if (!g) show('qI', false);
   if (!g) show('quest', false);
-  for (const n in SCENES) $('t-' + n).setAttribute('aria-pressed', n === name);
   kitKey = '!';
   follow = g;
   label();
@@ -2697,21 +2694,11 @@ $('again').onclick = () => {
   openSheet(null);
 };
 p2pUi();
-const goTo = (n) => {
-  if (net.mode && n !== 'gra') net.leave('');
-  if (location.hash.slice(1) !== n) history.replaceState(null, '', '#' + n);
-  if (n !== id) load(n);
-  openSheet(null);
-};
-for (const n in SCENES) $('t-' + n).onclick = () => goTo(n);
 addEventListener('hashchange', () => {
-  const n = location.hash.slice(1);
   if (invite() && net.state === 'rooms' && !net.mode) {
     $('rN').value = invite();
     openSheet('crew');
-    return;
   }
-  if (n in SCENES && n !== id) goTo(n);
 });
 addEventListener('resize', () => {
   const y = goal.yaw;
@@ -2980,10 +2967,9 @@ function loop(t) {
   }
 }
 setDpr();
-if (OWN) for (const n of ['myI', 't-gra', 't-maszyny', 't-archipelag', 'ceGo', 'mk']) show(n, false);
+if (OWN) for (const n of ['myI', 'ceGo']) show(n, false);
 if (OWN) $('saT').textContent = 'Wspólna wyspa zapisuje się sama na serwerze.';
 async function boot() {
-  const first = location.hash.slice(1);
   let s = null;
   if (OWN)
     try {
@@ -2992,7 +2978,9 @@ async function boot() {
     } catch (e) {
       /* świeży świat */
     }
-  load(!OWN && first in SCENES ? first : 'gra', s && s.v === 3 ? { s } : {});
+  const healed = OWN ? [] : await SCH.heal();
+  load('gra', s && s.v === 3 ? { s } : {});
+  if (healed.includes(slotKey())) app.toast('Telefon zamknął grę przed zapisem na dysk. Wczytałem ostatni pewny stan.');
   step(0.016);
   draw();
   $('load').remove();

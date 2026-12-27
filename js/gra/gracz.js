@@ -192,12 +192,16 @@ export class Player {
       if (this.job) this.stop();
       const jy = this.jy,
         st = !this.free(q.x, q.z, 0.24, 0, jy),
+        w = this.pushed(),
+        r0 = G.rotation.y,
+        // taczka też potrzebuje miejsca; gdy już w czymś tkwi, wolno iść dowolnie, żeby ją wyciągnąć
+        wo = !w || !this.barrowOk(w, q.x, q.z, r0),
         x = q.x + vx * dt,
         z = q.z + vz * dt;
-      if (st || this.free(x, q.z, 0.24, 0, jy)) {
+      if ((st || this.free(x, q.z, 0.24, 0, jy)) && (wo || this.barrowOk(w, x, q.z, r0))) {
         if (this.isLand(FL(x), FL(q.z))) q.x = x;
       }
-      if (st || this.free(q.x, z, 0.24, 0, jy)) {
+      if ((st || this.free(q.x, z, 0.24, 0, jy)) && (wo || this.barrowOk(w, q.x, z, r0))) {
         if (this.isLand(FL(q.x), FL(z))) q.z = z;
       }
       if (face !== null) this.look = face;
@@ -206,7 +210,12 @@ export class Player {
       if (this.tg) this.look = Math.atan2(this.tg.x, this.tg.z);
     }
     me.v = v;
-    G.rotation.y = turnTo(G.rotation.y, this.look, dt * 14);
+    {
+      const w = this.pushed(),
+        r = turnTo(G.rotation.y, this.look, dt * (w ? 8 : 14));
+      // obrót z taczką zatrzymuje się na przeszkodzie
+      if (!w || this.barrowOk(w, q.x, q.z, r) || !this.barrowOk(w, q.x, q.z, G.rotation.y)) G.rotation.y = r;
+    }
     const b = this.bAt(q.x, q.z, 0);
     this.fy = lerp(this.fy, b && b.s >= 1 && BL.DEF[b.t].floor ? 0.065 : 0, Math.min(1, dt * 12));
     this.air(dt, q, b, horse);

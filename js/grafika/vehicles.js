@@ -290,6 +290,7 @@ export function vehicle(t) {
       ),
       H = heap('#6b4630');
     B.visible = false;
+    B.position.y = 0.17; // spód łyżki nad trawą, także gdy nadwozie nurkuje
     H.position.set(0, -0.36, 0.42);
     B.add(H);
     F.add(B);
@@ -470,12 +471,7 @@ export function vehicle(t) {
     G.add(
       part(
         (g) => {
-          g.box(0, 0.42, 0, 1.35, 0.1, 2.1, K.WOOD);
-          for (const s of [-1, 1]) {
-            g.box(s * 0.68, 0.5, 0, 0.07, 0.26, 2.1, RED);
-            g.box(0, 0.5, s * 1.03, 1.35, 0.26, 0.07, RED);
-          }
-          g.box(0, 0.32, 0, 0.5, 0.12, 2.0, DK);
+          g.box(0, 0.3, 0, 0.5, 0.12, 2.0, DK);
           g.box(0, 0.36, 1.45, 0.09, 0.09, 0.95, DK);
           g.box(0, 0.05, 1.7, 0.07, 0.36, 0.07, DK);
         },
@@ -485,15 +481,39 @@ export function vehicle(t) {
       ),
     );
     W.push(wheel(G, 0.32, 0.2, -0.62, -0.32), wheel(G, 0.32, 0.2, 0.62, -0.32));
-    const H = heap('#e3b85c');
-    H.position.set(0, 0.5, 0);
-    G.add(H);
+    // skrzynia przechyla się wokół tylnej krawędzi, a tylna burta opada
+    const P = new THREE.Group(),
+      D = new THREE.Group(),
+      H = heap('#e3b85c');
+    P.position.set(0, 0.42, -1.03);
+    D.position.set(0, 0.08, 0);
+    P.add(
+      part(
+        (g) => {
+          g.box(0, 0, 1.03, 1.35, 0.1, 2.1, K.WOOD);
+          for (const s of [-1, 1]) g.box(s * 0.68, 0.08, 1.03, 0.07, 0.26, 2.1, RED);
+          g.box(0, 0.08, 2.06, 1.35, 0.26, 0.07, RED);
+        },
+        0,
+        0,
+        0,
+      ),
+      D,
+      H,
+    );
+    D.add(part((g) => g.box(0, 0, 0, 1.35, 0.26, 0.07, RED), 0, 0, 0));
+    G.add(P);
+    H.position.set(0, 0.09, 1.03);
     G.fillB = (n, c) => {
       H.visible = n > 0;
       if (n > 0) {
         H.scale.set(0.64, 0.35 + n * 0.6, 1);
         H.paint(c);
       }
+    };
+    G.tipB = (k) => {
+      P.rotation.x = -k * 0.7;
+      D.rotation.x = -k * 1.5;
     };
     G.fillB(0);
   } else {

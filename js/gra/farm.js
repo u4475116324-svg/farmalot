@@ -1017,6 +1017,7 @@ export const Farm = {
       q.z = v.z;
       this.vr = v.r;
       this.vs = this.va = 0;
+      this.bkT = 0;
       this.gear = 1;
       this.steer = 0;
       this.low = false;
@@ -1037,7 +1038,14 @@ export const Farm = {
         (this.low ? 0.6 : 1) *
         (v.t === 'combine' && this.cutT > t ? 0.62 : 1);
       e = this.gear < 0 ? wrap(a + Math.PI - this.vr) : d;
-      want = this.gear < 0 ? -sp * 0.55 * m * Math.max(0.6, Math.cos(e)) : sp * m * Math.max(0.42, Math.cos(e));
+      this.wd = d;
+      if (this.bkT > t) {
+        // przód zablokowany, a gałka w bok: pojazd sam cofa i ustawia się w tę stronę
+        this.gear = -1;
+        e = d;
+      }
+      want =
+        this.bkT > t ? -sp * 0.4 * m : this.gear < 0 ? -sp * 0.55 * m * Math.max(0.6, Math.cos(e)) : sp * m * Math.max(0.42, Math.cos(e));
     } else if (Math.abs(this.vs) < 0.3) this.gear = 1;
     {
       // rozpędzanie, toczenie i hamowanie mają własną siłę zależną od pojazdu, a samo przyspieszenie narasta płynnie
@@ -1065,6 +1073,8 @@ export const Farm = {
     const mv = this.vs * dt,
       nx = q.x + Math.sin(this.vr) * mv,
       nz = q.z + Math.cos(this.vr) * mv,
+      nx0 = q.x + Math.sin(r0) * mv,
+      nz0 = q.z + Math.cos(r0) * mv,
       L = S.rad * 0.75,
       ok = (x, z, r) =>
         this.free(x + Math.sin(r) * L, z + Math.cos(r) * L, S.rad * 0.8, 3) &&
@@ -1082,7 +1092,13 @@ export const Farm = {
     } else if (go(q.x, nz, this.vr)) {
       q.z = nz;
       this.vs *= 0.9;
+    } else if (this.vr !== r0 && go(nx0, nz0, r0) && this.isLand(FL(nx0), FL(nz0))) {
+      // skręt blokuje bok, ale prosto da się jechać: tak wyjeżdża się spod przyczepy
+      this.vr = r0;
+      q.x = nx0;
+      q.z = nz0;
     } else {
+      if (this.gear > 0 && m > 0.1 && Math.abs(this.wd) > 0.45) this.bkT = t + 0.9;
       this.thud(q);
       this.vs *= 0.2;
       this.va = 0;
@@ -1252,11 +1268,7 @@ export const Farm = {
       }
       if (v.t === 'loader') {
         const B = v.at === 'l',
-          u =
-            B &&
-            v.dr &&
-            v.bk &&
-            this.nearVeh(x + Math.sin(r) * 1.75, z + Math.cos(r) * 1.75, 2.6, (q) => VEH[q.t].hold > 0 || VEH[q.t].bulk > 0),
+          u = B && v.dr && this.nearVeh(x + Math.sin(r) * 1.75, z + Math.cos(r) * 1.75, 2.6, (q) => VEH[q.t].hold > 0 || VEH[q.t].bulk > 0),
           up = u
             ? u.t === 'tipper'
               ? 1.45
@@ -1415,7 +1427,9 @@ export const Farm = {
           A =
             n && this.atSale(8)
               ? { label: 'Sprzedaj', sub: 'ładunek: ' + n, time: 1.5, cmd: ['sellbags', 'v' + tow.i], once: 1 }
-              : { label: 'Przyczepa', sub: `zajęte ${this.used(tow.i)} z ${VEH.trailer.cap}`, time: 0, once: 1 };
+              : n
+                ? { label: 'Zrzuć', sub: `ładunek: ${n}`, time: 0.8, cmd: ['tipload', tow.i], once: 1 }
+                : { label: 'Przyczepa', sub: 'pusta', time: 0, once: 1 };
           const B = n && !this.atSale(8) && this.nearBoxAt(tow.x, tow.z),
             l = B && this.s.bags.find((b) => b.on === 'v' + tow.i);
           if (l) A = { label: 'Do środka', sub: B[2].n.toLowerCase(), time: 1, cmd: ['bagin', l.i, B[0], B[1]] };
@@ -1472,8 +1486,8 @@ export const Farm = {
         );
         continue;
       }
-      const ca = v.t === 'cart' && this.cartAct(v);
-      if (ca) c(g.x, g.z, 0, ca, 0.5);
+      const ca = v.t === 'cart' ? this.cartActs(v) : [];
+      if (ca.length) c(g.x, g.z, 0, ca[0], 0.5, ca[1]);
       else if (S.bulk && !this.used(v.i)) {
         const k = this.tipKind(v);
         c(

@@ -26,7 +26,7 @@ const rev = (s) => (s && Number.isFinite(s.rev) ? s.rev : 0);
 let top = 0, // najwyższy znany numer zapisu
   last = {}, // kiedy była ostatnia kopia
   mine = null;
-export const status = { fail: null }; // main.js podpina komunikat o nieudanym zapisie
+export const status = { fail: null, at: 0 }; // main.js podpina komunikat o nieudanym zapisie
 
 /* ---------- kto może zapisywać ---------- */
 export const claim = (k) => {
@@ -54,8 +54,39 @@ export function write(k, s) {
     status.fail && status.fail();
     return false;
   }
+  keep(k, t, s.rev);
   if (Date.now() - (last[k] || 0) > EVERY) backup(k, t, 'w trakcie gry');
   return true;
+}
+/* ---------- pewny zapis ----------
+   localStorage trafia na dysk z opóźnieniem, po dłuższej grze nawet kilkuminutowym. Gdy telefon ubije wtedy przeglądarkę,
+   wraca stary stan. Dlatego każdy zapis idzie też do IndexedDB z trybem strict, który od razu ląduje na dysku. */
+function keep(k, t, n) {
+  open()
+    .then((d) => {
+      const x = d.transaction('teraz', 'readwrite', { durability: 'strict' });
+      x.objectStore('teraz').put({ k, t, rev: n, at: Date.now() });
+      x.commit && x.commit();
+      x.oncomplete = () => (status.at = Date.now());
+    })
+    .catch(() => {});
+}
+// Przed startem gry: jeśli w pewnym zapisie jest nowszy stan niż w localStorage, przywraca go. Zwraca listę naprawionych wysp.
+export async function heal() {
+  const fixed = [],
+    work = (async () => {
+      const d = await open(),
+        l = await ask(d.transaction('teraz').objectStore('teraz').getAll());
+      for (const e of l) {
+        const now = Math.max(rev(parse(get(e.k))), rev(parse(get(COPY(e.k)))));
+        if (!parse(e.t) || e.rev <= now) continue;
+        localStorage.setItem(e.k, e.t);
+        localStorage.setItem(COPY(e.k), e.t);
+        fixed.push(e.k);
+      }
+    })().catch(() => {});
+  await Promise.race([work, new Promise((r) => setTimeout(r, 2500))]);
+  return fixed;
 }
 export function read(k) {
   const a = get(k),
@@ -84,6 +115,9 @@ export function drop(k) {
   } catch (e) {
     /* nic */
   }
+  open()
+    .then((d) => d.transaction('teraz', 'readwrite', { durability: 'strict' }).objectStore('teraz').delete(k))
+    .catch(() => {});
 }
 
 /* ---------- kopie zapasowe (IndexedDB) ---------- */
@@ -95,6 +129,7 @@ const door = (ver) =>
     q.onupgradeneeded = () => {
       if (!q.result.objectStoreNames.contains('kopie'))
         q.result.createObjectStore('kopie', { keyPath: 'id', autoIncrement: true }).createIndex('k', 'k');
+      if (!q.result.objectStoreNames.contains('teraz')) q.result.createObjectStore('teraz', { keyPath: 'k' });
     };
     q.onsuccess = () => {
       const d = q.result;
@@ -102,7 +137,7 @@ const door = (ver) =>
         d.close();
         base = null;
       };
-      if (d.objectStoreNames.contains('kopie')) return ok(d);
+      if (d.objectStoreNames.contains('kopie') && d.objectStoreNames.contains('teraz')) return ok(d);
       d.close();
       door(d.version + 1).then(ok, no);
     };

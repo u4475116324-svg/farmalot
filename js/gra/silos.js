@@ -94,6 +94,28 @@ export class Silos {
     }
     return null;
   }
+  c_tipload(pl, i) {
+    // przyczepa przechyla się i zsuwa za siebie baloty, palety i big bagi
+    const v = this.veh(i);
+    if (!v || !this.tows(pl, v)) return;
+    const l = this.s.bags.filter((b) => b.on === 'v' + i),
+      s = Math.sin(v.r),
+      c = Math.cos(v.r);
+    if (!l.length) return;
+    l.forEach((b, j) => {
+      const d = 1.75 + (j >> 1) * 0.95,
+        o = l.length > 1 ? (j % 2 ? 0.5 : -0.5) : 0,
+        x = v.x - s * d + c * o,
+        z = v.z - c * d - s * o,
+        ok = this.isLand(FL(x), FL(z));
+      b.on = null;
+      b.x = ok ? x : v.x + c * (1.3 + j * 0.3);
+      b.z = ok ? z : v.z - s * (1.3 + j * 0.3);
+    });
+    this.say('tip', i);
+    this.say('fx', v.x - s * 1.8, 0.3, v.z - c * 1.8, 9, '#d8c39a', 1.3, 0.11);
+    this.tx('g');
+  }
   scanTipper(u) {
     const B = u.bk,
       A = { once: 1 };
@@ -221,7 +243,7 @@ export class Silos {
       if (v.bk) m.fc = GOODS[v.bk.k].c || '#7d5237';
       m.G.fillB(m.fl < 0.01 ? 0 : m.fl, m.fc);
       m.G.tipB?.(e < 3 ? smooth(clamp(Math.min(e / 0.9, (3 - e) / 0.9))) : 0);
-      if (e > 0.5 && e < 2.2 && R() < dt * 45) {
+      if (e > 0.5 && e < 2.2 && m.fl > 0.01 && R() < dt * 45) {
         const r = m.G.rotation.y,
           g = m.G.position,
           o = (R() - 0.5) * 1.1;

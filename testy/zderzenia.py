@@ -13,9 +13,19 @@ with sync_playwright() as p:
       o.push('zachodzące na siebie: '+drive('tractor',0,0,0,[0,4.7],60,()=>G.veh('trailer',.3,-1.2,0)));
       N0();G.veh('trailer',0,0,1.57);at(0,-4,0);F=[0,4.7];st(40);F=[0,0];o.push('pieszo w bok przyczepy: z '+W.me.G.position.z.toFixed(2));N0();G.veh('trailer',0,0,0);at(0,-4,0);F=[0,4.7];st(40);F=[0,0];o.push('pieszo w tył przyczepy: z '+W.me.G.position.z.toFixed(2));
       return o.join('\\n')}"""))
+    print('spod przyczepy:',g.evaluate("""()=>{const o=[];for(const t of ['trailer','tipper','cart'])for(const f of [[0,-4.7],[3,-3.4],[-3.4,-3],[-4.5,-1]]){N0();G.veh(t,0,0,1.57);const i=G.veh('loader',0,-5,0);at(-1.6,-5);W.send('in',i);st(3);const v=W.veh(i);v.at='l';v.bk={k:'wheat',n:40,q:.5};at(0,-5,0);F=[0,3];st(60);F=[0,0];st(10);go();const z0=W.me.G.position.z;F=f;st(50);F=[0,0];st(5);const m=W.me.G.position;o.push(`${t} ${f}: ${Math.hypot(m.x,m.z-z0).toFixed(1)} m`)}return o.join(' | ')}"""))
+    print('taczka:',g.evaluate("""()=>{const o=[];const push=(pre,x,z,r)=>{N0();pre();const v=G.veh('barrow',x,z+1,0);at(x,z,0);W.send('push',v);st(3);at(x,z,r);return W.veh(v)};
+      push(()=>{for(let x=-3;x<4;x++)W.C.set(x+',3',{t:'fence',r:0});W.dirty=true},0,0,0);F=[0,4];st(60);F=[0,0];o.push('płot na z 3: gracz '+W.me.G.position.z.toFixed(2));F=[0,-4];st(30);F=[0,0];o.push('odejście '+W.me.G.position.z.toFixed(2));
+      push(()=>G.veh('trailer',0,4,1.57),0,0,0);F=[0,4];st(60);F=[0,0];o.push('przyczepa na z 4: gracz '+W.me.G.position.z.toFixed(2));
+      push(()=>{for(let z=-3;z<4;z++)W.C.set('1,'+z,{t:'fence',r:0});W.dirty=true},.6,-1,0);F=[4,0];st(30);F=[0,0];o.push('obrót w płot: kąt '+W.me.G.rotation.y.toFixed(2)+' x '+W.me.G.position.x.toFixed(2));F=[0,-3];st(30);F=[-4,0];st(30);F=[0,0];o.push('odejście x '+W.me.G.position.x.toFixed(2));
+      return o.join(' ; ')}"""))
+    print('zrzut z przyczepy:',g.evaluate("()=>{N0();const i=G.veh('tractor',0,0,0),j=G.veh('trailer',0,-3.1,0);W.veh(i).h=j;for(let k=0;k<6;k++)W.addLoad({ty:'bale',k:'hay',n:16,q:.5,on:'v'+j},0,-3);at(-1.6,0);W.send('in',i);st(3);const o=[lb()];go();return o+' '+L()}"))
     import os; os.makedirs('obrazy',exist_ok=True)
     for i,t in enumerate(['trailer','tipper','cart']):
         g.evaluate("(t)=>{N0();__k.goal().zoom=1.8;G.veh(t,0,0,1.57);const i=G.veh('loader',0,-5,0);at(-1.6,-5);W.send('in',i);st(3);const v=W.veh(i);v.at='l';v.bk={k:'wheat',n:40,q:.5};at(0,-5,0);F=[0,3];st(50);F=[0,0];st(16);__k.draw()}",t); g.screenshot(path=f'obrazy/z{i}a.png')
-        g.evaluate("()=>{W.begin(W.act);st(24);F=[0,-3];st(30);F=[0,0];st(8);__k.draw()}"); g.screenshot(path=f'obrazy/z{i}b.png')
+        g.evaluate("()=>{W.begin(W.act);st(24);__k.draw()}"); g.screenshot(path=f'obrazy/z{i}c.png')
+        g.evaluate("()=>{F=[0,-3];st(30);F=[0,0];st(8);__k.draw()}"); g.screenshot(path=f'obrazy/z{i}b.png')
     print('przyczepka do quada:',g.evaluate("""()=>{N0();const u=G.veh('cart',0,0,0),i=G.veh('loader',0,-5,0),o=[];at(-1.6,-5);W.send('in',i);st(3);const v=W.veh(i),C=W.veh(u);v.at='l';v.bk={k:'wheat',n:30,q:.5};at(0,-5,0);F=[0,3];st(50);F=[0,0];st(10);go();st(20);o.push('po wysypaniu wspólne '+JSON.stringify([W.s.goods,C.pt]));F=[0,-3];st(70);F=[0,0];st(12);W.send('out',i);st(3);at(-9,-9);st(14);o.push('odjechał: wózek '+JSON.stringify(C.st)+' torba '+JSON.stringify(W.s.goods));at(-.2,-1.5,0);st(14);o.push('wrócił: '+JSON.stringify([C.st,C.pt,W.s.goods])+lb());go();at(-9,-9);st(14);o.push('zabrał: '+JSON.stringify([C.st,W.s.goods]));at(-.2,-1.5,0);st(12);o.push(lb());go();at(-9,-9);st(14);o.push('odłożył: '+JSON.stringify([C.st,W.s.goods]));return o.join(' ; ')}"""))
+    g.evaluate("()=>{N0();__k.goal().zoom=1.8;const i=G.veh('tractor',0,0,0),j=G.veh('trailer',0,-3.1,0);W.veh(i).h=j;W.veh(j).bk={k:'wheat',n:80,q:.5};at(-1.6,0);W.send('in',i);st(8);W.begin(W.act);st(34);__k.draw()}"); g.screenshot(path='obrazy/z3a.png')
+    g.evaluate("()=>{N0();__k.goal().zoom=2.4;const i=G.veh('loader',0,0,1);W.veh(i).at='l';at(-1.6,0);W.send('in',i);st(8);F=[3,-3];st(22);__k.draw()}"); g.screenshot(path='obrazy/z3b.png')
     b.close()

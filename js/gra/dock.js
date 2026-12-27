@@ -669,6 +669,10 @@ export const Dock = {
         const { f, ...q } = b;
         return { ...q, i: nid++, x: b.x - X, z: b.z - Z };
       }),
+      // gotowych budynków nie da się rozebrać: jeśli któregoś nie ma w danych z pokoju, to nie doszły, a nie zniknął
+      lost = (o.bld || [])
+        .filter((b) => inHome(b.x, b.z) && b.s >= 4 && !bld.some((q) => q.t === b.t && q.x === b.x && q.z === b.z))
+        .map((b) => ({ ...b, i: nid++ })),
       items = this.s.items
         .filter((e) => this.dockAt(e.x, e.z) === D)
         .map((e) => ({ ...e, i: nid++, x: +(e.x - X).toFixed(2), z: +(e.z - Z).toFixed(2) }));
@@ -714,7 +718,7 @@ export const Dock = {
       nid,
       cells: [...o.cells.filter(([x, z]) => !inHome(x, z)), ...cells],
       ani: [...out(o.ani), ...ani],
-      bld: [...out(o.bld), ...bld],
+      bld: [...out(o.bld), ...bld, ...lost],
       items: [...out(o.items), ...items],
       veh: [...out(o.veh), ...veh],
       bags: [...out(o.bags), ...bags],

@@ -38,6 +38,7 @@ export class Commands {
     }
     try {
       this.withF(F, () => f.call(this, pl, ...a));
+      this.did1 = 1; // coś się wydarzyło: zapis najdalej po kilku sekundach
       if (F) this.tx('d');
     } catch (e) {
       console.error(name, e);
@@ -447,6 +448,7 @@ export class Commands {
     if (p.t === 'box') for (const [id, q] of p.l) give(id, q);
     else give(p.t, p.n, p.d);
     inc(this.st, 'unp');
+    this.saveT = 99;
     this.tx('p', 's');
     this.say('fx', x + 0.5, 0.3, z + 0.5, 10, '#d3a06c', 1.6, 0.12);
     this.say('toast', 'W paczce: ' + got.join(', ') + '.');
@@ -549,7 +551,7 @@ export class Commands {
   c_site(pl, t, x, z, r) {
     if (!BUILDS[t] || !(this.s.plans[t] > 0) || !this.okSite(t, x, z, r)) return;
     inc(this.s.plans, t, -1);
-    this.s.bld.push({ i: this.s.nid++, t, x, z, r: r & 3, s: 0, m: {}, w: 0 });
+    this.s.bld.push({ i: this.s.nid++, t, x, z, r: r & 3, s: 0, m: {}, w: 0, ...(this.cf ? { f: this.cf } : {}) });
     inc(this.st, 'site');
     this.saveT = 99;
     this.tx('b', 's');
@@ -611,6 +613,7 @@ export class Commands {
     }
     this.s.coins -= L.price;
     this.s.own.push(id);
+    this.saveT = 99;
     this.tx('s');
     this.say('rise', id);
   }

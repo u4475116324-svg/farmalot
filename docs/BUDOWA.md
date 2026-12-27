@@ -70,6 +70,7 @@ Wyspy zapisuje i czyta tylko `js/gra/schowek.js`. Nie używaj `localStorage` do 
 
 - Zapisuje wyłącznie karta, w której wyspę otwarto ostatnio. Stara karta pokazuje komunikat i nic nie nadpisuje.
 - Każdy zapis ma numer `rev` i drugą kopię (`…-kopia`). Przy wczytaniu wygrywa wyższy numer, a przegrany stan trafia do kopii.
+- `localStorage` trafia na dysk z opóźnieniem, po dłuższej grze kilkuminutowym. Dlatego każdy zapis idzie też do IndexedDB (półka `teraz`, tryb strict), a `heal()` przed startem gry bierze nowszy z obu. Pilnuje tego `testy/pewny_zapis.py`.
 - Kopie są w IndexedDB, do 20 na wyspę, najwyżej co 10 minut oraz przed usunięciem i przywróceniem. Lista jest w menu **Zapis i kopie**.
 
 Pilnuje tego `testy/zapis_wczytanie.py`.

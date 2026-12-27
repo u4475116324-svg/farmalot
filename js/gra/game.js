@@ -497,7 +497,7 @@ export class Game extends World {
         if (h && Math.abs(x - i - 0.5) < h + r && Math.abs(z - j - 0.5) < h + r) return false;
       }
     for (const v of this.s.veh) {
-      if (v.pu || who === 3) continue; // pojazd z pojazdem: zderzenia.js
+      if ((v.pu && !who) || who === 3) continue; // pojazd z pojazdem: zderzenia.js
       const m = this.VV && this.VV.get(v.i),
         g = m ? m.G.position : v,
         a = m ? m.G.rotation.y : v.r,
@@ -932,7 +932,8 @@ export class Game extends World {
       if (this.me.G.position.x > XB && this.s.ex) this.goal = this.exGoal();
       this.lamps = this.near4();
       this.saveT = (this.saveT || 0) + D;
-      if (this.saveT > 20) {
+      if (this.saveT > (this.did1 ? 6 : 20)) {
+        this.did1 = 0;
         this.saveT = 0;
         this.app.idle(() => this.save()); // zapis całej wyspy zajmuje chwilę, więc czeka na wolny moment
       }
