@@ -21,10 +21,18 @@ import { offers, THEMES, WAY, XB, SNACK } from './gra/wild.js';
 import { slot, unbox, homePart, MAXSLOT } from './gra/dock.js';
 import { slug, lobby } from './siec/room-p2p.js';
 
-const VER = '0.18.2',
+const UI = { n: 0 }; // ile razy zmieniło się coś na przyciskach i paskach
+const VER = '0.18.3',
   $ = (id) => document.getElementById(id),
   cv = $('c'),
-  show = (id, on) => ($(id).hidden = !on),
+  // zmiana napisu albo widoczności każe telefonowi malować przycisk od nowa, więc ruszam stronę tylko wtedy, gdy coś się naprawdę zmienia
+  show = (id, on) => {
+    const e = $(id);
+    if (e.hidden === !!on) {
+      e.hidden = !on;
+      UI.n++;
+    }
+  },
   el = (t, c, x) => {
     const e = document.createElement(t);
     if (c) e.className = c;
@@ -544,7 +552,9 @@ TI.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="
 let tipA = 0; // zwierzę opisane na belce; dotknięcie belki otwiera jego okno
 $('tip').append(TB, ...TD, TS, TI);
 const put = (e, v) => {
-  if (e.textContent !== v) e.textContent = v;
+  if (e.textContent === v) return;
+  e.textContent = v;
+  UI.n++;
 };
 let tipT = 0;
 // komunikat staje pod górnymi paskami, żeby ich nie zasłaniać
@@ -634,14 +644,15 @@ function tips() {
       }
     }
   }
-  $('tip').hidden = !n;
-  $('tip').classList.toggle('can', !!tipA);
+  show('tip', !!n);
+  if ($('tip').classList.contains('can') !== !!tipA) $('tip').classList.toggle('can');
   if (!n) return;
   put(TB, n);
   put(TS, d);
   TD.forEach((q, i) => {
-    q.className = i < dots ? 'on' : '';
-    q.hidden = dots < 0;
+    const c = i < dots ? 'on' : '';
+    if (q.className !== c) q.className = c;
+    if (q.hidden !== dots < 0) q.hidden = dots < 0;
   });
 }
 
@@ -1256,6 +1267,7 @@ const txt = (k, v) => {
   if (last[k] !== v) {
     last[k] = v;
     $(k).textContent = v;
+    UI.n++;
   }
 };
 function iconBtn(id, ic, n, label) {
@@ -1518,6 +1530,7 @@ function openSheet(n, arg) {
   for (const k in KEY) delete KEY[k];
   stickOff();
   release();
+  if (n === 'menu') lvText();
   if (n === 'shop') {
     cart = {};
     cat ||= 'Narzędzia';
@@ -2543,6 +2556,20 @@ $('fps').onclick = () => {
   $('fps').textContent = 'Licznik klatek: ' + (meter ? 'włączony' : 'wyłączony');
   if (!meter) $('mtr').textContent = '';
 };
+// ostrość i efekty: gra sama schodzi niżej, gdy telefon nie wyrabia, ale wyżej wraca tylko na życzenie
+const LVN = ['najładniejsza', 'ładna', 'średnia', 'szybka', 'najszybsza'],
+  lvText = () => ($('lvB').textContent = `Jakość: ${LVN[lv]} (${lv + 1} z 5)`);
+$('lvB').onclick = () => {
+  lv = (lv + 4) % 5;
+  try {
+    localStorage.setItem('kepa-lv', lv);
+  } catch (e) {
+    /* nic */
+  }
+  rest = 2;
+  setDpr();
+  lvText();
+};
 $('pmB').onclick = () => PT.start();
 $('pmX').onclick = () => PT.stop();
 $('pmF').onclick = () => PT.save();
@@ -2755,7 +2782,7 @@ setInterval(() => {
   if (document.hidden && net.mode === 'h' && !window.__manual) for (let q = d; q > 0; q -= 0.05) step(Math.min(0.05, q));
 }, 200); // gospodarz w tle nadal liczy świat dla gości
 /* ---------- test wydajności (js/okna/pomiar.js) ---------- */
-const OV = { sh: 1, post: 1, shadowDue: () => cfg.hq && !!OV.sh && (frame + 1) % Q.se === 0 }; // co test chwilowo wyłącza
+const OV = { sh: 1, post: 1, ui: UI, shadowDue: () => cfg.hq && !!OV.sh && (frame + 1) % Q.se === 0 }; // co test chwilowo wyłącza
 const PT = pomiar({
   $,
   el,
@@ -2779,6 +2806,7 @@ const PT = pomiar({
     return {
       ver: VER,
       hq: cfg.hq,
+      post: cfg.hq && !!Q.post,
       lvl: lv,
       per: RY.per,
       text: `${cfg.hq ? 'grafika ulepszona, poziom ' + (lv + 1) : 'grafika prosta'}, obraz ${r.domElement.width}×${r.domElement.height}`,

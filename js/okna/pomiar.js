@@ -8,7 +8,7 @@ const PH = [
   ['Zwykła gra, stoi', { w: 0 }],
   ['Zwykła gra, chodzi', {}],
   ['Bez cieni', { sh: 0 }, 1],
-  ['Bez rozmycia', { post: 0 }, 1],
+  ['Bez rozmycia', { post: 0 }, 2],
   ['Połowa rozdzielczości', { res: 0.5 }],
   ['Bez przycisków', { ui: 0 }],
   ['Tylko świat, bez rysowania', { dr: 0 }],
@@ -44,7 +44,8 @@ export function pomiar({ $, el, r, step, draw, res, world, open, toast, info, pl
       if (now >= L.end) return next();
       const o = L.o,
         q = { p: L.i, t, iv: raw * 1000, lag, st: 0, dr: 0, gpu: -1, f: 0, c: 0, ok: now > L.warm };
-      const a = performance.now();
+      const u0 = OV.ui.n,
+        a = performance.now();
       P.walk = o.w ? ((now - L.t0) / 5500) * Math.PI * 2 : 0;
       if (o.st) {
         step(Math.min(0.05, raw));
@@ -58,6 +59,7 @@ export function pomiar({ $, el, r, step, draw, res, world, open, toast, info, pl
         draw();
         q.c = r.info.render.calls;
         q.dr = performance.now() - b;
+        if (OV.ui.n !== u0) q.f |= 32;
         if (L.sy.length < 12) {
           const s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
           if (s) L.sy.push([s, q, performance.now()]);
@@ -89,7 +91,7 @@ export function pomiar({ $, el, r, step, draw, res, world, open, toast, info, pl
         lvl: info().lvl,
         hid: 0,
       };
-      L.list = PH.filter((p) => !p[2] || info().hq);
+      L.list = PH.filter((p) => !p[2] || (p[2] === 2 ? info().post : info().hq));
       r.info.autoReset = false;
       for (const type of ['long-animation-frame', 'longtask'])
         try {
@@ -238,7 +240,7 @@ export function pomiar({ $, el, r, step, draw, res, world, open, toast, info, pl
         .map((e) => e.join(':'))
         .join(' '),
       '',
-      'KLATKI (etap;sekunda;odstęp;opóźnienie;świat;rysowanie;karta;flagi;rysowań) flagi: 1 i 2 kratki, 4 uprawy, 8 cienie, 16 nowy program',
+      'KLATKI (etap;sekunda;odstęp;opóźnienie;świat;rysowanie;karta;flagi;rysowań) flagi: 1 i 2 kratki, 4 uprawy, 8 cienie, 16 nowy program, 32 zmiana na przyciskach',
       ...L.F.map((q) => [q.p + 1, T(q.t), ...[q.iv, q.lag, q.st, q.dr, q.gpu].map((v) => v.toFixed(1)), q.f, q.c].join(';')),
     ].join('\n');
     L = null;

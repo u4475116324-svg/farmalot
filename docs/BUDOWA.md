@@ -66,6 +66,7 @@ Cel to 60 klatek na telefonie, czyli najwyżej kilka milisekund pracy procesora 
 - **Mało rysowań.** Całe zwierzę to jedno rysowanie na gatunek i płeć (`herd.js`): położenia części ciała leżą w teksturze wysyłanej raz na klatkę. Pusty budynek to sklejona bryła (`whole` w `buildings.js`), a osobne ściany pokazują się dopiero, gdy ktoś jest w środku.
 - **Osobny materiał dla partii.** `InstancedMesh` dostaje `inst(materiał)` i `instDepth`. Ten sam materiał w partiach i pojedynczo kazałby three.js co klatkę dobierać program.
 - **Bez śmieci w pętli.** `key(x, z)` i `un(klucz)` zwracają gotowe napisy i pary. W kodzie wołanym co klatkę nie twórz list, obiektów ani sklejanych napisów bez potrzeby.
+- **Strona maluje się tylko po zmianie.** Napisy i widoczność przycisków ustawiaj przez `txt` i `show`, które pomijają powtórki. Każdy przycisk ma własną warstwę (`will-change`), bo wspólna warstwa na cały ekran dawała przycinkę przy każdej zmianie napisu.
 - **Ciężkie rzeczy rzadko.** Uprawy przeliczają się po zmianie albo co 1,5 s, zapis co 20 s w wolnej chwili (i zawsze przy wyjściu), drogi zwierząt po jednym budynku na klatkę.
 
 W menu **Test wydajności** (`js/okna/pomiar.js`) przez 80 sekund wyłącza po kolei części gry, zapisuje każdą klatkę i daje plik z logiem. Etap, w którym przycinki znikają, wskazuje winnego. `testy/wydajnosc.py` pilnuje liczby rysowań.
