@@ -41,6 +41,7 @@ Gra to zwykłe moduły JavaScript i Three.js. Nie ma kroku budowania: to, co le�
 | `przeswit.js` | krąg prześwitu w budynku zasłaniającym gracza (`runCut`, wycinanie w `cutOf` w engine.js) |
 | `sciezki.js` | plan ścieżki, układanie, przyspieszenie (`roadAt`) |
 | `instalacje.js` | sieci prądu i wody: kable i rury pod ziemią (`s.nt`: x, z, bity), napięcie i ciśnienie (`simNet`), dane urządzeń w `EL`, podgląd (`viewNet`); wiatr i słońce liczy `time.js` |
+| `grunt.js` | wilgoć i błoto (`mudAt`, `soakAt` w `time.js`), grzęźnięcie (`grip`, `v.mk`), żwir i odkopywanie, lina ciągnika (`v.ln`, `viewTow`) |
 | `poziomy.js` | poziomy budynków, niszczenie i naprawy (`b.lv`, `b.du`, `b.up`), `roofAt`/`wetAt`: czy i jak bardzo tu pada; korzyści w `LIST` |
 | `worki.js` | worki, puste palety (`e`: ile w stosie, `empties()` kładzie nowe), stosy, psucie się na dworze (`SPOIL`), folia i kiszonka |
 | `stosy.js` | przepychanie worków, łączenie niepełnych, równe stosy (`rowSpot`, `b.o`), drabina (`ty:"lad"`), stanie na ładunkach (`supLoads`, `loadStops`) |

@@ -1,0 +1,14 @@
+# zwierzęta przywiązane do słupka: trzymają się go w dzień i w nocy, nie przechodzą przez płot ani ściany, zawsze można je odwiązać
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-angle=swiftshader','--enable-unsafe-swiftshader'])
+    g=b.new_page(viewport={'width':393,'height':760}); g.route('**/fonts.g*/**',lambda r:r.abort()); g.on('pageerror',lambda e:print('ERR',str(e)[:900])); g.add_init_script('window.__manual=1;window.__stara=1'); g.goto('http://localhost:8099/index.html',wait_until='load'); g.wait_for_function('window.__k'); g.evaluate(open('pomoc/g0.js').read()+';0')
+    H=open('ladunki.py').read(); H=H[H.index('g.evaluate("""')+14:]; H=H[:H.index('""")')]; g.evaluate(H); q=g.evaluate
+    q("window.pen=(x0,z0,x1,z1)=>{for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++)if(x===x0||x===x1||z===z0||z===z1)W.C.set(x+','+z,{t:'fence',r:0});W.dirty=1};0")
+    print('przywiązane do płotu od środka:',q("""(()=>{N0();G.bld('barn',-11,-12);pen(-6,0,2,7);const l=[];for(const [k,x,z,px,pz] of [['cow',-4,1.6,-4,0],['cow',-1,1.6,-1,0],['horse',0.6,4,2,4],['sheep',-4.4,4,-6,4]]){const a=G.ani(k,x,z);l.push(W.ani(a)||a);const o=W.s.ani[W.s.ani.length-1];o.T=1;o.rope={x:px+.5,z:pz+.5};o.w=1}
+      st(5);let out=0,far=0,zz=[0,0],n=0;for(let i=0;i<9000;i++){W.s.tm+=.2;__k.step(.05);if(i%20===0)for(const a of W.s.ani){n++;const d=Math.hypot(a.x-a.rope.x,a.z-a.rope.z);far=Math.max(far,d);if(a.x<-5.2||a.x>2||a.z<.9||a.z>7||W.bAt(a.x,a.z))out++;if(W.ck.night){zz[1]++;if(a.zz)zz[0]++}}}return `poza zagrodą ${out} z ${n}, najdalej od słupka ${far.toFixed(1)}, w nocy śpi ${zz[0]} z ${zz[1]}, dalej na linie ${W.s.ani.filter(a=>a.rope).length}`})()"""))
+    print('nieprzywiązane, tłok przy płocie:',q("""(()=>{N0();pen(-3,0,2,5);for(let i=0;i<7;i++)G.ani('cow',-1.5+i%3*1.1,1.6+(i/3|0)*1.1);let out=0,n=0;for(let i=0;i<9000;i++){W.s.tm+=.2;__k.step(.05);if(i%20===0)for(const a of W.s.ani){n++;if(a.x<-2.2||a.x>2.2||a.z<.8||a.z>5.2)out++}}return `poza zagrodą ${out} z ${n}`})()"""))
+    print('uciekinier z linki:',q("""(()=>{N0();pen(-6,0,2,7);G.ani('cow',-4,-6);const a=W.s.ani[0];a.T=1;a.rope={x:-3.5,z:.5};st(10);return [a.x,a.z].map(v=>v.toFixed(1)).join()+' od słupka '+Math.hypot(a.x+3.5,a.z-.5).toFixed(1)})()"""))
+    print('przyciski:',q("""(()=>{const o=[];for(const [k,mk,n3] of [['cow',0,1],['cow',20,.3],['cow',20,1],['sheep',0,1]]){N0();W.s.tools.brush=1;W.s.tools.pail=1;W.s.tools.shears=1;W.C.set('0,0',{t:'fence',r:0});W.dirty=1;G.ani(k,.5,1.7,{sx:'f'});const a=W.s.ani[0];Object.assign(a,{T:1,mk,n3,ag:undefined,wild:0});a.rope={x:.5,z:.5};W.s.tm=600;at(.5,3.4,Math.PI);a.x=.5;a.z=1.7;a.w=9;st(2);o.push(lb())}return o.join('  ;  ')})()"""))
+    print('odwiązanie:',q("(()=>{const a=W.s.ani[0];W.send('free',a.i);st(3);return !a.rope})()"))
+    b.close()

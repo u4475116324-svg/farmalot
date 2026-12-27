@@ -122,7 +122,7 @@ export class Trails {
         q = hl * 0.55;
       l.push([g.x + s * q, g.z + c * q, hw + 0.45, 1.1], [g.x - s * q, g.z - c * q, hw + 0.45, 1.1]);
       // koleiny pod kołami
-      for (const e of [-1, 1]) this.tread(v.i * 2 + e, g.x + c * e * hw * 0.8, g.z - s * e * hw * 0.8, 9);
+      for (const e of [-1, 1]) this.tread(v.i * 2 + e, g.x + c * e * hw * 0.8, g.z - s * e * hw * 0.8, 9 + 9 * U.mud.value); // w błocie koleiny są głębsze
     }
     const near = [];
     for (const a of this.s.ani) {

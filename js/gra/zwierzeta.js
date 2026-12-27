@@ -13,6 +13,23 @@ import { R, V3, key, un, FL, small, GIRTH, PEN } from './wspolne.js';
 
 const NONE = [0, 0];
 export class Animals {
+  // najbliższe wolne miejsce, do 2,4 m stąd
+  freeNear(x, z, r, who) {
+    for (const d of [0.05, 0.1, 0.18, 0.3, 0.45, 0.65, 0.9, 1.3, 1.8, 2.4])
+      for (let i = 0; i < 12; i++) {
+        const u = i * 0.5236,
+          a = x + Math.sin(u) * d,
+          b = z + Math.cos(u) * d;
+        if (this.free(a, b, r + 0.01, who)) return [a, b];
+      }
+    return null;
+  }
+  // czy da się tam dojść prosto, bez przechodzenia przez płot
+  clearTo(a, x, z, r, who) {
+    const n = Math.ceil(Math.hypot(x - a.x, z - a.z) / 0.3);
+    for (let i = 1; i <= n; i++) if (!this.free(a.x + ((x - a.x) * i) / n, a.z + ((z - a.z) * i) / n, r, who)) return false;
+    return true;
+  }
   /* ================= zwierzęta ================= */
   simAnimals(dt) {
     // tylko gospodarz
@@ -175,13 +192,23 @@ export class Animals {
               a.run = 1.1;
             }
           }
+        if (tied && Math.hypot(a.x - tied.x, a.z - tied.z) > 3.2) {
+          // lina ma swoją długość: zwierzę, które odeszło za daleko, wraca do słupka
+          const q = this.freeNear(tied.x, tied.z, rr, who);
+          if (q) [a.x, a.z] = q;
+          a.tx = a.x;
+          a.tz = a.z;
+          a.w = 1;
+        }
         const nv =
-          tied || a.esc || a.run > 0
-            ? ((a.zz = 0), null)
-            : a.wild || D.pet
-              ? ((a.zz = this.ck.night && a.v < 0.05 && (D.pet || P.every((p) => Math.hypot(p.x - a.x, p.z - a.z) > 5)) ? 1 : 0),
-                a.zz ? 2 : null)
-              : this.nav(a, dt);
+          tied && this.ck.night && !(a.run > 0)
+            ? this.doze(a) // przywiązane śpi przy słupku
+            : tied || a.esc || a.run > 0
+              ? ((a.zz = 0), null)
+              : a.wild || D.pet
+                ? ((a.zz = this.ck.night && a.v < 0.05 && (D.pet || P.every((p) => Math.hypot(p.x - a.x, p.z - a.z) > 5)) ? 1 : 0),
+                  a.zz ? 2 : null)
+                : this.nav(a, dt);
         if (!nv) {
           if (a.w > 0) {
             a.w -= dt;
@@ -208,7 +235,8 @@ export class Animals {
                 for (let g = 0; g < 8; g++) {
                   a.tx = ox + (R() - 0.5) * q * 2;
                   a.tz = oz + (R() - 0.5) * q * 2;
-                  if (!P || this.penOf(a.tx, a.tz) === P) break;
+                  if (tied ? this.clearTo(a, a.tx, a.tz, rr, who) : !P || this.penOf(a.tx, a.tz) === P) break;
+                  if (tied) [a.tx, a.tz] = [a.x, a.z];
                 }
                 if (!tied && !D.pet && R() < 0.3) {
                   const l = this.s.ani.filter(
@@ -270,12 +298,22 @@ export class Animals {
       }
       const x0 = a.x,
         z0 = a.z;
+      // wciśnięte w płot albo ścianę: najpierw cofa się na najbliższe wolne miejsce, nigdy na wylot
+      let jam = !!go && !this.free(a.x, a.z, rr, who);
+      if (jam) {
+        const q = this.freeNear(a.x, a.z, rr, who);
+        if (q) {
+          go = q;
+          sp = Math.max(sp, 1.2);
+          a.vs = Math.max(a.vs || 0, 0.8);
+        } else jam = false;
+      }
       if (go) {
         const dx = go[0] - a.x,
           dz = go[1] - a.z,
           d = Math.hypot(dx, dz);
         if (who === 1) a.tg = (a.tg || 0) + dt;
-        if (d < (who === 1 && a.tg > 4 ? 0.45 : 0.12) || (who === 1 && a.tg > 3 + 12 / D.sp)) {
+        if ((!jam && d < (who === 1 && a.tg > 4 ? 0.45 : 0.12)) || (!jam && who === 1 && a.tg > 3 + 12 / D.sp)) {
           a.tg = 0;
           /* cel zajęty przez inne zwierzę albo nieosiągalny: nie krąż wokół niego bez końca */ if (!(a.rope && (a.rope.p || a.rope.h))) {
             a.w = sm ? 0.8 + R() * 3.4 : 2.5 + R() * 7;
@@ -287,13 +325,13 @@ export class Animals {
             }
           }
         } else {
-          const ang = Math.atan2(dx, dz),
+          const ang = jam ? a.r : Math.atan2(dx, dz),
             df = Math.abs(Math.atan2(Math.sin(ang - a.r), Math.cos(ang - a.r)));
           a.r = turnTo(a.r, ang, dt * (a.run > 0 || who === 4 ? 10 : 5));
           a.vs = lerp(a.vs || 0, sp * Math.max(0.15, Math.cos(Math.min(df, 1.5))), Math.min(1, dt * (a.run > 0 || who === 4 ? 9 : 4)));
           const near = clamp(d / 0.7),
-            hx = lerp(dx / d, Math.sin(a.r), near),
-            hz = lerp(dz / d, Math.cos(a.r), near),
+            hx = jam ? dx / d : lerp(dx / d, Math.sin(a.r), near),
+            hz = jam ? dz / d : lerp(dz / d, Math.cos(a.r), near),
             m = Math.min(d, a.vs * dt),
             nx = a.x + hx * m,
             nz = a.z + hz * m,
@@ -567,6 +605,7 @@ export class Animals {
     }
     if (this.AV.size > this.s.ani.length) for (const [i, v] of this.AV) if (v.fr !== fr) this.AV.delete(i);
     HD.end();
+    rp.push(...this.towRopes());
     const S = 7,
       m = this.ropeM;
     let n = 0;

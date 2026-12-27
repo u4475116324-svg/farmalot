@@ -6,6 +6,7 @@ import { FL, key, inc } from './wspolne.js';
 import { NETB } from './instalacje.js';
 
 const LONG = 60, // najdłuższy odcinek jednego planu
+  YARD = 14, // największy bok placu
   DO3 = 3; // tyle kratek układa jedna czynność
 export const isPath = (t) => !!PATHS[t];
 
@@ -30,6 +31,12 @@ export class Paths {
     const wide = (x, z) => {
       for (let i = lo; i <= hi; i++) for (let j = lo; j <= hi; j++) put(x + i, z + j);
     };
+    if (w === 4) {
+      // cały plac od rogu do rogu
+      for (let i = 0; i <= Math.min(YARD - 1, Math.abs(bx - ax)); i++)
+        for (let j = 0; j <= Math.min(YARD - 1, Math.abs(bz - az)); j++) put(ax + i * dx, az + j * dz);
+      return out;
+    }
     let x = ax,
       z = az,
       i = 0,
@@ -58,7 +65,7 @@ export class Paths {
     const f = this.farmAt(ax + 0.5, az + 0.5),
       now = this.fast(pl);
     let n = 0;
-    for (const [x, z] of this.pathCells(ax, az, bx, bz, Math.min(3, Math.max(1, w | 0)))) {
+    for (const [x, z] of this.pathCells(ax, az, bx, bz, Math.min(4, Math.max(1, w | 0)))) {
       if (this.farmAt(x + 0.5, z + 0.5) !== f || !this.pathOk(x, z, t)) continue;
       const o = this.at(x, z);
       if (o && PATHS[o.t]) inc(this.s.inv, o.t); // stara nawierzchnia wraca do torby
@@ -180,7 +187,7 @@ export class Paths {
       return;
     }
     if (NETB[t]) this.send('net', t, ...this.pA, x, z);
-    else this.send('path', t, ...this.pA, x, z, (this.rot % 3) + 1);
+    else this.send('path', t, ...this.pA, x, z, (this.rot % 4) + 1);
     this.pA = null;
   }
   pathView(x, z) {
@@ -198,7 +205,7 @@ export class Paths {
     M.visible = true;
     const t = this.sel.slice(2),
       a = this.pA || [x, z],
-      w = NETB[t] ? 1 : (this.rot % 3) + 1,
+      w = NETB[t] ? 1 : (this.rot % 4) + 1,
       k = [this.netV, ...a, x, z, w, t].join();
     if (k === this.pvK) return;
     this.pvK = k;

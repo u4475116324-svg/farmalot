@@ -23,12 +23,13 @@ import * as TEST from './testowe/klucz.js';
 import { KINDS4, bulk } from './gra/magazyn.js';
 import { MINB } from './gra/silos.js';
 import { NETB } from './gra/instalacje.js';
+import { groundText } from './gra/grunt.js';
 import { offers, THEMES, WAY, XB, SNACK } from './gra/wild.js';
 import { slot, unbox, homePart, MAXSLOT, slotKey } from './gra/dock.js';
 import { slug, lobby } from './siec/room-p2p.js';
 
 const UI = { n: 0 }; // ile razy zmieniło się coś na przyciskach i paskach
-const VER = '0.30.0',
+const VER = '0.31.0',
   $ = (id) => document.getElementById(id),
   cv = $('c'),
   // zmiana napisu albo widoczności każe telefonowi malować przycisk od nowa, więc ruszam stronę tylko wtedy, gdy coś się naprawdę zmienia
@@ -703,6 +704,10 @@ function tips() {
       }
     }
   }
+  if (W.isGame && !W.build && W.me.sit && !openN && $('card').hidden) {
+    const q = W.mudTip();
+    if (q) [n, d] = q;
+  }
   show('tip', !!n);
   if ($('tip').classList.contains('can') !== !!tipA) $('tip').classList.toggle('can');
   if (!n) return;
@@ -771,7 +776,9 @@ function sky(dt) {
 const SEAS = ['Wiosna', 'Lato', 'Jesień', 'Zima'];
 // u góry jest sama ikona słońca albo księżyca, godzinę i porę roku podaje po dotknięciu
 $('clk').onclick = () =>
-  app.toast(`${W.ck.text}, ${SEAS[W.ck.s].toLowerCase()}, dzień ${W.ck.n}, ${windText(W.wnd ?? 0.5)}. ${forecast(W.s.tm || 0)}`);
+  app.toast(
+    `${W.ck.text}, ${SEAS[W.ck.s].toLowerCase()}, dzień ${W.ck.n}, ${windText(W.wnd ?? 0.5)}, ${groundText(W.soak || 0, W.ice)}. ${forecast(W.s.tm || 0)}`,
+  );
 function weather(dt) {
   // śnieg i liście wokół widoku, tylko ozdoba
   const k = W.ck,
@@ -1561,7 +1568,7 @@ function hud() {
   const cr = net.live ? net.crew().length + 1 : 0;
   txt('teamN', cr ? String(cr) : '');
   if (b) {
-    const k = st.map((q) => q.join('')).join() + W.sel + (W.sel && W.sel[0] === 'Q' ? W.rot % 3 : '');
+    const k = st.map((q) => q.join('')).join() + W.sel + (W.sel && W.sel[0] === 'Q' ? W.rot % 4 : '');
     if (k !== kitKey) {
       kitKey = k;
       icons(st.map((q) => q[0].replace('Q:', 'C:')));
@@ -1587,7 +1594,9 @@ function hud() {
         ? W.sel && W.sel[0] === 'Q'
           ? NETB[W.sel.slice(2)]
             ? SHOP['C:' + W.sel.slice(2)].n + ': wskaż początek i koniec, „Zabierz” wykopuje'
-            : 'Plan: ' + SHOP['C:' + W.sel.slice(2)].n.toLowerCase() + `, szerokość ${(W.rot % 3) + 1}`
+            : 'Plan: ' +
+              SHOP['C:' + W.sel.slice(2)].n.toLowerCase() +
+              (W.rot % 4 === 3 ? ', cały plac od rogu do rogu' : `, szerokość ${(W.rot % 4) + 1}`)
           : SHOP[W.sel]
             ? SHOP[W.sel].n
             : ''

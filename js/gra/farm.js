@@ -148,6 +148,12 @@ export const Farm = {
       if (v.h) o.h = v.h;
       if (v.f) o.f = v.f;
       if (live && v.pu) o.pu = v.pu;
+      if (v.mk > 0) o.mk = +v.mk.toFixed(2);
+      if (v.dg) o.dg = 1;
+      if (live && v.ln) {
+        o.ln = v.ln;
+        o.le = v.le;
+      }
       if (v.at) o.at = v.at;
       if (v.bk) o.bk = v.bk;
       if (v.st) o.st = v.st;
@@ -992,6 +998,7 @@ export const Farm = {
           this.tx('v');
           continue;
         }
+        if (this.roped(v.i)) continue; // ciągnięty na linie: pozycję ustala lina
         if (v.dr === this.myId ? this.dvi === v.i : (this.O.get(v.dr).act | 0) === 3) {
           v.x = p.x;
           v.z = p.z;
@@ -1051,7 +1058,8 @@ export const Farm = {
       G = this.me.G,
       q = G.position,
       m = clamp(Math.hypot(this.vx || 0, this.vz || 0) / 4.7),
-      tow = v.h && this.veh(v.h);
+      tow = v.h && this.veh(v.h),
+      led = this.roped(v.i) && this.VV.get(v.i)?.G;
     if (this.dvi !== v.i) {
       this.dvi = v.i;
       q.x = v.x;
@@ -1064,6 +1072,20 @@ export const Farm = {
       this.low = false;
       G.rotation.y = v.r;
     }
+    if (led) {
+      // ktoś ciągnie mnie na linie: siedzę i trzymam kierownicę
+      q.x = led.position.x;
+      q.z = led.position.z;
+      G.rotation.y = this.vr = this.look = led.rotation.y;
+      this.vs = this.va = this.me.v = this.snk = 0;
+      this.grc = 5; // po odczepieniu chwila na odjechanie
+      this.me.act = 3;
+      this.me.sit = S.seat;
+      this.runJob(dt, t);
+      this.sit(this.me, dt, t, 3);
+      return;
+    }
+    const slow = this.grip(dt, v, tow, m);
     // pojazd skręca tylko w ruchu, po łuku; gałka do tyłu to hamulec, a potem cofanie
     let want = 0,
       e = 0;
@@ -1075,6 +1097,7 @@ export const Farm = {
       const sp =
         S.sp *
         this.roadAt(v.x, v.z) *
+        slow *
         (v.sv > this.t ? 1.2 : 1) *
         (tow ? (tow.t === 'cart' ? 0.92 : 0.85) : 1) *
         (this.low ? 0.6 : 1) *
@@ -1121,7 +1144,7 @@ export const Farm = {
       ok = (x, z, r) =>
         this.free(x + Math.sin(r) * L, z + Math.cos(r) * L, S.rad * 0.8, 3) &&
         this.free(x - Math.sin(r) * L, z - Math.cos(r) * L, S.rad * 0.8, 3),
-      go = (x, z, r) => ok(x, z, r) && !this.bumps(v, tow, x, z, r, q, r0);
+      go = (x, z, r) => ok(x, z, r) && !this.bumps(v, tow, x, z, r, q, r0) && this.ropeOk(v, x, z, r);
     const stuck = !ok(q.x, q.z, r0);
     if (stuck ? !this.bumps(v, tow, nx, nz, this.vr, q, r0) : go(nx, nz, this.vr)) {
       if (this.isLand(FL(nx), FL(nz))) {
@@ -1293,12 +1316,19 @@ export const Farm = {
       }
       seen.add(v.i);
       if (VEH[v.t].tow && this.s.veh.some((q) => q.h === v.i)) continue;
+      m.sk = lerp(m.sk || 0, this.sunk(v), Math.min(1, dt * 4));
+      if (this.roped(v.i)) {
+        m.G.position.y = -0.2 * m.sk;
+        continue;
+      }
       const [x, z, r] = this.vpose(v),
         g = m.G.position,
         d = (x - g.x) * Math.sin(r) + (z - g.z) * Math.cos(r);
-      g.set(x, this.bAt(x, z) ? 0.05 : 0, z);
+      g.set(x, (this.bAt(x, z) ? 0.05 : 0) - 0.2 * m.sk, z);
       m.G.rotation.y = r;
-      m.G.drive(d);
+      const spin = v.dr === this.myId && v.mk > 0 && Math.hypot(this.vx || 0, this.vz || 0) > 0.5; // koła buksują w miejscu
+      m.G.drive(spin ? dt * 4 : d);
+      if (spin && R() < dt * 16) this.splash(x, z, r);
       {
         // nadwozie lekko siada przy ruszaniu i nurkuje przy hamowaniu
         const s1 = d / Math.max(dt, 0.001),
@@ -1331,7 +1361,9 @@ export const Farm = {
       if (m.G.fill) this.viewFill(v, m, t);
       if (v.dr && Math.abs(m.sp) > 0.4 && v.t !== 'quad' && R() < dt * 7)
         this.app.fx.add(x + Math.cos(r) * 0.2, 1.5, z - Math.sin(r) * 0.2, 0, 0.8, 0, '#d8d2cb', 1, 0.09, -0.1, 1.4);
-      if (Math.abs(m.sp) > 1.5 && R() < dt * 9)
+      const soft = Math.abs(m.sp) > 0.6 && R() < dt * 9 ? this.mudAt(x, z) : -1;
+      if (soft > 0.35) this.splash(x, z, r);
+      else if (soft >= 0 && soft < 0.12 && Math.abs(m.sp) > 1.5)
         this.app.fx.add(
           x - Math.sin(r) * 0.8,
           0.08,
@@ -1346,6 +1378,7 @@ export const Farm = {
           1,
         );
     }
+    this.viewTow(dt);
     for (const v of this.s.veh)
       if (v.h) {
         const u = this.veh(v.h),
@@ -1506,6 +1539,19 @@ export const Farm = {
           ? { label: 'Wysyp', sub: `ziarno ${n} z 60`, time: 1.4, cmd: ['dump', v.i], once: 1 }
           : { label: 'Kombajn', sub: 'wjedź w dojrzałe zboże', time: 0, once: 1 };
     }
+    const T = v.mk > 0 ? null : this.scanTow(v);
+    if (T && (v.ln || T.mk > 0)) {
+      B = T.mk > 0 && tow ? B : null;
+      A = T;
+    } else if (T && !B) B = T;
+    if (v.mk > 0 && v.t !== 'loader')
+      A = {
+        label: 'Zakopany',
+        sub: 'odkop pieszo',
+        time: 1,
+        miss: 'Wysiądź i odkop koła albo podsyp żwir. Ciągnik z liną zrobi to szybciej.',
+        once: 1,
+      };
     if (v.t === 'loader') return this.scanLoader(v);
     return [A && { x: m.x, z: m.z, still: 1, ...A }, B && { x: m.x, z: m.z, still: 1, ...B }];
   },
@@ -1563,7 +1609,10 @@ export const Farm = {
           },
           0.5,
         );
-      else c(g.x, g.z, 0.5, { label: 'Wsiądź', sub: S.n.toLowerCase(), time: 0, cmd: ['in', v.i], once: 1 }, 0.7);
+      else {
+        const go = { label: 'Wsiądź', sub: S.n.toLowerCase(), time: 0, cmd: ['in', v.i], once: 1 };
+        v.mk > 0 ? c(g.x, g.z, 0.3, this.digAct(v), 0.7, go) : c(g.x, g.z, 0.5, go, 0.7);
+      }
     }
     this.scanLoads(c, px, pz);
   },

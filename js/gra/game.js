@@ -26,6 +26,7 @@ import { Paths } from './sciezki.js';
 import { Auto } from './auto.js';
 import { Piles } from './stosy.js';
 import { Stores } from './skladowanie.js';
+import { Soil } from './grunt.js';
 import { Grid, LOWV } from './instalacje.js';
 import { Ground } from './teren.js';
 import { Levels, lvl, cond, perk, upNeed } from './poziomy.js';
@@ -920,7 +921,13 @@ export class Game extends World {
             h = this.hot(x, z);
           if (h || se > 0) {
             const V = plant(p.c, p.v),
-              g = (D / CROPS[p.c].T) * (h ? h : p.w > 0 ? 2 : 1 + V.dry * 0.9) * (0.7 + (p.q ?? 0.5) * 0.6) * V.quick * (h ? 1 : se);
+              g =
+                (D / CROPS[p.c].T) *
+                (h ? h : p.w > 0 ? 2 : 1 + V.dry * 0.9) *
+                (0.7 + (p.q ?? 0.5) * 0.6) *
+                V.quick *
+                (h ? 1 : se) *
+                (!h && this.soggy(x, z) ? 0.8 : 1);
             p.g = Math.min(1, Math.max(0, p.g) + g);
             p.hu = Math.min(1, (p.hu || 0) + g * (h || p.w > 0 ? 1 : V.dry * 0.85));
           }
@@ -934,7 +941,8 @@ export class Game extends World {
           }
         }
         if (p.w > 0) {
-          p.w -= D;
+          // wilgotna ziemia trzyma wodę dłużej, latem i na piachu schnie szybciej
+          p.w -= D * (this.soak > 0.3 ? 0.55 : this.ck.s === 1 ? 1.2 : 1);
           if (p.w <= 0) this.dirty = true;
         }
       } else if (p.t === 't_apple' && p.g < 1) p.g += (D / 120) * se;
@@ -1133,6 +1141,7 @@ for (const part of [
   Piles,
   Stores,
   Grid,
+  Soil,
 ]) {
   const { constructor: _, ...d } = Object.getOwnPropertyDescriptors(part.prototype);
   Object.defineProperties(Game.prototype, d);

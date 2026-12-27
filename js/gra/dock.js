@@ -563,6 +563,8 @@ export const Dock = {
           r: num(v.r),
           dr: null,
           pu: null,
+          mk: v.mk > 0 ? 1 : 0,
+          ln: 0,
           f: peer,
         });
       }
@@ -606,6 +608,7 @@ export const Dock = {
       return true;
     });
     for (const v of this.s.veh) if (v.h && !this.veh(v.h)) v.h = null;
+    for (const v of this.s.veh) if (v.ln && !this.veh(v.ln)) v.ln = 0;
     this.s.bags = this.s.bags.filter((b) => {
       if (b.f === id) return !b.on && at(b);
       if (!b.on && at(b)) port(b);

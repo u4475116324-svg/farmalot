@@ -103,6 +103,14 @@ Dotknij zwierzęcia, a potem belki z lupą u góry, albo wybierz je z listy **St
 - **Kable i rury** leżą pod ziemią i nie zajmują miejsca. Widać je w budowaniu i przy oglądaniu urządzenia. „Zabierz” wykopuje odcinek i oddaje materiał. Urządzenia stojące obok siebie łączą się same.
 - **Napięcie i ciśnienie** to stosunek tego, co jest, do tego, czego trzeba. Długie odcinki trochę zjadają. Poniżej 85% wszystko w sieci zwalnia, a zraszacz sięga bliżej. Poniżej 35% staje. Osobne sieci sobie nie przeszkadzają.
 
+## Ziemia i błoto
+
+- **Wilgoć:** deszcz moczy ziemię, potem schnie ona kilka godzin gry, latem szybciej. Zimą jest zamarznięta i twarda, wiosną po roztopach mokra. Bagno mięknie najmocniej, piach i skała prawie wcale, a wyjeżdżone miejsca bardziej niż trawa.
+- **Maszyny:** kombajn i ładowarka grzęzną pierwsze, quad rzadko, ciągnik prawie nigdy (z pełną przyczepą trochę łatwiej). Pasek u góry ostrzega, zanim maszyna się zakopie.
+- **Ratunek:** ciągnik z liną, odkopanie kół (9 sekund) albo 3 sztuki żwiru pod koła. Gdy ziemia wyschnie, maszyna wyjedzie sama. Na linie można też holować sprawną maszynę, razem z siedzącym w niej graczem.
+- **Utwardzanie:** ścieżka żwirowa, z desek albo kamienna. Można ułożyć pas o szerokości 1–3 kratek albo cały plac do 14×14.
+- **Uprawy:** wilgotna ziemia dłużej trzyma wodę, latem grządki schną szybciej, a w rozmokłej ziemi rośliny rosną o jedną piątą wolniej (w szklarni nie).
+
 ## Dzień, noc i pory roku
 
 - Doba trwa pół godziny, każda pora roku 2 doby. W tym samym tempie rosną rośliny, niosą się kury, wraca mleko i wełna, a zwierzęta głodnieją. Godzinę pokaże ikona słońca albo księżyca u góry ekranu. W menu można ustawić, że zawsze jest jasno. Czas płynie tylko wtedy, gdy gra działa.

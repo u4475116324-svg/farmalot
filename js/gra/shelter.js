@@ -36,6 +36,7 @@ export const Shelter = {
   runClock(dt) {
     // u wszystkich płynnie, gospodarz co jakiś czas poprawia gościom
     this.s.tm = (this.s.tm || 0) + dt;
+    this.runSoak(dt);
     const k = this.ck;
     if (this.sea0 !== k.s) {
       const first = this.sea0 === undefined;

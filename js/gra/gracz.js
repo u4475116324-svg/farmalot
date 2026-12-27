@@ -719,18 +719,27 @@ export class Player {
         else c(g.x, g.z, -0.4, fr, 0.2, ride || tr);
         continue;
       }
-      if (a.rope) {
-        c(g.x, g.z, 0.1, { label: 'Odwiąż', time: 0.8, cmd: ['free', a.i], once: 1, ...ex }, 0.3, tr);
-      }
+      // przywiązane do słupka: odwiązać można zawsze, także gdy jest co doić albo czyścić
+      const un = a.rope && { label: 'Odwiąż', time: 0.8, cmd: ['free', a.i], once: 1, ...ex };
       if (!a.wild && this.adult(a) && (a.mk ?? 25) <= 0 && ((D.milk && a.sx !== 'm') || D.wool)) {
-        c(g.x, g.z, 0.3, this.mk(D.milk ? 'milk' : 'shear', D.milk ? 'Wydój' : 'Ostrzyż', [D.milk ? 'milk' : 'shear', a.i], ex), 0.35, tr);
+        c(
+          g.x,
+          g.z,
+          0.3,
+          this.mk(D.milk ? 'milk' : 'shear', D.milk ? 'Wydój' : 'Ostrzyż', [D.milk ? 'milk' : 'shear', a.i], ex),
+          0.35,
+          un || tr,
+        );
         continue;
       }
       if (!a.wild && S.tools.brush && a.n3 < 0.6) {
-        c(g.x, g.z, 0.25, this.mk('brush', 'Wyczyść', ['brush', a.i], { ...ex, once: 1 }), 0.35, ride || tr);
+        c(g.x, g.z, 0.25, this.mk('brush', 'Wyczyść', ['brush', a.i], { ...ex, once: 1 }), 0.35, un || ride || tr);
         continue;
       }
-      if (a.rope) continue;
+      if (un) {
+        c(g.x, g.z, 0.1, un, 0.3, tr);
+        continue;
+      }
       if (a.T < 0.25)
         c(
           g.x,

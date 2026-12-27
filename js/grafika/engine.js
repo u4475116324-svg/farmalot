@@ -18,6 +18,7 @@ U.graze.value.magFilter = U.graze.value.minFilter = THREE.LinearFilter;
 U.dense = { value: 0 }; // 1, gdy rośnie gęsta trawa: pojedyncze stare kępki są wtedy niepotrzebne
 U.cut = { value: new THREE.Vector4(0, 0, 0, 1) }; // koło prześwitu: środek na ekranie, promień, proporcje ekranu
 U.cutP = { value: new THREE.Vector4(0, 0, 0, 1) }; // gracz i kierunek do kamery
+U.mud = { value: 0 }; // rozmokła ziemia 0..1 (grunt.js)
 U.wear = { value: null }; // wydeptana trawa, wypełnia ją trawa.js
 
 export function rng(a) {
@@ -382,6 +383,7 @@ M.ground.onBeforeCompile = (sh) => {
   seasonal(sh, 0);
   sh.uniforms.uGz = U.graze;
   sh.uniforms.uWr = U.wear;
+  sh.uniforms.uMd = U.mud;
   sh.vertexShader =
     'varying vec3 vGz;\n' +
     sh.vertexShader.replace(
@@ -389,11 +391,14 @@ M.ground.onBeforeCompile = (sh) => {
       '#include <begin_vertex>\n vGz=vec3((modelMatrix*vec4(position,1.)).xz,smoothstep(.0,.08,color.g-color.r)*step(.5,normal.y));',
     );
   sh.fragmentShader =
-    'uniform sampler2D uGz,uWr;varying vec3 vGz;\n' +
+    'uniform sampler2D uGz,uWr;uniform float uMd;varying vec3 vGz;\n' +
     sh.fragmentShader.replace(
       '#include <color_fragment>',
       `#include <color_fragment>
- { float q=texture2D(uGz,(vGz.xy+${(MASK / 2).toFixed(1)})/${MASK.toFixed(1)}).r*vGz.z, wr=smoothstep(.12,.8,texture2D(uWr,(vGz.xy+${(MASK / 2).toFixed(1)})/${MASK.toFixed(1)}).r)*vGz.z, l=dot(diffuseColor.rgb,vec3(.3,.6,.1)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.60,.43,.23)*(l*1.35+.1),max(q*.82,wr*.88)); }`,
+ { float q=texture2D(uGz,(vGz.xy+${(MASK / 2).toFixed(1)})/${MASK.toFixed(1)}).r*vGz.z, wr=smoothstep(.12,.8,texture2D(uWr,(vGz.xy+${(MASK / 2).toFixed(1)})/${MASK.toFixed(1)}).r)*vGz.z, l=dot(diffuseColor.rgb,vec3(.3,.6,.1)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.60,.43,.23)*(l*1.35+.1),max(q*.82,wr*.88));
+  // po deszczu ziemia ciemnieje, a wyjeżdżone miejsca zamieniają się w błoto z kałużami
+  if(uMd>.01){ float b=max(q*.6,wr); diffuseColor.rgb*=1.-.15*uMd; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.30,.20,.12)*(l*1.1+.2),b*smoothstep(.1,.7,uMd)*.8);
+   float n=sin(vGz.x*2.9+sin(vGz.y*3.1+1.)*1.3)*sin(vGz.y*2.5+sin(vGz.x*2.2)); diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.17,.14,.11),vec3(.36,.45,.49),smoothstep(.62,.8,n)),smoothstep(.45,.6,n)*smoothstep(.3,.6,wr)*smoothstep(.35,.7,uMd)*.8); } }`,
     );
 };
 M.ground.customProgramCacheKey = () => 'ziemia';

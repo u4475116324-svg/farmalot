@@ -67,6 +67,27 @@ export function weatherAt(tm) {
   const cold = clock(tm).snow > 0.25;
   return { rain: cold ? 0 : r, snow: cold ? r : 0, cloud: c, end };
 }
+// wilgoć ziemi 0..1: deszcz ją moczy, słońce suszy (latem szybciej), topniejący śnieg też moczy. Liczona wstecz z zegara, więc u wszystkich taka sama
+const SK = 40;
+let skI = NaN,
+  skV = 0;
+const soakStep = (w, t, d) => {
+  const k = clock(t),
+    r = weatherAt(t).rain,
+    melt = k.y > 3.78 && k.snow < 0.95 ? 0.0022 : 0;
+  w += d * (r / 270 + melt);
+  return clamp(w * Math.exp(-d * (r > 0.1 ? 0 : (k.night ? 0.6 : 1) / (k.s === 1 ? 330 : k.s === 3 ? 900 : 430))));
+};
+export function soakAt(tm) {
+  const i = Math.floor(tm / SK);
+  if (i !== skI) {
+    skI = i;
+    skV = 0;
+    for (let j = i - 60; j < i; j++) if (j >= 0) skV = soakStep(skV, j * SK, SK);
+  }
+  return soakStep(skV, i * SK, tm - i * SK);
+}
+export const frostAt = (tm) => clock(tm).snow > 0.3; // zamarznięta ziemia jest twarda
 // wiatr od 0 do około 1.3: faluje wolno, w deszczu się wzmaga. Też wynika z zegara, więc u wszystkich jest taki sam
 export function windAt(tm, rain = 0) {
   const x = tm / DAY,
