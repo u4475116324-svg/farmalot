@@ -9,6 +9,7 @@ import { SHOP, shopModel } from './dane/parts.js';
 import { Net } from './siec/net.js';
 import { show as beast } from './grafika/fauna.js';
 import { look, TIER, TIERC } from './genetyka/genes.js';
+import { pomiar } from './okna/pomiar.js';
 import { zwierze } from './okna/zwierze.js';
 import { stado } from './okna/stado.js';
 import { plant, seedKey, seedName, seedClass, qClass } from './genetyka/plants.js';
@@ -20,7 +21,7 @@ import { offers, THEMES, WAY, XB, SNACK } from './gra/wild.js';
 import { slot, unbox, homePart, MAXSLOT } from './gra/dock.js';
 import { slug, lobby } from './siec/room-p2p.js';
 
-const VER = '0.18.1',
+const VER = '0.18.2',
   $ = (id) => document.getElementById(id),
   cv = $('c'),
   show = (id, on) => ($(id).hidden = !on),
@@ -237,7 +238,11 @@ const app = {
   // coś, co może poczekać na wolną chwilę między klatkami
   idle(fn) {
     const w = W,
-      go = () => W === w && fn();
+      go = () => {
+        if (W !== w) return;
+        PT.note('zapis');
+        fn();
+      };
     window.requestIdleCallback && !window.__manual ? requestIdleCallback(go, { timeout: 3000 }) : go();
   },
   focus() {},
@@ -674,6 +679,7 @@ function sky(dt) {
   const k = W.ck,
     q = smoothKey(k, sunny);
   if (q !== ckK) {
+    PT.note('zmiana światła');
     ckK = q;
     H = light(k, sunny);
     ht = 1;
@@ -883,6 +889,10 @@ function drive(dt) {
   else if (S.id === null || Math.hypot(S.x, S.y) < 0.28) S.lock = false;
   let x = tg || S.lock ? 0 : S.x,
     y = tg || S.lock ? 0 : S.y;
+  if (PT.walk) {
+    x = Math.cos(PT.walk);
+    y = Math.sin(PT.walk);
+  }
   if (KEY.a || KEY.arrowleft) x -= 1;
   if (KEY.d || KEY.arrowright) x += 1;
   if (KEY.w || KEY.arrowup) y -= 1;
@@ -2533,15 +2543,11 @@ $('fps').onclick = () => {
   $('fps').textContent = 'Licznik klatek: ' + (meter ? 'włączony' : 'wyłączony');
   if (!meter) $('mtr').textContent = '';
 };
-$('pmB').onclick = () => measure();
-$('pmC').onclick = async () => {
-  try {
-    await navigator.clipboard.writeText(pmT);
-    app.toast('Skopiowane.');
-  } catch (e) {
-    app.toast('Przeglądarka nie pozwoliła skopiować. Zrób zrzut ekranu.');
-  }
-};
+$('pmB').onclick = () => PT.start();
+$('pmX').onclick = () => PT.stop();
+$('pmF').onclick = () => PT.save();
+$('pmU').onclick = () => PT.share();
+$('pmC').onclick = () => PT.copy();
 let sure = 0;
 $('again').onclick = () => {
   if (OWN && net.crew().length) {
@@ -2701,8 +2707,8 @@ function step(dt) {
 function draw() {
   hud();
   arrows();
-  if (++frame % Q.se === 0) r.shadowMap.needsUpdate = cfg.hq;
-  cfg.hq && Q.post ? post.render(scene, cam, H.bloom, mid()) : (r.setRenderTarget(null), r.render(scene, cam));
+  if (++frame % Q.se === 0) r.shadowMap.needsUpdate = cfg.hq && !!OV.sh;
+  cfg.hq && Q.post && OV.post ? post.render(scene, cam, H.bloom, mid()) : (r.setRenderTarget(null), r.render(scene, cam));
   guide(W.isGame && W.goal && W.goal.at);
   for (const m of marks) {
     if (m.off && m.off()) {
@@ -2748,53 +2754,39 @@ setInterval(() => {
   bg = t;
   if (document.hidden && net.mode === 'h' && !window.__manual) for (let q = d; q > 0; q -= 0.05) step(Math.min(0.05, q));
 }, 200); // gospodarz w tle nadal liczy świat dla gości
-/* ---------- pomiar wydajności: 10 sekund zwykłej gry, potem wynik do skopiowania ---------- */
-let PM = null,
-  pmT = '';
-function measure() {
-  const F = [],
-    S = 10000;
-  let t0 = 0;
-  openSheet(null);
-  app.toast('Mierzę 10 sekund. Graj normalnie, najlepiej chodź po farmie.');
-  r.info.autoReset = false;
-  PM = {
-    add(t, iv, st, dr, did, sh) {
-      t0 ||= t;
-      if (t - t0 > 700) F.push([iv, st, dr, did, sh ? 1 : 0, r.info.render.calls, r.info.render.triangles]);
-      if (t - t0 < S + 700) return;
-      PM = null;
-      r.info.autoReset = true;
-      report(F);
-    },
-  };
-}
-function report(F) {
-  const n = F.length,
-    av = (f) => F.reduce((s, q) => s + f(q), 0) / n,
-    f1 = (v) => v.toFixed(1).replace('.', ','),
-    plan = RY.per * Math.max(1, Math.round(16.67 / RY.per - 0.2)),
-    late = F.filter((q) => q[0] > plan * 1.25),
-    cpu = late.filter((q) => q[1] + q[2] > plan * 0.75),
-    top = [...F].sort((a, b) => b[0] - a[0]).slice(0, 5),
-    has = (l, f) => l.filter(f).length,
-    c = r.getContext(),
-    e = c.getExtension('WEBGL_debug_renderer_info'),
-    T = [
-      `Farmalot ${VER}, ${cfg.hq ? 'grafika ulepszona, poziom ' + (lv + 1) : 'grafika prosta'}, obraz ${r.domElement.width}×${r.domElement.height}`,
-      `Średnio ${f1(1000 / av((q) => q[0]))} kl./s, ekran ${Math.round(1000 / RY.per)} Hz`,
-      `Klatek ${n}, spóźnionych ${late.length} (${f1((late.length / n) * 100)}%)`,
-      `Z winy gry (procesor): ${cpu.length}, czekanie na grafikę lub telefon: ${late.length - cpu.length}`,
-      `Praca gry w klatce: średnio ${f1(av((q) => q[1] + q[2]))} ms (świat ${f1(av((q) => q[1]))}, rysowanie ${f1(av((q) => q[2]))}), najwięcej ${f1(Math.max(...F.map((q) => q[1] + q[2])))} ms, zapas do ${f1(plan)} ms`,
-      `Przy spóźnieniu: cienie ${has(late, (q) => q[4])}, kratki ${has(late, (q) => q[3] & 3)}, uprawy ${has(late, (q) => q[3] & 4)} (wszystkich takich klatek: ${has(F, (q) => q[4])}, ${has(F, (q) => q[3] & 3)}, ${has(F, (q) => q[3] & 4)})`,
-      `Rysowań ${Math.round(av((q) => q[5]))}, trójkątów ${Math.round(av((q) => q[6]) / 1000)} tys., zwierząt ${W.s.ani.length}, kratek ${W.C.size}, budynków ${W.s.bld.length}`,
-      `Najdłuższe klatki: ${top.map((q) => `${Math.round(q[0])} ms (praca ${f1(q[1] + q[2])})`).join(', ')}`,
-      `Karta: ${e ? c.getParameter(e.UNMASKED_RENDERER_WEBGL) : 'nieznana'}, rdzeni ${navigator.hardwareConcurrency || '?'}, graczy ${W.O.size + 1}`,
-    ];
-  pmT = T.join('\n');
-  $('pmL').replaceChildren(...T.map((t) => el('p', '', t)), el('p', 'mut', 'Skopiuj wynik i wklej go w rozmowie, jeśli gra się zacina.'));
-  openSheet('pom');
-}
+/* ---------- test wydajności (js/okna/pomiar.js) ---------- */
+const OV = { sh: 1, post: 1, shadowDue: () => cfg.hq && !!OV.sh && (frame + 1) % Q.se === 0 }; // co test chwilowo wyłącza
+const PT = pomiar({
+  $,
+  el,
+  r,
+  step,
+  draw,
+  OV,
+  open: openSheet,
+  toast: (t) => app.toast(t),
+  world: () => W,
+  plan: () => RY.per * Math.max(1, Math.round(16.67 / RY.per - 0.2)),
+  res: (k) => {
+    const d = dpr;
+    dpr = d * k;
+    size();
+    dpr = d;
+  },
+  info: () => {
+    const c = r.getContext(),
+      e = c.getExtension('WEBGL_debug_renderer_info');
+    return {
+      ver: VER,
+      hq: cfg.hq,
+      lvl: lv,
+      per: RY.per,
+      text: `${cfg.hq ? 'grafika ulepszona, poziom ' + (lv + 1) : 'grafika prosta'}, obraz ${r.domElement.width}×${r.domElement.height}`,
+      world: `Zwierząt ${W.s.ani.length}, kratek ${W.C.size}, budynków ${W.s.bld.length}, wysp ${W.land.length}, graczy ${W.O.size + 1}, godzina ${W.ck.text}, pokój ${net.live ? 'tak' : 'nie'}`,
+      phone: `Karta ${e ? c.getParameter(e.UNMASKED_RENDERER_WEBGL) : 'nieznana'}, rdzeni ${navigator.hardwareConcurrency || '?'}, ${navigator.userAgent}`,
+    };
+  },
+});
 let win = 0,
   cnt = 0,
   rest = 2;
@@ -2820,22 +2812,14 @@ function beat(t) {
 }
 function loop(t) {
   requestAnimationFrame(loop);
+  if (PT.on) PT.raf(t);
   if (!beat(t)) return;
   const raw = (t - lt) / 1000;
   lt = t;
   if (raw > 0.5) return;
-  if (PM) {
-    const a = performance.now();
-    step(Math.min(0.05, raw));
-    const b = performance.now();
-    r.info.reset();
-    const sh = r.shadowMap.needsUpdate || (frame + 1) % Q.se === 0;
-    draw();
-    PM.add(t, raw * 1000, b - a, performance.now() - b, W.did | 0, cfg.hq && sh);
-  } else {
-    step(Math.min(0.05, raw));
-    draw();
-  }
+  if (PT.on) return PT.frame(t, raw);
+  step(Math.min(0.05, raw));
+  draw();
   win += raw;
   cnt++;
   if (win > 1.5) {

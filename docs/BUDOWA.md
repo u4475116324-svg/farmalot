@@ -68,7 +68,7 @@ Cel to 60 klatek na telefonie, czyli najwyżej kilka milisekund pracy procesora 
 - **Bez śmieci w pętli.** `key(x, z)` i `un(klucz)` zwracają gotowe napisy i pary. W kodzie wołanym co klatkę nie twórz list, obiektów ani sklejanych napisów bez potrzeby.
 - **Ciężkie rzeczy rzadko.** Uprawy przeliczają się po zmianie albo co 1,5 s, zapis co 20 s w wolnej chwili (i zawsze przy wyjściu), drogi zwierząt po jednym budynku na klatkę.
 
-W menu **Zmierz wydajność** nagrywa 10 sekund gry i mówi, ile klatek się spóźniło i czy z winy procesora. `testy/wydajnosc.py` pilnuje liczby rysowań.
+W menu **Test wydajności** (`js/okna/pomiar.js`) przez 80 sekund wyłącza po kolei części gry, zapisuje każdą klatkę i daje plik z logiem. Etap, w którym przycinki znikają, wskazuje winnego. `testy/wydajnosc.py` pilnuje liczby rysowań.
 
 ## Testy
 
