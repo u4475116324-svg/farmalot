@@ -21,7 +21,8 @@ export const EL = {
   poidlo: { k: 2, wet: 0.5 },
 };
 export const LOWV = 0.35; // poniżej urządzenie staje
-const RATE = 4, // najszybsze ładowanie i oddawanie jednego akumulatora
+const SLOW = 0.4, // tyle pompa daje bez prądu: wystarcza na jeden zraszacz
+  RATE = 4, // najszybsze ładowanie i oddawanie jednego akumulatora
   FLOW = 6, // to samo dla zbiornika
   LOSS = { 1: 40, 2: 30 }, // tyle kratek kabla albo rury zjada jedną jednostkę
   N4 = [
@@ -337,7 +338,7 @@ export class Grid {
           for (const e of n.el)
             if (e.p.t === 'pompa') {
               const u = e.n[1] ? e.n[1].u : 0;
-              e.out = e.src && u >= LOWV ? e.max * u : 0;
+              e.out = e.src ? e.max * Math.max(SLOW, u >= LOWV ? u : 0) : 0;
               n.gen += e.out;
             } else if (e.E.tank && this.wx.rain > 0.1) n.gen += 0.6 * this.wx.rain; // deszczówka
         n.loss = n.use > 0 ? n.len / LOSS[b] : 0;
@@ -386,6 +387,7 @@ export class Grid {
   drive1(x, z) {
     const e = this.NE.get(key(x, z));
     if (!e) return 0;
+    if (e.p.t === 'pompa') return e.src ? Math.max(SLOW, e.n[1] ? e.n[1].u : 0) : 0; // bez prądu też działa, tylko wolno
     const n = e.n[e.p.t === 'sprinkler' || e.p.t === 'poidlo' ? 2 : 1];
     return n ? n.u : 0;
   }
@@ -410,9 +412,9 @@ export class Grid {
       t = !e.src
         ? 'za daleko od wody: postaw ją przy studni albo stawie'
         : a.u < LOWV
-          ? `brakuje prądu: ${volt(a)}`
+          ? `działa bez prądu, ale wolno: ${one(e.out || 0)} z ${one(e.max)}; ${pres(w)}. Z kablem da więcej`
           : `pompuje ${one(e.out || 0)} z ${one(e.max)}; ${pres(w)}, napięcie ${pr(a.u)}`;
-    else if (E.wet) t = !w.gen && w.u < LOWV ? 'brak wody: połącz rurą z pompą albo zbiornikiem' : pres(w);
+    else if (E.wet) t = !w.gen && w.u < LOWV ? 'brak wody (prądu nie potrzebuje): połącz rurą z pompą albo zbiornikiem' : pres(w);
     else t = !a.gen && a.u < LOWV ? 'brak prądu: połącz kablem z wiatraczkiem, panelem albo akumulatorem' : volt(a);
     return [PARTS[p.t].n, t];
   }

@@ -24,5 +24,5 @@ with sync_playwright() as p:
     # układanie od rury: zaczyna się obok i łączy
     field('Q:rura'); x=over(); g.mouse.move(x[0],x[1]+70); go(); print('obok:',q(S)); g.mouse.click(x[0],x[1]+70); go(); print('początek:',q(S)); g.mouse.click(x[0],x[1]+70,button='right'); go(); print('prawy kasuje początek:',q(S))
     g.mouse.click(x[0],x[1]+70); go(); g.mouse.move(x[0]-150,x[1]+100); go(); g.mouse.dblclick(x[0]-150,x[1]+100); go(); print('podwójne kliknięcie na końcu:',q(S))
-    g.mouse.click(x[0]+200,x[1]+150,button='right'); go(); print('prawy na pustym kończy:',q("W.build"))
+    print('tu leży:',q("W.NT.size")); g.mouse.click(x[0]+200,x[1]+320,button='right'); go(); print('prawy na pustym kończy:',q("W.build"))
     b.close()

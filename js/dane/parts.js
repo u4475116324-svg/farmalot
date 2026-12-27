@@ -298,7 +298,7 @@ export const PARTS = {
   },
   pompa: {
     n: 'Pompa',
-    d: 'Postaw przy studni albo stawie. Potrzebuje prądu i wtłacza wodę do rur. Ze stawu weźmie więcej niż ze studni.',
+    d: 'Postaw przy studni albo stawie. Wtłacza wodę do rur. Bez prądu wystarcza na jeden zraszacz, z prądem na kilka. Ze stawu weźmie więcej niż ze studni.',
     cat: 'Prąd i woda',
     pack: 1,
     price: 70,
@@ -368,7 +368,7 @@ export const PARTS = {
   },
   sprinkler: {
     n: 'Zraszacz',
-    d: 'Podlewa grządki dwie kratki dookoła. Potrzebuje wody z rury, a przy słabym ciśnieniu sięga bliżej.',
+    d: 'Podlewa grządki dwie kratki dookoła. Nie potrzebuje prądu, tylko wody z rury. Przy słabym ciśnieniu sięga bliżej.',
     cat: 'Prąd i woda',
     pack: 2,
     price: 50,

@@ -1019,7 +1019,7 @@ export class Game extends World {
     for (const q of this.live) {
       q.u = PARTS[q.p.t].need ? this.drive1(q.x, q.z) : 1;
       q.on = q.u >= LOWV;
-      if (q.led) q.led.material.color.set(q.u >= 0.85 ? '#5fe07a' : q.on ? '#ffb347' : '#e5342f');
+      if (q.led) q.led.material.color.set(q.u >= 0.85 ? (q.p.t === 'sprinkler' ? '#46b4f0' : '#5fe07a') : q.on ? '#ffb347' : '#e5342f');
       if (q.tick) q.tick(dt, t, q.on);
     }
     const force = this.cropT === 0; // ktoś zasiał, zebrał albo przebudował: rysuj uprawy od razu
