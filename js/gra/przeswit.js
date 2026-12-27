@@ -2,6 +2,7 @@
 import * as BL from '../grafika/buildings.js';
 import { U, clamp } from '../grafika/engine.js';
 
+const LOW = { studnia: 1, arena: 1 }; // niskie i małe: nie ma czego odsłaniać
 // czy na linii od gracza do kamery stoi budynek; dir: kierunek do kamery
 function covered(W, dir) {
   const m = W.me.G.position,
@@ -10,16 +11,16 @@ function covered(W, dir) {
     dz = dir.z / flat,
     up = dir.y / flat;
   for (const b of W.blds) {
-    if (b.s < 3) continue;
+    if (b.s < 3 || LOW[b.t]) continue;
     const [w, d] = BL.size(b.t, b.r),
       D = BL.def(b.t, b.lv),
       top = D.h + D.rh * 0.8;
     if (Math.abs(b.x + w / 2 - m.x) > 14 || Math.abs(b.z + d / 2 - m.z) > 14 || BL.inside(b, m.x, m.z, 0)) continue;
-    for (const o of [0, 0.35, -0.35])
+    for (const o of [0, 0.22, -0.22])
       for (let s = 0.2; 0.5 + s * up < top; s += 0.3) {
         const x = m.x + dx * s - dz * o,
           z = m.z + dz * s + dx * o;
-        if (x > b.x - 0.25 && x < b.x + w + 0.25 && z > b.z - 0.25 && z < b.z + d + 0.25) return true;
+        if (x > b.x - 0.08 && x < b.x + w + 0.08 && z > b.z - 0.08 && z < b.z + d + 0.08) return true;
       }
   }
   return false;

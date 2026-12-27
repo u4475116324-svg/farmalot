@@ -71,6 +71,14 @@ export class Player {
     me.G.rotation.y = this.look = -1.6;
     const xr = (this.xr = new THREE.MeshBasicMaterial({ color: '#ffc2d3', depthFunc: THREE.GreaterDepth, depthWrite: false })),
       ms = [];
+    // sylwetka tylko zza rzeczy, które stoją dalej przed graczem; to, co niesie w rękach, zostaje zwyczajne
+    xr.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader.replace(
+        '#include <project_vertex>',
+        '#include <project_vertex>\n gl_Position.z += projectionMatrix[2][2] * 1.3;',
+      );
+    };
+    xr.customProgramCacheKey = () => 'sylwetka';
     me.G.traverse((o) => o.isMesh && ms.push(o));
     for (const o of ms) {
       o.renderOrder = 2;
