@@ -273,6 +273,7 @@ export class Loads {
     const T = (B.p.st ||= {});
     let n = 0;
     for (const e of [...stuff(b)]) {
+      if (B.only && !(e[0] === 'goods' && B.only(e[1]))) continue;
       if (!SIZE[e[0]]) {
         this.take1(e[0], e[1], e[2]);
         b.l.splice(b.l.indexOf(e), 1);
@@ -288,7 +289,7 @@ export class Loads {
         if (e[2] <= 0) b.l.splice(b.l.indexOf(e), 1);
       } else b.n -= q;
     }
-    if (!n) return this.say('to', pl.id, `${B.n}: brak miejsca.`);
+    if (!n) return this.say('to', pl.id, B.only ? 'Silos przyjmuje tylko plony.' : `${B.n}: brak miejsca.`);
     if (b.l ? !b.l.length : b.n <= 0) this.dropLoad(b);
     if (B.b) this.tx('b');
     else this.tc(x, z);
@@ -341,7 +342,7 @@ export class Loads {
       n = 0;
     if (on[0] === 'b') {
       const w = this.veh(+on.slice(1));
-      if (!w || w.dr !== pl.id || !w.bk) return;
+      if (!w || !this.tows(pl, w) || !w.bk) return;
       v = w.bk.n * this.price(w.bk.k, w.bk.q ?? 0.5);
       w.bk = null;
       this.tx('v');
@@ -437,9 +438,9 @@ export class Loads {
     // opróżnia łyżkę: g na ziemię, c na wózek, b do skrzyni, p rozrzuca obornik po grządkach
     const v = this.veh(i),
       B = v && v.bk;
-    if (!B || v.dr !== pl.id) return;
-    const x = pl.x + Math.sin(pl.r) * 1.8,
-      z = pl.z + Math.cos(pl.r) * 1.8;
+    if (!B || !this.tows(pl, v)) return;
+    const tip = VEH[v.t].bulk,
+      [x, z] = tip ? this.back(v) : [pl.x + Math.sin(pl.r) * 1.8, pl.z + Math.cos(pl.r) * 1.8];
     if (w === 'c') {
       const u = this.veh(a);
       if (!u || Math.hypot(u.x - pl.x, u.z - pl.z) > 5) return;
@@ -457,7 +458,9 @@ export class Loads {
       if (!S || Math.hypot(pl.x - S.x, pl.z - S.z) > S.r + 3) return;
       const T = (S.p.st ||= {}),
         n = Math.min(B.n, FL(S.cap - bulk(T)));
+      if (S.only && !S.only(B.k)) return this.say('to', pl.id, 'Silos przyjmuje tylko plony.');
       if (n < 1) return this.say('to', pl.id, `${S.n}: brak miejsca.`);
+      if (S.silo) this.say('silo', S.x, S.z);
       stPut(T, 'goods', B.k, n, B.q);
       B.n -= n;
       if (S.b) this.tx('b');
@@ -480,9 +483,10 @@ export class Loads {
       this.addHeap(B.k, B.n, B.q ?? 0.5, ok ? x : pl.x, ok ? z : pl.z);
       B.n = 0;
     }
+    if (tip) this.say('tip', v.i);
     if (B.n < 1) v.bk = null;
     this.tx('v', 's');
-    this.say('fx', x, 0.7, z, 8, GOODS[B.k].c || '#7d5237', 1.1, 0.11);
+    if (!tip) this.say('fx', x, 0.7, z, 8, GOODS[B.k].c || '#7d5237', 1.1, 0.11);
   }
   poorPlots(x, z) {
     const l = [];
@@ -585,7 +589,11 @@ export class Loads {
     if (h && (h.p.f || 0) < h.cap - 4)
       return [{ ...A, label: 'Do koryta', sub: `${Math.ceil(h.p.f || 0)} z ${h.cap}`, time: 1, cmd: ['bagfeed', b.i, x, z] }, dn];
     const B = this.nearBoxAt(x, z);
-    if (B) return [{ ...A, label: 'Do środka', sub: B[2].n.toLowerCase(), time: 1, cmd: ['bagin', b.i, B[0], B[1]] }, dn];
+    if (B && (!B[2].only || (b.k && B[2].only(b.k))))
+      return [
+        { ...A, label: B[2].silo ? 'Do silosa' : 'Do środka', sub: B[2].n.toLowerCase(), time: 1, cmd: ['bagin', b.i, B[0], B[1]] },
+        dn,
+      ];
     return [dn, null];
   }
   scanLoader(v) {
@@ -603,11 +611,12 @@ export class Loads {
         dn = { ...A, label: 'Wysyp', sub: s, time: 0.6, cmd: ['tipb', v.i, 'g'] };
       if (this.atSale(5.5) && B.k !== 'dung') return [{ ...A, label: 'Sprzedaj', sub: s, time: 1, cmd: ['sellbags', 'b' + v.i] }, dn];
       const u = this.nearVeh(x, z, 2.2, (q) => VEH[q.t].hold > 0 || VEH[q.t].bulk > 0);
-      if (u) return [{ ...A, label: 'Na wózek', sub: s, time: 0.8, cmd: ['tipb', v.i, 'c', u.i] }, dn];
+      if (u) return [{ ...A, label: VEH[u.t].bulk ? 'Na przyczepę' : 'Na wózek', sub: s, time: 0.8, cmd: ['tipb', v.i, 'c', u.i] }, dn];
       const h = FEED.includes(B.k) && this.feeder(x, z);
       if (h && (h.p.f || 0) < h.cap - 4) return [{ ...A, label: 'Do koryta', sub: s, time: 0.8, cmd: ['bagfeed', -v.i, x, z] }, dn];
       const q = this.nearBoxAt(x, z);
-      if (q) return [{ ...A, label: 'Do środka', sub: s, time: 0.8, cmd: ['tipb', v.i, 'b', q[0], q[1]] }, dn];
+      if (q && (!q[2].only || q[2].only(B.k)))
+        return [{ ...A, label: q[2].silo ? 'Do silosa' : 'Do środka', sub: s, time: 0.8, cmd: ['tipb', v.i, 'b', q[0], q[1]] }, dn];
       if (B.k === 'dung' && this.poorPlots(x, z).length)
         return [{ ...A, label: 'Nawieź', sub: 'grządki przed łyżką', time: 0.8, cmd: ['tipb', v.i, 'p'] }, dn];
       return [dn, null];

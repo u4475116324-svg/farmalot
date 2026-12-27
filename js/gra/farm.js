@@ -914,9 +914,16 @@ export const Farm = {
       this.say('fx', x + 0.5, 0.4, z + 0.5, 4, '#f2c84f', 1.3, 0.09);
     }
   },
-  c_dump(pl, i) {
+  c_dump(pl, i, j) {
     const v = this.veh(i);
     if (!v || !v.tk || v.tk.n < 5) return;
+    const u = j && this.veh(j);
+    if (u && VEH[u.t].bulk && Math.hypot(u.x - v.x, u.z - v.z) < 5) {
+      // ze zbiornika prosto na wywrotkę
+      if (this.pour(u, v.tk, pl)) inc(this.st, 'bag');
+      this.tx('s');
+      return;
+    }
     const n = Math.min(20, v.tk.n);
     v.tk.n -= n;
     let x = v.x - Math.sin(v.r) * 2.4,
@@ -1308,6 +1315,7 @@ export const Farm = {
         this.VV.delete(i);
       }
     this.viewLoads();
+    this.viewSilo(dt, t);
   },
   viewFill(v, m, t) {
     // ile leży na taczce albo przyczepce: to, co na niej zostało, a gdy stoisz obok, wszystko ponad twój udźwig
@@ -1380,7 +1388,8 @@ export const Farm = {
           const B = n && !this.atSale(8) && this.nearBoxAt(tow.x, tow.z),
             l = B && this.s.bags.find((b) => b.on === 'v' + tow.i);
           if (l) A = { label: 'Do środka', sub: B[2].n.toLowerCase(), time: 1, cmd: ['bagin', l.i, B[0], B[1]] };
-        } else if (tow.t === 'cart') A = { label: 'Przyczepka', sub: `niesiesz ${bulk(this.v)} z ${this.bagMax()}`, time: 0, once: 1 };
+        } else if (VEH[tow.t].bulk) A = this.scanTipper(tow);
+        else if (tow.t === 'cart') A = { label: 'Przyczepka', sub: `niesiesz ${bulk(this.v)} z ${this.bagMax()}`, time: 0, once: 1 };
         else
           A = {
             label: this.low ? 'Podnieś' : 'Opuść',
@@ -1401,9 +1410,12 @@ export const Farm = {
       }
     }
     if (v.t === 'combine') {
-      const n = v.tk ? v.tk.n : 0;
-      A =
-        n >= 5
+      const n = v.tk ? v.tk.n : 0,
+        u = n >= 5 && this.nearVeh(m.x, m.z, 3.6, (q) => VEH[q.t].bulk > 0 && (!q.bk || q.bk.k === v.tk.k));
+      if (u) B = { label: 'Do big baga', time: 1.4, cmd: ['dump', v.i], once: 1 };
+      A = u
+        ? { label: 'Na przyczepę', sub: `ziarno ${n} z 60`, time: 1.4, cmd: ['dump', v.i, u.i], once: 1 }
+        : n >= 5
           ? { label: 'Wysyp', sub: `ziarno ${n} z 60`, time: 1.4, cmd: ['dump', v.i], once: 1 }
           : { label: 'Kombajn', sub: 'wjedź w dojrzałe zboże', time: 0, once: 1 };
     }
@@ -1422,7 +1434,19 @@ export const Farm = {
         c(g.x, g.z, 0.2, { label: 'Weź taczkę', sub: n ? `leży ${n}` : `udźwig +${S.hold}`, time: 0, cmd: ['push', v.i], once: 1 }, 0.5);
         continue;
       }
-      if (S.tow)
+      if (S.bulk) {
+        const k = this.tipKind(v);
+        c(
+          g.x,
+          g.z,
+          -0.2,
+          k
+            ? { label: 'Wsyp', sub: `${GOODS[k].n} ${this.s.goods[k]}`, time: 1, cmd: ['tipin', v.i], once: 1 }
+            : { label: S.n, sub: 'podepnij ciągnikiem', time: 0, run: () => this.app.info({ name: S.n, text: S.d }), once: 1 },
+          0.6,
+          v.bk ? { label: 'Weź', sub: `${GOODS[v.bk.k].n} ${v.bk.n}`, time: 0.8, cmd: ['tipout', v.i] } : null,
+        );
+      } else if (S.tow)
         c(
           g.x,
           g.z,

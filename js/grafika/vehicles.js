@@ -93,6 +93,15 @@ export const VEH = {
     cap: 4,
   },
   plough: { n: 'Pług', d: 'Podpięty do ciągnika orze pas trzech kratek.', price: 180, tow: 1, len: 1.25, rad: 0.5, wide: 3 },
+  tipper: {
+    n: 'Wywrotka',
+    d: 'Przyczepa z wysokimi burtami. Mieści 200 sztuk jednego plonu luzem albo obornika i sama się wysypuje: do silosa, na hałdę albo w Skupie.',
+    price: 380,
+    tow: 1,
+    len: 2.0,
+    rad: 0.75,
+    bulk: 200,
+  },
   baler: {
     n: 'Prasa do siana',
     d: 'Podpięta do ciągnika kosi trawę i zwija ją w baloty po 16 siana.',
@@ -291,6 +300,58 @@ export function vehicle(t) {
     const C = K.combine();
     G.add(C);
     G.drive0 = C.drive;
+  } else if (t === 'tipper') {
+    G.add(
+      part(
+        (g) => {
+          g.box(0, 0.34, 0, 0.6, 0.12, 2.0, DK);
+          g.box(0, 0.36, 1.45, 0.09, 0.09, 0.95, DK);
+          g.box(0, 0.05, 1.7, 0.07, 0.36, 0.07, DK);
+          g.box(0, 0.44, 0.35, 0.16, 0.12, 0.5, GRY);
+        },
+        0,
+        0,
+        0,
+      ),
+    );
+    W.push(wheel(G, 0.36, 0.24, -0.66, -0.3), wheel(G, 0.36, 0.24, 0.66, -0.3));
+    const P = new THREE.Group(),
+      D = new THREE.Group(),
+      H = heap('#e3b85c');
+    P.position.set(0, 0.5, -1.05);
+    D.position.set(0, 0.78, 0);
+    P.add(
+      part(
+        (g) => {
+          g.box(0, 0, 1.05, 1.42, 0.08, 2.1, '#3f7f33', { ch: 0.02 });
+          for (const s of [-1, 1]) {
+            g.box(s * 0.71, 0.06, 1.05, 0.07, 0.74, 2.1, '#4f9a3f', { ch: 0.02 });
+            for (let i = 0; i < 4; i++) g.box(s * 0.76, 0.06, 0.2 + i * 0.57, 0.05, 0.74, 0.08, '#3f7f33', { ch: 0 });
+          }
+          g.box(0, 0.06, 2.07, 1.42, 0.82, 0.07, '#4f9a3f', { ch: 0.02 });
+        },
+        0,
+        0,
+        0,
+      ),
+      D,
+      H,
+    );
+    D.add(part((g) => g.box(0, -0.72, -0.01, 1.4, 0.74, 0.07, '#4f9a3f', { ch: 0.02 }), 0, 0, 0));
+    G.add(P);
+    H.position.set(0, 0.06, 1.05);
+    G.fillB = (n, c) => {
+      H.visible = n > 0;
+      if (n > 0) {
+        H.scale.set(0.69, 0.5 + n * 1.05, 1.04);
+        H.paint(c);
+      }
+    };
+    G.tipB = (k) => {
+      P.rotation.x = -k * 0.75;
+      D.rotation.x = k * 1.15;
+    };
+    G.fillB(0);
   } else if (t === 'barrow') {
     G.add(barrow());
     const H = heap('#c9a06a');

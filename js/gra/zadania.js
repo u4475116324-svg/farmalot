@@ -99,6 +99,7 @@ export class Quests {
         () => '',
         () => (S.ex ? V3(18, 1.6, 5.2) : null),
       ],
+      ['Zbuduj silos przy nabrzeżu, wsyp plony i załaduj nimi statek', () => (s.bulk || 0) >= 1, () => '', null],
     ];
     if (this.auth)
       while (S.q < Q.length && Q[S.q][1]()) {

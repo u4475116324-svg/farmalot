@@ -31,6 +31,7 @@ Gra to zwykłe moduły JavaScript i Three.js. Nie ma kroku budowania: to, co le�
 | `pastwisko.js` | stan trawy (`s.gr`, kwadraty 4×4 m), zjadanie i odrastanie |
 | `potracenia.js` | ucieczka przed pojazdami i potrącenia |
 | `ladunki.js` | big bagi, baloty, palety, hałdy; widły i łyżka, taczka, przyczepka, prasa |
+| `silos.js` | wywrotka, silos, hurtowy załadunek statku (`s.blk`) |
 | `magazyn.js` | skrzynie, magazyn, ciężar torby i przekładanie rzeczy |
 | `badania.js` | lupa, gabinet i oko hodowcy |
 | `lina.js` | prowadzenie na linie, siodła, przypinanie zwierząt |

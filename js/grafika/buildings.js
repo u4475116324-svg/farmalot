@@ -126,6 +126,19 @@ export const DEF = {
     air: 1,
     open: [[], [], [], []],
   },
+  silo: {
+    w: 5,
+    d: 4,
+    h: 4.6,
+    rh: 1.3,
+    skin: 'stone',
+    c: '#dfe5e6',
+    c2: '#aab3b8',
+    roof: null,
+    floor: null,
+    air: 3,
+    open: [[], [], [], []],
+  },
   green: {
     w: 6,
     d: 5,
@@ -185,7 +198,42 @@ const SKIN = {
     if (y1 > 0.9) k.g.box((a + b) / 2, 0.85, -0.09, b - a, 0.06, 0.06, d.c);
   },
 };
+// silos: wieża z blachy, kosz zasypowy z kratą, słup elewatora
+function silo(k, what) {
+  const g = k.g,
+    X = 0.75,
+    Z = -0.1;
+  if (what === 'base') {
+    g.box(0, 0, 0, 4.9, 0.05, 3.9, '#b4b0ab', { ch: 0.02 });
+    g.cyl(X, 0.04, Z, 1.6, 1.55, 0.3, '#9f9c9a', 16);
+    g.box(-1.55, 0.05, 1.05, 1.75, 0.04, 1.6, '#3b3f42', { ch: 0 });
+    for (let i = 0; i < 8; i++) g.box(-2.3 + i * 0.215, 0.09, 1.05, 0.06, 0.03, 1.55, '#aab3b8', { ch: 0, ao: 0 });
+    for (const s of [-1, 1]) g.box(-1.55, 0.05, 1.05 + s * 0.83, 1.85, 0.09, 0.09, '#f2b92c', { ch: 0.02 });
+  } else if (what === 'frame') {
+    for (let i = 0; i < 8; i++)
+      g.box(X + Math.cos(i * 0.785) * 1.36, 0.3, Z + Math.sin(i * 0.785) * 1.36, 0.1, 4.2, 0.1, '#7d868b', { ry: -i * 0.785 });
+    for (const y of [1.4, 2.8, 4.3]) g.cyl(X, y, Z, 1.42, 1.42, 0.07, '#7d868b', 16);
+  } else if (what === 'wall') {
+    for (let i = 0; i < 9; i++) {
+      g.cyl(X, 0.32 + i * 0.47, Z, 1.42, 1.42, 0.42, i % 2 ? '#dfe5e6' : '#d2dadc', 18);
+      g.cyl(X, 0.73 + i * 0.47, Z, 1.46, 1.46, 0.07, '#b9c3c7', 18);
+    }
+    g.box(X + 0.95, 0.3, Z + 1.12, 0.05, 4.4, 0.05, '#7d868b', { ry: 0.7 });
+    g.box(X + 1.2, 0.3, Z + 0.86, 0.05, 4.4, 0.05, '#7d868b', { ry: 0.7 });
+    for (let i = 0; i < 12; i++) g.box(X + 1.075, 0.6 + i * 0.34, Z + 0.99, 0.36, 0.04, 0.04, '#7d868b', { ry: 0.8, ch: 0 });
+  } else {
+    g.cyl(X, 4.55, Z, 1.6, 0.35, 0.95, BEET, 18);
+    g.cyl(X, 5.48, Z, 0.36, 0.3, 0.2, '#fff4e6', 10);
+    for (const s of [-1, 1]) for (const q of [-1, 1]) g.box(-1.15 + s * 0.24, 0.05, Z + q * 0.24, 0.07, 6.1, 0.07, '#f2b92c', { ch: 0 });
+    for (let i = 0; i < 6; i++) g.box(-1.15, 0.9 + i, Z - 0.24, 0.5, 0.06, 0.05, '#d9971a', { ch: 0 });
+    g.box(-1.15, 6.0, Z, 0.8, 0.45, 0.72, '#f2b92c', { ch: 0.06 });
+    g.box(-0.2, 5.62, Z, 1.55, 0.24, 0.26, '#aab3b8', { rz: -0.32 });
+    g.box(1.95, 3.95, Z, 0.35, 0.3, 0.6, '#7d868b', { ch: 0.03 });
+    g.cyl(2, 4.1, Z, 0.2, 0.2, 0.3, '#4a5257', 9);
+  }
+}
 function wall(k, d, i, low) {
+  if (d.air === 3) return i ? null : silo(k, 'wall');
   if (d.air === 2) {
     const [cx, cz, ry, L] = sides(d.w - 0.2, d.d - 0.2)[i],
       n = Math.round(L / 1.5);
@@ -276,6 +324,7 @@ function wall(k, d, i, low) {
   });
 }
 function roof(k, d) {
+  if (d.air === 3) return silo(k, 'roof');
   const { g, w, q } = k,
     W = d.w,
     D = d.d,
@@ -324,6 +373,7 @@ function roof(k, d) {
   }
 }
 function frame(k, d) {
+  if (d.air === 3) return silo(k, 'frame');
   if (d.air === 2) {
     for (let i = 0; i < 4; i++) {
       const [cx, cz, ry, L] = sides(d.w - 0.2, d.d - 0.2)[i];
@@ -352,6 +402,7 @@ function frame(k, d) {
   g.box(0, H + d.rh - 0.06, 0, 0.14, 0.14, D + 0.2, '#c99762');
 }
 function base(k, d) {
+  if (d.air === 3) return silo(k, 'base');
   const g = k.g;
   if (d.air === 2) {
     g.box(0, -0.05, 0, d.w, 0.09, d.d, '#e8cf94', { ch: 0.03, j: 0 });
@@ -611,6 +662,7 @@ const ROOM = {
     },
     [],
   ],
+  silo: [() => {}, []],
   green: [
     (k) => {
       k.g.box(2.5, 0, 1.9, 0.5, 0.7, 0.5, '#4b93b8');
@@ -719,6 +771,10 @@ export function house(t) {
     shut = mesh(whole('caly' + t, [pc.base, pc.room, ...pc.f, pc.roof]));
   H.add(shut, G);
   G.visible = false;
+  if (d.air === 3) {
+    H.remove(G);
+    return { G: H, inside: G, shut: G, walls: [], leaves: [], d };
+  }
   G.add(mesh(pc.base), mesh(pc.room));
   const walls = [];
   for (let i = 0; i < 4; i++) {
@@ -792,27 +848,32 @@ export function rects(b) {
     o = d.air ? 0 : d.open[0].find((q) => q.door).w / 2,
     t = 0.22,
     L =
-      d.air === 2
+      d.air === 3
         ? [
-            [-W, -D, W, -D + t],
-            [-W, -D, -W + t, D],
-            [W - t, -D, W, D],
-            [-W, D - t, -1.5, D],
-            [1.5, D - t, W, D],
-            [-1.5, D - t, 1.5, D, 1],
-            ...ROOM.arena[1].map((q) => [...q, 0, 0.55]),
+            [-0.55, -1.4, 2.05, 1.2],
+            [-1.45, -0.42, -0.85, 0.22],
           ]
-        : d.air
-          ? [[-W, -D, W, -D + t], ...[-W, -W / 3, W / 3, W].map((x) => [x - 0.16, D - 0.3, x + 0.16, D])]
-          : [
-              [-W, D - t, -o, D],
-              [o, D - t, W, D],
-              [W - t, -D, W, D],
+        : d.air === 2
+          ? [
               [-W, -D, W, -D + t],
               [-W, -D, -W + t, D],
-              [-o, D - t, o, D, 1],
-              ...ROOM[b.t][1],
-            ];
+              [W - t, -D, W, D],
+              [-W, D - t, -1.5, D],
+              [1.5, D - t, W, D],
+              [-1.5, D - t, 1.5, D, 1],
+              ...ROOM.arena[1].map((q) => [...q, 0, 0.55]),
+            ]
+          : d.air
+            ? [[-W, -D, W, -D + t], ...[-W, -W / 3, W / 3, W].map((x) => [x - 0.16, D - 0.3, x + 0.16, D])]
+            : [
+                [-W, D - t, -o, D],
+                [o, D - t, W, D],
+                [W - t, -D, W, D],
+                [-W, -D, W, -D + t],
+                [-W, -D, -W + t, D],
+                [-o, D - t, o, D, 1],
+                ...ROOM[b.t][1],
+              ];
   return L.map((q) => {
     const [ax, az] = toWorld(b, q[0], q[1]),
       [bx, bz] = toWorld(b, q[2], q[3]);

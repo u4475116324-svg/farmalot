@@ -25,7 +25,7 @@ const nat = (t) => t.startsWith('t_') || t === 'rock' || t === 'stump' || t === 
   num = (v, d = 0) => (Number.isFinite(+v) ? +v : d),
   inHome = (x, z) => x >= -H && x < H && z >= -H && z < H,
   grid = (v) => FL((v + H) / N);
-const HARD = { name: 1, order: 1, sell: 1, sells: 1, sellani: 1, sellbags: 1, buy: 1, nap: 1, place: 1, take: 1, site: 1 },
+const HARD = { name: 1, order: 1, sell: 1, sells: 1, sellani: 1, sellbags: 1, bulk: 1, buy: 1, nap: 1, place: 1, take: 1, site: 1 },
   XZ0 = {
     stow: 1,
     till: 1,
@@ -139,6 +139,8 @@ export function unbox(s) {
     else if (SHOP[p.t]) give(p.t, p.n, p.d);
   s.pal = [];
   s.order = null;
+  if (s.blk) s.coins += s.blk.v | 0;
+  s.blk = null;
   s.first = 0;
   return n;
 }
@@ -508,7 +510,17 @@ export const Dock = {
       if (VEH[v.t] && ok(v)) {
         const i = nx();
         id.set(v.i, i);
-        this.s.veh.push({ ...v, i, x: v.x + X, z: v.z + Z, r: num(v.r), dr: null, pu: null, f: peer });
+        this.s.veh.push({
+          ...v,
+          ...(v.bk && !GOODS[v.bk.k] ? { bk: null } : {}),
+          i,
+          x: v.x + X,
+          z: v.z + Z,
+          r: num(v.r),
+          dr: null,
+          pu: null,
+          f: peer,
+        });
       }
     for (const v of this.s.veh) if (v.f === peer) v.h = v.h ? id.get(v.h) || null : null;
     for (const b of li(d.bags, 40))

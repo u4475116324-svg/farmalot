@@ -1319,6 +1319,54 @@ export const pallet = (k) => {
   for (const z of [-0.38, 0, 0.38]) g.box(0, 0, z, 1.02, 0.09, 0.13, DWOOD);
   for (let i = 0; i < 5; i++) g.box(-0.42 + i * 0.21, 0.09, 0, 0.17, 0.05, 0.96, '#d3a06c');
 };
+// rękaw silosa: rura wysuwana teleskopowo nad ładownię, z lejem na końcu
+export function siloBoom() {
+  const G = new THREE.Group(),
+    P = [
+      part((g) => g.box(1.65, -0.13, 0, 3.5, 0.3, 0.3, '#f2b92c', { ch: 0.05 }), 0, 0, 0),
+      part((g) => g.box(-1.6, -0.09, 0, 3.4, 0.22, 0.22, '#ffd15c', { ch: 0.04 }), 0, 0, 0),
+      part(
+        (g) => {
+          g.box(-1.5, -0.05, 0, 3.2, 0.15, 0.15, '#e6ecef', { ch: 0.03 });
+          g.box(0, -0.3, 0, 0.34, 0.46, 0.34, '#4a5257', { ch: 0.05 });
+          g.cyl(0, -1.25, 0, 0.17, 0.13, 1, '#c9d2d6', 9);
+        },
+        0,
+        0,
+        0,
+      ),
+    ];
+  G.add(...P);
+  G.set = (a, r) => {
+    G.rotation.y = a;
+    P[2].position.x = r;
+    P[1].position.x = 3.3 + Math.max(0, r - 3.3) * 0.5;
+  };
+  G.set(Math.PI / 2, 3.4);
+  return G;
+}
+// kubełki elewatora i wskaźnik, ile jest w środku
+export function siloLift() {
+  const G = new THREE.Group(),
+    q = [];
+  for (let i = 0; i < 7; i++) {
+    const m = part((g) => g.box(0, 0, 0, 0.3, 0.2, 0.24, '#e07a2e', { ch: 0.03 }), -1.15, 0, 0);
+    q.push(m);
+    G.add(m);
+  }
+  const bar = part((g) => g.box(0, 0, 0, 0.2, 1, 0.07, '#f2b92c', { ch: 0 }), 0.75, 0.5, 1.36),
+    bg = part((g) => g.box(0, 0, 0, 0.32, 3.7, 0.05, '#4a5257', { ch: 0.02 }), 0.75, 0.42, 1.33);
+  G.add(bar, bg);
+  let p = 0;
+  G.run = (dt, on, n) => {
+    if (on) p = (p + dt * 0.55) % 1;
+    q.forEach((m, i) => (m.position.y = 0.2 + (((i + p * 7) / 7) % 1) * 5.8));
+    bar.visible = n > 0.004;
+    bar.scale.y = Math.max(0.02, n * 3.55);
+  };
+  G.run(0, 0, 0);
+  return G;
+}
 export function ship() {
   // statek towarowy, dziób w stronę +z, y=0 to lustro wody
   const G = new THREE.Group(),

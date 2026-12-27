@@ -15,6 +15,7 @@ import { plant, seedName } from '../genetyka/plants.js';
 import { look } from '../genetyka/genes.js';
 import { PORT } from './dock.js';
 import { loadName } from './ladunki.js';
+import { bulk } from './magazyn.js';
 import { R, key, FL, H, SPOTS, small, tree, xz, HOUSE } from './wspolne.js';
 
 // czynności, po których przybywa rzeczy do niesienia
@@ -721,6 +722,27 @@ export class Player {
         for (const v of [d + 0.6, 1.3]) {
           const [x, z] = BL.toWorld(b, 0, v);
           c(x, z, 0.3, { label: 'Gabinet', sub: 'zbadaj geny', time: 0, run: () => this.app.open('flock', 'lab'), once: 1 }, 0.6);
+        }
+      } else if (b.t === 'silo') {
+        for (const [u, v] of [
+          [-1.6, 2.3],
+          [0.7, 1.6],
+          [-2.8, 1],
+        ]) {
+          const [x, z] = BL.toWorld(b, u, v);
+          c(
+            x,
+            z,
+            0.35,
+            {
+              label: 'Silos',
+              sub: `w środku ${bulk(b.st)}`,
+              time: 0,
+              run: () => this.app.open('box', BL.centre(b).map(Math.floor)),
+              once: 1,
+            },
+            0.9,
+          );
         }
       } else if (b.t === 'store') {
         const d = BL.DEF.store.d / 2;

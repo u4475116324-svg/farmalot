@@ -17,6 +17,7 @@ import { Exams } from './badania.js';
 import { Crashes } from './potracenia.js';
 import { Pasture } from './pastwisko.js';
 import { Loads } from './ladunki.js';
+import { Silos } from './silos.js';
 import { VEH } from '../grafika/vehicles.js';
 import { flushFauna } from '../grafika/fauna.js';
 import { plant, tintable, MP } from '../genetyka/plants.js';
@@ -545,6 +546,7 @@ export class Game extends World {
     ];
   }
   okSite(t, x, z, r) {
+    if (t === 'silo' && !(r % 4 === 0 && this.siloSpot(x, z))) return false;
     const [w, d] = BL.size(t, r);
     for (let i = 0; i < w; i++)
       for (let j = 0; j < d; j++) {
@@ -1012,6 +1014,7 @@ for (const part of [
   Crashes,
   Pasture,
   Loads,
+  Silos,
 ]) {
   const { constructor: _, ...d } = Object.getOwnPropertyDescriptors(part.prototype);
   Object.defineProperties(Game.prototype, d);

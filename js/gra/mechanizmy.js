@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import * as K from '../grafika/models.js';
 import { bulk } from './magazyn.js';
+import { heap } from '../grafika/vehicles.js';
 import { Geo, SEA, clamp, lerp, smooth, turnTo } from '../grafika/engine.js';
 import { PARTS, Batch, model, cargo } from '../dane/parts.js';
 import { GOODS, worth } from '../dane/data.js';
@@ -308,12 +309,25 @@ export class Machines {
   initShip() {
     const S = (this.ship = { G: K.ship(), st: 'away', t: 0, q: [], x: 21.75 });
     this.root.add(S.G);
+    {
+      // plony wsypane do ładowni
+      const h = heap('#e3b85c');
+      h.position.set(0, 0.93, 1.1);
+      h.visible = false;
+      S.G.add(h);
+      S.G.cargo = (n, c) => {
+        h.visible = n > 0;
+        if (n <= 0) return;
+        h.paint(c);
+        h.scale.set(0.5 + 0.75 * n, 0.4 + 0.9 * n, 0.6 + 1.3 * n);
+      };
+    }
     S.G.position.set(S.x, SEA, -70);
     S.G.hook(...REST);
-    if (this.s.order) {
+    if (this.s.order || this.s.blk) {
       S.st = 'in';
       S.t = this.s.first ? 0.3 : 0;
-      S.q = this.s.order;
+      S.q = this.s.order || [];
       this.s.first = 0;
     }
     if (this.s.sh) {
@@ -343,8 +357,10 @@ export class Machines {
     S.t += dt / (S.st === 'in' ? 13 : S.st === 'out' ? 12 : 1);
     if (S.st === 'away') {
       G.visible = false;
-      if (S.next) {
-        S.q = S.next;
+      G.cargo(0);
+      S.ld = S.bm = 0;
+      if (S.next || (this.auth && this.s.blk)) {
+        S.q = S.next || [];
         S.next = null;
         S.st = 'in';
         S.t = 0;
@@ -398,8 +414,10 @@ export class Machines {
         if (S.fo < 1) return;
         S.last = null;
       }
+      if (!c && this.loadBulk(dt)) return;
       if (!c) {
         S.st = 'out';
+        S.ld = 0;
         S.fo = 0;
         S.t = 0;
         if (this.auth) {

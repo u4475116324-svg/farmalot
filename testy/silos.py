@@ -1,0 +1,24 @@
+# wywrotka, silos i hurtowy załadunek statku
+import os
+from playwright.sync_api import sync_playwright
+os.makedirs('obrazy',exist_ok=True)
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
+    g=b.new_page(viewport={'width':520,'height':760}); g.route('**/fonts.g*/**',lambda r:r.abort()); g.on('pageerror',lambda e:print('ERR',str(e)[:900])); g.on('console',lambda m:print('C',m.text[:700]) if m.type=='error' and 'net::' not in m.text and '404' not in m.text else 0); g.add_init_script('window.__manual=1'); g.goto('http://localhost:8099/index.html',wait_until='load'); g.wait_for_function('window.__k'); g.evaluate(open('pomoc/g0.js').read()+';0')
+    H=open('ladunki.py').read(); H=H[H.index('g.evaluate("""')+14:]; H=H[:H.index('""")')]; g.evaluate(H)
+    q=lambda s:g.evaluate(s); shot=lambda n:(q("__k.draw()"),g.screenshot(path=f'obrazy/sil{n}.png'))
+    print('miejsce na silos:',q("""(()=>{N0();const o=[];for(const [x,z] of [[11,-3],[10,-5],[4,-3],[11,1],[11,5]])o.push([x,z,W.okSite('silo',x,z,0),W.okSite('silo',x,z,1)].join());return o.join(' | ')})()"""))
+    print('budowa:',q("""(()=>{N0();W.s.plans.silo=1;W.s.mat={wood:60,stone:60};W.send('site','silo',11,-4,0);st(4);const b=W.s.bld.find(b=>b.t==='silo');window.SI=b.i;W.me.G.position.set(9.5,0,-1);const o=[];for(let i=0;i<60&&b.s<4;i++){W.send('deliver',b.i);W.send('work',b.i);st(1);if(i%8==0)o.push(b.s)}o.push('etap '+b.s,JSON.stringify(W.s.mat));__k.goal().zoom=1;st(8);return o.join(' ')})()""")); shot(0)
+    print('ściany:',q("[[13.2,-2.1],[10,-1],[10.3,-1],[12.3,-1.4],[9.8,-2.1],[10,-2]].map(([x,z])=>W.free(x+1.5,z,.3,3)).join()"))
+    print('wywrotka:',q("""(()=>{window.TP=G.veh('tipper',-1,4.6,0);window.V=inn('tractor',-1,8,0);at(-1,7.6,0);const o=[lb()];o.push(go(),lb());W.s.goods={wheat:35,corn:8};W.send('out',V);st(3);at(.6,4.6,-1.57);o.push(lb(),go(),lb());const j=W.addLoad({ty:'heap',k:'wheat',n:80,q:.8},4,8);const l=G.veh('loader',4,4,0);at(4,3,0);W.send('in',l);st(3);W.send('vtool',l);st(3);F=[0,3];st(50);F=[0,0];st(8);o.push(JSON.stringify(W.veh(l).bk));const T=W.VV.get(TP).G.position;at(T.x+1.9+1.75-.4,T.z,-1.57);o.push(lb(),go(),lb(),JSON.stringify(W.veh(TP).bk));return o.join(' ; ')})()""")); shot(1)
+    print('kombajn na wywrotkę:',q("""(()=>{const o=[];W.send('out',W.drv().i);st(3);const T=W.VV.get(TP).G.position;const c=inn('combine',T.x-2.6,T.z,0);W.veh(c).tk={k:'wheat',n:50,q:.6};st(3);o.push(lb(),go(),JSON.stringify([W.veh(c).tk,W.veh(TP).bk]));W.send('out',c);st(2);W.s.veh.splice(W.s.veh.findIndex(v=>v.i===c),1);return o.join(' ; ')})()"""))
+    print('do silosa:',q("""(()=>{const o=[];W.veh(TP).bk.n=180;at(-2.6,7,0);W.send('in',V);st(4);o.push(!!W.drv());W.s.veh=W.s.veh.filter(v=>v.i===V||v.i===TP);const g=W.VV.get(TP).G.position;at(6.7,-.8,-1.57);g.x=9.3;g.z=-.8;st(6);o.push(lb());const a=W.act;W.begin(a);st(24);return o.join(' ; ')})()""")); shot(2)
+    print(q("""(()=>{st(20);__k.draw();return ''})()""")); shot(3)
+    print(q("""(()=>{st(60);return JSON.stringify([W.veh(TP).bk||0,W.s.bld.find(b=>b.i===SI).st,lb()])})()"""))
+    print('na ziemię:',q("""(()=>{const o=[];W.veh(TP).bk={k:'corn',n:130,q:.5};at(0,4,1.57);st(8);o.push(lb(),go());st(50);o.push(L());at(W.saleAt[0]-3,W.saleAt[1]-2,0);st(4);W.veh(TP).bk={k:'corn',n:100,q:.5};st(2);o.push(lb());const m=W.s.coins;go();o.push('+'+(W.s.coins-m));return o.join(' ; ')})()"""))
+    print('okno silosa:',q("""(()=>{W.send('out',V);st(3);const b=W.s.bld.find(b=>b.i===SI);b.st.goods.corn=300;b.st.gq.corn=.5;W.s.goods={wheat:20,egg:5,carrot:10};W.s.st&&0;at(9.4,1.2,3.1);st(4);const o=[lb()];W.begin(W.act);st(8);o.push([...document.querySelectorAll('#bxL button')].slice(0,8).map(e=>e.textContent).join(' / '));return o.join(' ; ')})()""")); shot(4)
+    print('zamówienie:',q("""(()=>{const e=[...document.querySelectorAll('#bxL button')].find(e=>e.textContent.startsWith('Zabierz'));const m=W.s.coins;window.M0=m;e.click();st(3);W.me.G.position.set(15.4,0,2.6);return JSON.stringify([W.ship.st,W.s.blk,document.querySelector('#toast').textContent])})()"""))
+    for i,n in enumerate([270,30,40,100,60,40,30]): print(i,q(f"(()=>{{st({n});return [W.ship.st,'załadunek',(W.ship.ld||0).toFixed(2),'rękaw',(W.ship.bm||0).toFixed(2),'monety',W.s.coins-M0,JSON.stringify(W.s.blk||0)].join(' ')}})()")); shot(5+i)
+    print('zapis w trakcie:',q("""(()=>{const b=W.s.bld.find(b=>b.i===SI);st(400);b.st={goods:{wheat:200},gq:{wheat:.5}};W.send('bulk',SI,'*');st(300);const s=W.dump();const m=W.s.coins;return JSON.stringify([W.ship.st,s.blk,s.coins])})()"""))
+    print(q("(()=>{W.save();const m=W.s.coins;__k.load('gra');const X=__k.W;const o=[X.ship.st,JSON.stringify(X.s.blk)];for(let i=0;i<900&&X.s.blk;i++)__k.step(.05);o.push('dopłata '+(X.s.coins-m),X.ship.st);return o.join(' ')})()"))
+    b.close()

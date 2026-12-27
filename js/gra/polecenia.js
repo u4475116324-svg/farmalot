@@ -88,7 +88,9 @@ export class Commands {
         this.lure = a[1];
         if (!this.job) this.me.setTool(a[1] ? 'G:' + a[1] : null);
       }
-    } else if (t === 'bump') {
+    } else if (t === 'tip') this.tipSeen(a[0]);
+    else if (t === 'silo') this.tipSeen(-1, a);
+    else if (t === 'bump') {
       if (a[0] === this.myId) {
         this.vs *= a[1];
         this.va = 0;

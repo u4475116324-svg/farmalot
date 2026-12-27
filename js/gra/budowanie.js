@@ -66,7 +66,11 @@ export class Building {
     const [t, k] = this.sel.split(':');
     if (t === 'P') {
       if (!this.okSite(k, x, z, this.rot)) {
-        this.app.toast('Tu się nie zmieści. Potrzeba pustego, równego miejsca.');
+        this.app.toast(
+          k === 'silo'
+            ? 'Silos musi stać przy nabrzeżu, wejściem w stronę zagród, na pustym miejscu. Podejdź bliżej portu.'
+            : 'Tu się nie zmieści. Potrzeba pustego, równego miejsca.',
+        );
         return;
       }
       this.send('site', k, x, z, this.rot);

@@ -500,6 +500,15 @@ export const BUILDS = {
     need: [{ stone: 6 }, { wood: 10 }, { wood: 8 }, { wood: 6 }],
     work: 3,
   },
+  silo: {
+    n: 'Silos',
+    d: 'Mieści 2000 sztuk plonów. Wsypiesz do niego całą wywrotkę, a statek zabierze ładunek hurtem i zapłaci o jedną piątą więcej niż Skup. Musi stać przy nabrzeżu.',
+    w: 5,
+    d2: 4,
+    price: 320,
+    need: [{ stone: 14 }, { wood: 8, stone: 4 }, { stone: 12 }, { wood: 10 }],
+    work: 4,
+  },
   workshop: {
     n: 'Warsztat',
     d: 'Przy stole zrobisz narzędzia z drewna i kamienia zamiast je kupować.',

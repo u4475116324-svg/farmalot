@@ -54,6 +54,8 @@ Pokój działa, dopóki gospodarz ma grę otwartą i na wierzchu. Gospodarzem na
 - **Maszyny:** ciągnik ciągnie pług, siewnik i przyczepę; kombajn kosi pszenicę i kukurydzę do big bagów.
 - **Prasa do siana** za ciągnikiem kosi trawę i zostawia baloty po 16 siana.
 - **Ładowarka** ma widły i łyżkę, zmieniasz je małym przyciskiem. Widły podnoszą baloty, palety i big bagi: na przyczepę, do magazynu, do koryta albo na ziemię. Łyżka sama zbiera obornik i hałdy, w które wjedziesz, a potem wysypuje je na ziemię, na wózek, do skrzyni albo rozrzuca obornik po grządkach.
+- **Wywrotka:** przyczepa z wysokimi burtami na 200 sztuk jednego plonu luzem. Zasypiesz ją z kombajnu, łyżką albo z torby, a wysypiesz do silosa, na hałdę albo w Skupie.
+- **Silos** stawiasz przy nabrzeżu. Mieści 2000 plonów. W jego oknie wzywasz statek, który zabiera ładunek rękawem prosto do ładowni i płaci o 20% więcej niż Skup.
 - **Palety:** skrzynie i materiały ze statku można podnieść razem z paletą. W torbie jest też przycisk, który odkłada zapasy na nową paletę.
 - **Rękami** podniesiesz balot i wskoczysz z nim na przyczepę.
 

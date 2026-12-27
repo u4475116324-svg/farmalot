@@ -18,12 +18,13 @@ import { check } from './genetyka/cert.js';
 import { light, paint, smoothKey } from './gra/time.js';
 import * as TEST from './testowe/klucz.js';
 import { KINDS4, bulk } from './gra/magazyn.js';
+import { MINB } from './gra/silos.js';
 import { offers, THEMES, WAY, XB, SNACK } from './gra/wild.js';
 import { slot, unbox, homePart, MAXSLOT, slotKey } from './gra/dock.js';
 import { slug, lobby } from './siec/room-p2p.js';
 
 const UI = { n: 0 }; // ile razy zmieniło się coś na przyciskach i paskach
-const VER = '0.20.0',
+const VER = '0.21.0',
   $ = (id) => document.getElementById(id),
   cv = $('c'),
   // zmiana napisu albo widoczności każe telefonowi malować przycisk od nowa, więc ruszam stronę tylko wtedy, gdy coś się naprawdę zmienia
@@ -1987,11 +1988,44 @@ function nearBox() {
     }
   return b;
 }
+// hurtowy odbiór plonów z silosa
+function shipBulk(b) {
+  const e = el('section', 'half'),
+    q = W.s.blk;
+  e.append(el('h2', '', 'Statek po plony'));
+  if (q) {
+    e.append(el('p', '', `Statek zabiera ${q.n} sztuk i zapłaci ${q.v} monet po załadunku.`));
+    return e;
+  }
+  const all = W.bulkOffer(b),
+    g = el('div', 'opts');
+  e.append(
+    el(
+      'p',
+      'mut',
+      all.n < MINB
+        ? `Zgromadź co najmniej ${MINB} sztuk, a statek przypłynie i zapłaci o 20% więcej niż Skup.`
+        : 'Statek przypłynie i zapłaci o 20% więcej niż Skup.',
+    ),
+  );
+  for (const k of ['*', ...(all.l.length > 1 ? all.l.map((x) => x[0]) : [])]) {
+    const o = k === '*' ? all : W.bulkOffer(b, k);
+    if (o.n < MINB) continue;
+    const c = el('button', '', k === '*' ? 'Zabierz wszystko' : goodName(k));
+    c.append(el('small', '', `${o.n} sztuk za ${o.v} monet`));
+    c.onclick = () => {
+      if (W.send('bulk', b.i, k)) openSheet(null);
+    };
+    g.append(c);
+  }
+  if (g.children.length) e.append(g);
+  return e;
+}
 function boxUi(force) {
   const B = boxCell && W.boxAt(...boxCell),
     T = B && (B.p.st || {});
   if (!B) return openSheet(null);
-  const key = JSON.stringify([T, boxN, KINDS4.map((t) => W.v[t])]);
+  const key = JSON.stringify([T, W.s.blk, boxN, KINDS4.map((t) => W.v[t])]);
   if (key === boxKey && !force) return;
   boxKey = key;
   $('bxH').textContent = B.n;
@@ -2021,18 +2055,20 @@ function boxUi(force) {
     };
     seg.append(e);
   }
-  btn2('Dołóż do swoich', 'to, co już tu leży', W.matching(T));
-  btn2('Odłóż zapasy', 'zostaw podręczne', W.surplus());
+  const fit = (l) => (B.only ? l.filter((e) => e[0] === 'goods' && B.only(e[1])) : l);
+  if (!B.silo) btn2('Dołóż do swoich', 'to, co już tu leży', fit(W.matching(T)));
+  btn2(B.silo ? 'Wsyp plony' : 'Odłóż zapasy', 'zostaw podręczne', fit(W.surplus()));
   if (Object.keys(W.needs()).length) btn2('Weź na budowę', 'brakujące materiały', W.forSite(T), 1);
-  btn2('Weź wszystko', 'do torby', W.all(T), 1);
+  btn2('Weź wszystko', 'ile udźwigniesz', W.all(T), 1);
   const cap = el('p', 'mut', `Zajęte ${bulk(T)} z ${B.cap}. Dotknij rzeczy, żeby ją przełożyć.`),
     up = el('section', 'half'),
     dn = el('section', 'half');
   up.append(el('h2', '', 'W środku'));
   if (!tiles(up, T, KINDS4, tap(1))) up.append(el('p', 'mut', 'Pusto.'));
   dn.append(el('h2', '', 'W torbie'), weight());
-  if (!tiles(dn, W.v, KINDS4, tap(0))) dn.append(el('p', 'mut', 'Pusto. Narzędzia zawsze zostają przy tobie.'));
-  L.replaceChildren(fast, seg, cap, up, dn);
+  const mine = B.only ? { goods: Object.fromEntries(Object.entries(W.v.goods).filter(([k]) => B.only(k))), gq: W.v.gq } : W.v;
+  if (!tiles(dn, mine, KINDS4, tap(0))) dn.append(el('p', 'mut', 'Pusto. Narzędzia zawsze zostają przy tobie.'));
+  L.replaceChildren(...(B.silo ? [shipBulk(B.b)] : []), fast, seg, cap, up, dn);
   L.scrollTop = at;
 }
 

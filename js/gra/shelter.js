@@ -353,5 +353,5 @@ export const Shelter = {
 };
 export const cosy = (W, a) => {
   const b = W.bAt(a.x, a.z, 0.05);
-  return !!b && b.s >= 4 && b.t !== 'arena' && b.t !== 'shed';
+  return !!b && b.s >= 4 && b.t !== 'arena' && b.t !== 'shed' && b.t !== 'silo';
 };

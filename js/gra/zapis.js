@@ -214,7 +214,7 @@ export class Saving {
         .filter((v) => VEH[v.t])
         .map((v) => {
           const o = old.get(v.i);
-          v = { dr: null, h: null, tk: null, sv: 0, ...v };
+          v = { dr: null, pu: null, h: null, tk: null, at: null, bk: null, st: null, sv: 0, ...v }; // puste pola nie przychodzą
           if (v.svl) v.sv = this.t + v.svl;
           return o ? Object.assign(o, v) : v;
         });

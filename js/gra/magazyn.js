@@ -2,6 +2,7 @@
 // Schowek trzyma rzeczy w polu st: { goods, gq, seeds, mat, inv }, tak samo jak torba (this.s albo this.v).
 import * as BL from '../grafika/buildings.js';
 import { VEH } from '../grafika/vehicles.js';
+import { CROPS } from '../dane/data.js';
 import { clamp } from '../grafika/engine.js';
 import { inc } from './wspolne.js';
 
@@ -28,9 +29,10 @@ export class Storage {
   boxAt(x, z) {
     const p = this.at(x, z);
     if (p && p.t === 'chest') return { p, cap: CHEST, n: 'Skrzynia', x: x + 0.5, z: z + 0.5, r: 3.6 };
-    const b = this.s.bld.find((q) => q.t === 'store' && q.s >= 4 && BL.inside(q, x + 0.5, z + 0.5, 0));
+    const b = this.s.bld.find((q) => (q.t === 'store' || q.t === 'silo') && q.s >= 4 && BL.inside(q, x + 0.5, z + 0.5, 0));
     if (!b) return null;
     const [X, Z] = BL.centre(b);
+    if (b.t === 'silo') return { p: b, cap: 2000, n: 'Silos', x: X, z: Z, r: 6, b, silo: 1, only: (k) => !!CROPS[k.replace('*', '')] };
     return { p: b, cap: STORE, n: 'Magazyn', x: X, z: Z, r: 6, b };
   }
   // torba jest wspólna dla ludzi z jednej wyspy, więc im was więcej, tym więcej uniesiecie
@@ -48,23 +50,21 @@ export class Storage {
     if (!B || !Array.isArray(l) || Math.hypot(pl.x - B.x, pl.z - B.z) > B.r + 1.5) return;
     const S = this.s,
       T = (B.p.st ||= {});
-    let free = B.cap - bulk(T),
+    let free = back ? Math.max(0, this.bagMax(this.cf) - bulk(S)) : B.cap - bulk(T),
       n = 0,
       full = 0;
     for (const e of l.slice(0, 200)) {
       if (!Array.isArray(e)) continue;
       const [t, k] = e;
-      if (!KINDS4.includes(t) || typeof k !== 'string') continue;
+      if (!KINDS4.includes(t) || typeof k !== 'string' || (!back && B.only && !(t === 'goods' && B.only(k)))) continue;
       const from = back ? T : S,
         to = back ? S : T;
       if (!from[t] || !Object.hasOwn(from[t], k)) continue;
       let q = Math.min(Math.floor(+e[2]) || 0, from[t][k]);
-      if (!back) {
-        const m = Math.floor((free + 1e-6) / SIZE[t]);
-        if (q > m) {
-          q = m;
-          full = 1;
-        }
+      const m = Math.floor((free + 1e-6) / SIZE[t]);
+      if (q > m) {
+        q = m;
+        full = 1;
       }
       if (q < 1) continue;
       to[t] ||= {};
@@ -76,10 +76,10 @@ export class Storage {
       inc(from[t], k, -q);
       inc(to[t], k, q);
       if (!from[t][k] && t === 'goods' && from.gq) delete from.gq[k];
-      if (!back) free -= q * SIZE[t];
+      free -= q * SIZE[t];
       n += q;
     }
-    if (full) this.say('to', pl.id, `${B.n}: brak miejsca na resztę.`);
+    if (full) this.say('to', pl.id, back ? 'Więcej nie udźwigniesz. Podstaw taczkę albo przyczepkę.' : `${B.n}: brak miejsca na resztę.`);
     if (!n) return;
     inc(this.st, 'stow');
     if (B.b) this.tx('b');
