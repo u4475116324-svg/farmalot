@@ -156,8 +156,9 @@ export const PARTS = {
     price: 14,
     h: 0.04,
     flat: 1,
-    draw: ({ g, r }) => {
-      g.box(0, -0.03, 0, 1, 0.06, 1, '#c9b99b', { ch: 0, ao: 0 });
+    // samo podłoże rysuje ziemia (engine.js, U.road), tu są tylko kamyki; na obrazku w sklepie cała płytka
+    draw: ({ g, r }, still) => {
+      if (still) g.box(0, -0.03, 0, 1, 0.06, 1, '#c9b99b', { ch: 0, ao: 0 });
       for (let i = 0; i < 9; i++)
         g.box(
           -0.36 + (i % 3) * 0.36 + (r() - 0.5) * 0.2,
@@ -179,8 +180,8 @@ export const PARTS = {
     price: 30,
     h: 0.05,
     flat: 1,
-    draw: ({ g }) => {
-      g.box(0, -0.03, 0, 1, 0.05, 1, '#8f8b86', { ch: 0, ao: 0 });
+    draw: ({ g }, still) => {
+      if (still) g.box(0, -0.03, 0, 1, 0.05, 1, '#8f8b86', { ch: 0, ao: 0 });
       for (const [x, z, w, d, c] of [
         [-0.25, -0.25, 0.46, 0.46, '#b9b4ae'],
         [0.25, -0.3, 0.46, 0.36, '#aaa59f'],

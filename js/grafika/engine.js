@@ -9,6 +9,10 @@ export const U = { time: { value: 0 }, wind: { value: 0 }, glow: { value: 0.35 }
 export const MASK = 160,
   mask = new Uint8Array(MASK * MASK);
 U.mask = { value: new THREE.DataTexture(mask, MASK, MASK, THREE.RedFormat) };
+// gdzie leżą ścieżki: czerwony żwir, zielony kamień, niebieski deski; ziemia rozmywa ich brzegi i zaokrągla zakręty
+export const road = new Uint8Array(MASK * MASK * 4);
+U.road = { value: new THREE.DataTexture(road, MASK, MASK, THREE.RGBAFormat) };
+U.road.value.magFilter = U.road.value.minFilter = THREE.LinearFilter;
 // wyjedzona trawa: jeden punkt na kwadrat 4×4 m, 255 to goła ziemia
 export const GZ = MASK / 4,
   graze = new Uint8Array(GZ * GZ);
@@ -384,21 +388,28 @@ M.ground.onBeforeCompile = (sh) => {
   sh.uniforms.uGz = U.graze;
   sh.uniforms.uWr = U.wear;
   sh.uniforms.uMd = U.mud;
+  sh.uniforms.uPa = U.road;
   sh.vertexShader =
-    'varying vec3 vGz;\n' +
+    'varying vec4 vGz;\n' +
     sh.vertexShader.replace(
       '#include <begin_vertex>',
-      '#include <begin_vertex>\n vGz=vec3((modelMatrix*vec4(position,1.)).xz,smoothstep(.0,.08,color.g-color.r)*step(.5,normal.y));',
+      '#include <begin_vertex>\n vGz=vec4((modelMatrix*vec4(position,1.)).xz,smoothstep(.0,.08,color.g-color.r)*step(.5,normal.y),step(.5,normal.y));',
     );
   sh.fragmentShader =
-    'uniform sampler2D uGz,uWr;uniform float uMd;varying vec3 vGz;\n' +
+    'uniform sampler2D uGz,uWr,uPa;uniform float uMd;varying vec4 vGz;\n' +
     sh.fragmentShader.replace(
       '#include <color_fragment>',
       `#include <color_fragment>
  { float q=texture2D(uGz,(vGz.xy+${(MASK / 2).toFixed(1)})/${MASK.toFixed(1)}).r*vGz.z, wr=smoothstep(.12,.8,texture2D(uWr,(vGz.xy+${(MASK / 2).toFixed(1)})/${MASK.toFixed(1)}).r)*vGz.z, l=dot(diffuseColor.rgb,vec3(.3,.6,.1)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.60,.43,.23)*(l*1.35+.1),max(q*.82,wr*.88));
   // po deszczu ziemia ciemnieje, a wyjeżdżone miejsca zamieniają się w błoto z kałużami
   if(uMd>.01){ float b=max(q*.6,wr); diffuseColor.rgb*=1.-.15*uMd; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.30,.20,.12)*(l*1.1+.2),b*smoothstep(.1,.7,uMd)*.8);
-   float n=sin(vGz.x*2.9+sin(vGz.y*3.1+1.)*1.3)*sin(vGz.y*2.5+sin(vGz.x*2.2)); diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.17,.14,.11),vec3(.36,.45,.49),smoothstep(.62,.8,n)),smoothstep(.45,.6,n)*smoothstep(.3,.6,wr)*smoothstep(.35,.7,uMd)*.8); } }`,
+   float n=sin(vGz.x*2.9+sin(vGz.y*3.1+1.)*1.3)*sin(vGz.y*2.5+sin(vGz.x*2.2)); diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.17,.14,.11),vec3(.36,.45,.49),smoothstep(.62,.8,n)),smoothstep(.45,.6,n)*smoothstep(.3,.6,wr)*smoothstep(.35,.7,uMd)*.8); }
+  // ścieżki: żwir i fuga mają miękki, nierówny brzeg, a dookoła jest pas gołej ziemi
+  vec4 pa=texture2D(uPa,(vGz.xy+${(MASK / 2).toFixed(1)})/${MASK.toFixed(1)})*vGz.w; float ps=pa.r+pa.g+pa.b;
+  if(ps>.01){ vec2 e=vGz.xy; float wv=sin(e.x*3.1+sin(e.y*2.3))*sin(e.y*2.7+sin(e.x*3.7)), gr=fract(sin(dot(floor(e*11.),vec2(12.99,78.23)))*43758.5)-.5, g2=fract(sin(dot(floor(e*5.+3.),vec2(39.3,11.1)))*43758.5)-.5;
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.33,.225,.125)*(1.-.3*uMd)*(1.+gr*.18),smoothstep(.1,.5,ps+wv*.12+gr*.16)*.85);
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.56,.465,.315)*(1.-.22*uMd)*(1.+gr*.3+g2*.16),smoothstep(.36,.6,pa.r+wv*.13+gr*.2));
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.27,.255,.235)*(1.-.2*uMd)*(1.+gr*.2),smoothstep(.4,.58,pa.g+wv*.08+gr*.14)); } }`,
     );
 };
 M.ground.customProgramCacheKey = () => 'ziemia';

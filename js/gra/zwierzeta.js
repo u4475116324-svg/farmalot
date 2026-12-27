@@ -13,6 +13,23 @@ import { R, V3, key, un, FL, small, GIRTH, PEN } from './wspolne.js';
 import { _t } from '../jezyk/t.js';
 
 const NONE = [0, 0];
+const CELL = 2.4, // bok kratki, w której szukam sąsiadów
+  // koła ciała od zadu do głowy: środek wzdłuż tułowia i promień, w ułamkach GIRTH (zmierzone na modelach)
+  SHAPE = {
+    cow: [-0.47, 0.58, 0.56, 0.58, 1.33, 0.45],
+    cowred: [-0.47, 0.57, 0.56, 0.57, 1.3, 0.45],
+    horse: [-0.53, 0.52, 0.61, 0.52, 1.6, 0.45],
+    pony: [-0.5, 0.58, 0.6, 0.58, 1.65, 0.45],
+    alpaca: [-0.42, 0.78, 0.47, 0.78, 1.23, 0.4],
+    sheep: [-0.27, 0.92, 0.27, 0.92, 1.14, 0.46],
+    goat: [-0.46, 0.56, 0.46, 0.56, 1.15, 0.5],
+    pig: [-0.46, 0.58, 0.46, 0.58, 1.35, 0.48],
+    hen: [-0.45, 0.9, 0.23, 0.9, 1.2, 0.5],
+    hen2: [-0.45, 0.9, 0.23, 0.9, 1.2, 0.5],
+    duck: [-0.45, 0.9, 0.23, 0.9, 1.3, 0.5],
+    dog: [-0.5, 0.5, 0.5, 0.5, 1.5, 0.65],
+    cat: [-0.55, 0.5, 0.5, 0.5, 1.3, 0.55],
+  };
 export class Animals {
   // najbliższe wolne miejsce, do 2,4 m stąd
   freeNear(x, z, r, who) {
@@ -409,7 +426,7 @@ export class Animals {
     for (const a of this.s.ani) {
       if (a.held || a.ride || (this.mvN && this.moving(a.x, a.z))) continue;
       a.br0 = GIRTH[a.k] * look(a.k, a.d).size * (a.ag === undefined ? 1 : 0.45 + 0.5 * a.ag);
-      const k = FL(a.x) * 4096 + FL(a.z);
+      const k = FL(a.x / CELL) * 4096 + FL(a.z / CELL);
       let c = g.get(k);
       if (!c) g.set(k, (c = []));
       c.push(a);
@@ -429,14 +446,48 @@ export class Animals {
     for (const a of L)
       for (let i = -1; i <= 1; i++)
         for (let j = -1; j <= 1; j++) {
-          const c = g.get((FL(a.x) + i) * 4096 + FL(a.z) + j);
+          const c = g.get((FL(a.x / CELL) + i) * 4096 + FL(a.z / CELL) + j);
           if (c)
             for (const b of c)
               if (a.i < b.i) {
                 let x = b.x - a.x,
                   z = b.z - a.z,
-                  d = Math.hypot(x, z);
-                const m = a.br0 + b.br0;
+                  d = Math.hypot(x, z),
+                  m = a.br0 + b.br0;
+                if (d > 2.4 * m) continue;
+                if (a.zz !== 2 && b.zz !== 2 && d > 0.05) {
+                  // zad, przód i głowa każdego zwierzęcia osobno: liczy się ta para, która zachodzi najgłębiej
+                  const A = SHAPE[a.k] || SHAPE.cow,
+                    B = SHAPE[b.k] || SHAPE.cow,
+                    as = Math.sin(a.r) * a.br0,
+                    ac = Math.cos(a.r) * a.br0,
+                    bs = Math.sin(b.r) * b.br0,
+                    bc = Math.cos(b.r) * b.br0;
+                  let deep = 0.01,
+                    X = 0,
+                    Z = 0,
+                    D = 0,
+                    M = 0;
+                  for (let u = 0; u < 6; u += 2)
+                    for (let w = 0; w < 6; w += 2) {
+                      const dx = b.x + bs * B[w] - a.x - as * A[u],
+                        dz = b.z + bc * B[w] - a.z - ac * A[u],
+                        r = A[u + 1] * a.br0 + B[w + 1] * b.br0,
+                        l = Math.hypot(dx, dz);
+                      if (r - l > deep) {
+                        deep = r - l;
+                        X = dx;
+                        Z = dz;
+                        D = l;
+                        M = r;
+                      }
+                    }
+                  if (!M) continue;
+                  x = X;
+                  z = Z;
+                  d = D;
+                  m = M;
+                }
                 if (d >= m) continue;
                 if (d < 0.02) {
                   const u = R() * 6.28;

@@ -1,7 +1,7 @@
 // Świat gry. Gospodarz (albo gra solo) liczy wszystko; goście wysyłają polecenia i dostają wyniki.
 import * as THREE from 'three';
 import * as K from '../grafika/models.js';
-import { Kit, M, U, MASK, mask, clamp, lerp, smooth, turnTo, rng, instDepth, putY } from '../grafika/engine.js';
+import { Kit, M, U, MASK, mask, road, clamp, lerp, smooth, turnTo, rng, instDepth, putY } from '../grafika/engine.js';
 import { World } from '../grafika/scenes.js';
 import { PARTS, Batch, flushParts } from '../dane/parts.js';
 import { N, CROPS, BUILDS, LANDS, KINDS } from '../dane/data.js';
@@ -715,6 +715,7 @@ export class Game extends World {
   }
   hide() {
     mask.fill(0);
+    road.fill(0);
     const on = (x, z) => {
       const i = x + MASK / 2,
         j = z + MASK / 2;
@@ -726,7 +727,15 @@ export class Game extends World {
         const [w, d] = BL.size(b.t, b.r);
         for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) on(b.x + i, b.z + j);
       }
-    U.mask.value.needsUpdate = true;
+    for (const [k, p] of this.C) {
+      const c = p.t === 'sc_zwir' ? 0 : p.t === 'sc_kam' ? 1 : p.t === 'sc_des' ? 2 : -1;
+      if (c < 0) continue;
+      const [x, z] = un(k),
+        i = x + MASK / 2,
+        j = z + MASK / 2;
+      if (i >= 0 && j >= 0 && i < MASK && j < MASK) road[(j * MASK + i) * 4 + c] = 255;
+    }
+    U.mask.value.needsUpdate = U.road.value.needsUpdate = true;
   }
   crops() {
     this.did |= 4;

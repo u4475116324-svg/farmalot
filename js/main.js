@@ -33,7 +33,7 @@ import { _t, DOT, LOC, EN, setLang, page } from './jezyk/t.js';
 page(); // napisy z index.html
 
 const UI = { n: 0 }; // ile razy zmieniło się coś na przyciskach i paskach
-const VER = '0.33.0',
+const VER = '0.33.1',
   $ = (id) => document.getElementById(id),
   cv = $('c'),
   // zmiana napisu albo widoczności każe telefonowi malować przycisk od nowa, więc ruszam stronę tylko wtedy, gdy coś się naprawdę zmienia
@@ -1425,6 +1425,10 @@ addEventListener('keydown', (e) => {
     openSheet(null);
     return;
   }
+  if ((e.ctrlKey || e.metaKey) && k === 's') {
+    e.preventDefault();
+    return void saveNow();
+  }
   if (e.ctrlKey || e.metaKey || !$('veil').hidden) return;
   KEY[k] = 1;
   if (e.target.closest && e.target.closest('button') && (k === ' ' || k === 'enter')) return;
@@ -2721,7 +2725,7 @@ function restore(s, why) {
 }
 // lista kopii tej wyspy: gra robi je sama, a przywrócenie też zostawia kopię tego, co było
 async function copies() {
-  const l = await SCH.copies(slotKey()),
+  const l = (await SCH.copies(slotKey())).sort((a, b) => (b.hand || 0) - (a.hand || 0)), // ręczne na górze
     L = $('svK');
   $('svD').textContent = SCH.journal().slice(-12).reverse().join('\n') || _t('Jeszcze pusty.');
   L.replaceChildren(
@@ -3524,6 +3528,34 @@ function loop(t) {
 }
 setDpr();
 if (OWN) for (const n of ['myI', 'ceGo']) show(n, false);
+// zapis na życzenie: od razu na dysk i dodatkowo jako kopia, do której można wrócić
+let saved = '';
+async function saveNow() {
+  if (!W.isGame) return;
+  const now = () => new Date().toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' });
+  if (OWN) {
+    W.save();
+    return app.toast(net.mode === 'h' ? _t('Gra zapisana na serwerze.') : _t('Wspólną wyspę zapisuje ten, kto ją prowadzi.'));
+  }
+  if (!W.auth) {
+    W.save();
+    return app.toast(
+      W.docks.has(W.myId)
+        ? _t('Twoja wyspa zapisana. Wyspę gospodarza zapisuje jego gra.')
+        : _t('Grasz u znajomego: jego wyspę zapisuje jego gra.'),
+    );
+  }
+  if (SCH.stale(slotKey())) return app.toast(_t('Ta wyspa jest otwarta w innej karcie. Żeby nic nie zginęło, zapisuje tylko tamta.'));
+  const r = W.s.rev;
+  W.save();
+  if (W.s.rev === r) return app.toast(_t('Nie udało się zapisać gry. Skopiuj zapis w menu, żeby go nie stracić.'));
+  await SCH.backup(slotKey(), JSON.stringify(W.dump(false)), _t('zapis ręczny'), 1);
+  saved = _t`Zapisano ręcznie o ${now()}.`;
+  $('saT').textContent = saved + ' ' + _t('Gospodarstwo zapisuje się samo w tej przeglądarce.');
+  app.toast(_t('Gra zapisana. Do tego stanu wrócisz w menu: Zapis i kopie.'));
+  if (openN === 'save') openSheet('save');
+}
+$('saN').onclick = $('svN').onclick = saveNow;
 if (OWN) $('saT').textContent = _t('Wspólna wyspa zapisuje się sama na serwerze.');
 async function boot() {
   let s = null;

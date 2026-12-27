@@ -268,7 +268,8 @@ const ask = (q) =>
     q.onsuccess = () => ok(q.result);
     q.onerror = () => no(q.error);
   });
-export async function backup(k, t, why) {
+// hand: kopia zrobiona ręcznie; trzy ostatnie ręczne nie znikają, gdy przybywa automatycznych
+export async function backup(k, t, why, hand) {
   last[k] = Date.now();
   try {
     const s = parse(t);
@@ -278,7 +279,7 @@ export async function backup(k, t, why) {
       old = await ask(S().index('k').getAll(k));
     if (old.length && old.at(-1).t === t) {
       // ten sam stan już jest, ale znacznik „przed…” musi zostać: starszych kopii strażnik nie ogląda
-      if (why.startsWith(_t('przed '))) S().put({ ...old.at(-1), why });
+      if (BEFORE.test(why) || hand) S().put({ ...old.at(-1), why, ...(hand ? { hand: 1, at: Date.now() } : {}) });
       return;
     }
     await ask(
@@ -292,13 +293,16 @@ export async function backup(k, t, why) {
         ani: (s.ani || []).filter((a) => !a.wild).length,
         bld: (s.bld || []).map((b) => b.t),
         lands: 1 + (s.own || []).length,
+        ...(hand ? { hand: 1 } : {}),
       }),
     );
-    for (const q of old.slice(0, Math.max(0, old.length + 1 - KEEP))) S().delete(q.id);
+    const mine = new Set(old.filter((q) => q.hand).slice(hand ? -2 : -3));
+    for (const q of old.filter((q) => !mine.has(q)).slice(0, Math.max(0, old.length + 1 - KEEP))) S().delete(q.id);
   } catch (e) {
     /* kopie to dodatek, gra działa bez nich */
   }
 }
+const BEFORE = /^(przed|before) /; // kopie sprzed świadomej zmiany, w obu językach
 export async function copies(k) {
   try {
     const d = await open();
@@ -314,7 +318,7 @@ export async function rescue(k) {
   if (guard[k]) return;
   const m = new Map();
   for (const c of await copies(k)) {
-    if (String(c.why).startsWith(_t('przed '))) break;
+    if (BEFORE.test(c.why)) break;
     for (const b of houses(parse(c.t))) if (!m.has(at(b))) m.set(at(b), slim(b));
   }
   if (guard[k]) return; // w tym czasie gra już ruszyła i ma aktualną listę
