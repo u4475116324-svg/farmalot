@@ -91,7 +91,7 @@ export const Shelter = {
         }
         a.zz = 1;
       }
-    for (let t = 0; t < left; ) {
+    for (let t = 0; t < left;) {
       // po kawałku, żeby nocny deszcz też zdążył podlać grządki i zmoczyć towar
       const q = Math.min(5 * TEMPO, left - t);
       this.simPens(q);
@@ -159,7 +159,7 @@ export const Shelter = {
   homeOf(a) {
     if (a.hm === undefined) return null;
     const b = this.blds.find((q) => q.i === a.hm);
-    return b && b.s >= 4 && homeFit(b.t, a.k) ? b : null;
+    return b && b.s >= 4 && this.works(b) && homeFit(b.t, a.k) ? b : null;
   },
   members(b) {
     return this.s.ani.filter((a) => a.hm === b.i);
@@ -181,7 +181,7 @@ export const Shelter = {
     const at = this.bAt(a.x, a.z);
     if (at && at.s >= 4 && homeFit(at.t, a.k)) return at;
     for (const b of this.blds) {
-      if (b.s < 4) continue;
+      if (b.s < 4 || !this.works(b)) continue;
       const f = homeFit(b.t, a.k);
       if (!f || Math.hypot(b.x - a.x, b.z - a.z) > FAR + 6) continue;
       if (this.weigh(this.members(b).filter((q) => q !== a)) + (small(a.k) ? 0.3 : 1) > this.room({ b })) continue;
@@ -375,5 +375,5 @@ export const Shelter = {
 };
 export const cosy = (W, a) => {
   const b = W.bAt(a.x, a.z, 0.05);
-  return !!b && b.s >= 4 && b.t !== 'arena' && b.t !== 'shed' && b.t !== 'silo';
+  return !!b && b.s >= 4 && b.t !== 'arena' && b.t !== 'shed' && b.t !== 'silo' && (b.du ?? 1) > 0.5; // dziurawy budynek nie grzeje
 };

@@ -3,13 +3,15 @@
 // ty: brak = big bag, 'bale' balot siana, 'pal' paleta, 'heap' hałda luzem. on: 'v12' na maszynie 12, 'p…' w rękach gracza.
 // Metody trafiają do klasy Game (patrz game.js).
 import { GOODS, MATS, FEED } from '../dane/data.js';
-import { PARTS, SHOP, cargo, model } from '../dane/parts.js';
+import { PARTS, SHOP, cargo } from '../dane/parts.js';
 import { VEH, bigbag, bale, heap, sackG } from '../grafika/vehicles.js';
 import * as BL from '../grafika/buildings.js';
-import { clamp, lerp } from '../grafika/engine.js';
+import * as THREE from 'three';
+import { Kit, clamp, lerp } from '../grafika/engine.js';
+import { pallet } from '../grafika/models.js';
 import { FL, inc, key, SPOTS } from './wspolne.js';
 import { bulk, stPut, SIZE } from './magazyn.js';
-import { sizeOf } from './worki.js';
+import { sizeOf, isEmpty } from './worki.js';
 import { qClass } from '../genetyka/plants.js';
 
 const LT = ['goods', 'seeds', 'mat', 'inv', 'tools', 'plans'],
@@ -30,6 +32,7 @@ export function cleanLoad(b) {
       .filter((e) => Array.isArray(e) && LT.includes(e[0]) && typeof e[1] === 'string' && e[1].length < 60 && e[2] > 0)
       .map(([t, k, n, q]) => [t, k, clamp(n | 0, 1, 200), ...(q === undefined ? [] : [clamp(num(q, 0.5))])]);
     if (b.ty === 'sack') return o.l.length ? { ...o, l: o.l.slice(0, 1) } : null;
+    if (b.e > 1 && !o.l.length) o.e = clamp(b.e | 0, 1, 10);
     o.lk = typeof b.lk === 'string' && (b.lk === 'box' || SHOP[b.lk]) ? b.lk : 'box';
     return o;
   }
@@ -61,7 +64,9 @@ export const loadKind = (b) =>
       ? 'balot w folii'
       : 'balot'
     : b.ty === 'pal'
-      ? 'paleta'
+      ? b.e > 1
+        ? 'stos palet'
+        : 'paleta'
       : b.ty === 'heap'
         ? 'hałda'
         : b.ty === 'sack'
@@ -69,10 +74,22 @@ export const loadKind = (b) =>
           : 'big bag';
 export const loadName = (b) => {
   const l = stuff(b);
-  if (!l.length) return 'pusta paleta';
+  if (!l.length) return b.e > 1 ? `stos palet: ${b.e}` : 'pusta paleta';
   return `${loadKind(b)}: ${partName(l[0])} ${l[0][2]}${l.length > 1 ? ' i inne' : ''}`;
 };
 
+const PALS = new Map();
+function pallets(n) {
+  // stos pustych palet w jednym rysowaniu
+  if (!PALS.has(n)) {
+    const k = new Kit(4),
+      G = new THREE.Group();
+    for (let i = 0; i < n; i++) k.at(0, i * 0.14, 0, ((i * 7) % 5) * 0.03 - 0.06, pallet);
+    k.build(G);
+    PALS.set(n, G);
+  }
+  return PALS.get(n).clone();
+}
 export class Loads {
   /* ---------- udźwig: taczka i przyczepka obok ciebie działają jak większa torba ---------- */
   carts(f) {
@@ -279,7 +296,21 @@ export class Loads {
       })
       .filter(Boolean);
     this.s.pal.splice(this.s.pal.indexOf(p), 1);
-    this.s.bags.push({ i: this.s.nid++, ty: 'pal', l, lk: p.t, x: pl.x, z: pl.z, on: L[0], ...(p.f ? { f: p.f } : {}) });
+    const w = l.findIndex((q) => q[0] === 'mat' && q[1] === 'pallet'),
+      e = w < 0 ? 0 : l.splice(w, 1)[0][2]; // zamówione puste palety
+    const b = {
+      i: this.s.nid++,
+      ty: 'pal',
+      l,
+      lk: l.length && p.t !== 'M:pallet' ? p.t : 'box',
+      x: pl.x,
+      z: pl.z,
+      on: L[0],
+      ...(p.f ? { f: p.f } : {}),
+    };
+    if (!l.length) b.e = Math.min(10, e);
+    this.s.bags.push(b);
+    if (e > (b.e || 0)) this.empties(e - (b.e || 0), SPOTS[n][0] + 0.5, SPOTS[n][1] + 0.5);
     inc(this.st, 'unp');
     this.tx('p', 'g', 's');
   }
@@ -293,6 +324,14 @@ export class Loads {
       const at = this.clearSpot(x, z);
       if (!at) return this.say('to', pl.id, 'Tu nie ma już miejsca. Odstaw obok.');
       [x, z] = at;
+    }
+    if (up && isEmpty(b)) {
+      // pusta paleta dołącza do stosu pustych
+      const t = this.s.bags
+        .filter((q) => q !== b && !q.on && isEmpty(q) && Math.hypot(q.x - up[0], q.z - up[1]) < 0.3)
+        .sort((p, q) => (q.y || 0) - (p.y || 0))[0];
+      if (t && this.heapUp(b, t)) return;
+      if (t) return this.say('to', pl.id, `Stos jest pełny. Zostało: ${b.e}.`);
     }
     b.on = null;
     const ok = this.isLand(FL(x), FL(z));
@@ -323,6 +362,8 @@ export class Loads {
   c_bagon(pl, i, t) {
     const b = this.bag(i),
       v = this.veh(t);
+    const e = b && isEmpty(b) && this.s.bags.find((q) => q.on === 'v' + t && isEmpty(q) && (q.e || 1) < 10);
+    if (e && b.on && VEH[v?.t]?.cap > 0 && this.heapUp(b, e)) return;
     if (!b || !b.on || !v || v.bk || !(VEH[v.t].cap > 0) || this.used(t) + sizeOf(b) > VEH[v.t].cap) return;
     b.on = 'v' + t;
     delete b.y;
@@ -687,7 +728,10 @@ export class Loads {
     if (this.atSale(o.sale || 4.5) && this.loadValue(b)) return [{ ...A, label: 'Sprzedaj', sub: s, time: 1.2, cmd: ['sellbags', on] }, dn];
     const t = this.nearVeh(x, z, 2.3, (u) => VEH[u.t].cap > 0 && 'v' + u.i !== on && !u.pu);
     if (t) {
-      const full = !!t.bk || this.used(t.i) + sizeOf(b) > VEH[t.t].cap;
+      const full =
+        !!t.bk ||
+        (this.used(t.i) + sizeOf(b) > VEH[t.t].cap &&
+          !(isEmpty(b) && this.s.bags.some((q) => q.on === 'v' + t.i && isEmpty(q) && (q.e || 1) < 10)));
       return [
         {
           ...A,
@@ -704,7 +748,7 @@ export class Loads {
     const h = b.k && FEED.includes(b.k) && this.feeder(x, z);
     if (h && (h.p.f || 0) < h.cap - 4)
       return [{ ...A, label: 'Do koryta', sub: `${Math.ceil(h.p.f || 0)} z ${h.cap}`, time: 1, cmd: ['bagfeed', b.i, x, z] }, dn];
-    const B = this.nearBoxAt(x, z);
+    const B = !isEmpty(b) && this.nearBoxAt(x, z);
     if (B && (!B[2].only || (b.k && B[2].only(b.k))))
       return [
         { ...A, label: B[2].silo ? 'Do silosa' : 'Do środka', sub: B[2].n.toLowerCase(), time: 1, cmd: ['bagin', b.i, B[0], B[1]] },
@@ -807,14 +851,22 @@ export class Loads {
           g.z,
           0.05 + up,
           {
-            label: 'Paleta',
-            sub: l.length ? loadName(b).slice(8) + bad : 'pusta',
-            time: 0,
-            run: () => this.app.open('box', { l: b.i }),
+            ...(b.e > 1
+              ? { label: 'Weź paletę', sub: `ze stosu, jest ${b.e}`, time: 0.6, cmd: ['pal1', b.i] }
+              : {
+                  label: 'Paleta',
+                  sub: l.length ? loadName(b).slice(8) + bad : 'pusta',
+                  time: 0,
+                  run: () => this.app.open('box', { l: b.i }),
+                }),
             once: 1,
           },
           0.45,
-          l.length ? { ...tk, sub: 'ile udźwigniesz' } : { label: 'Zabierz', sub: 'pustą paletę', time: 0.5, cmd: ['palup', b.i], once: 1 },
+          l.length
+            ? { ...tk, sub: 'ile udźwigniesz' }
+            : b.e > 1
+              ? undefined
+              : { label: 'Weź paletę', sub: 'na ręce', time: 0.5, cmd: ['pal1', b.i], once: 1 },
         );
       else if (b.ty === 'sack')
         c(g.x, g.z, 0.1 + up, { ...tk, sub: loadName(b).slice(7) + (bad || kl) }, 0.35, {
@@ -838,7 +890,7 @@ export class Loads {
         b.ty === 'pal'
           ? b.l.length
             ? b.lk + Math.min(8, b.l[0][2])
-            : 'pusta'
+            : 'pusta' + (b.e || 1)
           : b.ty === 'sack'
             ? b.l[0][0] + b.l[0][1]
             : b.w
@@ -857,7 +909,7 @@ export class Loads {
               : b.ty === 'pal'
                 ? b.l.length
                   ? cargo({ t: b.lk, n: b.l[0][2] })
-                  : model('pallet', false)
+                  : pallets(b.e || 1)
                 : b.ty === 'sack'
                   ? sackG(this.app.label3?.(b.l[0][0], b.l[0][1]))
                   : bigbag(b.k);

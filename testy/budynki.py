@@ -1,0 +1,35 @@
+# poziomy budynków: wrota dla maszyn, rozbudowa z palet, niszczenie przez pogodę, progi 75/50/25%, naprawy, okno budynku
+import os
+from playwright.sync_api import sync_playwright
+os.makedirs('obrazy',exist_ok=True)
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
+    g=b.new_page(viewport={'width':393,'height':760}); g.route('**/fonts.g*/**',lambda r:r.abort()); g.on('pageerror',lambda e:print('ERR',str(e)[:900])); g.on('console',lambda m:print('C',m.text[:1500]) if m.type in('error','warning') and 'net::' not in m.text and '404' not in m.text and 'GPU stall' not in m.text else 0); g.add_init_script('window.__manual=1'); g.goto('http://localhost:8099/index.html',wait_until='load'); g.wait_for_function('window.__k'); g.evaluate(open('pomoc/g0.js').read()+';0')
+    H=open('ladunki.py').read(); H=H[H.index('g.evaluate("""')+14:]; H=H[:H.index('""")')]; g.evaluate(H)
+    q=lambda s:g.evaluate(s); shot=lambda n:(q("__k.draw()"),g.screenshot(path=f'obrazy/bu{n}.png'))
+    q("""(async()=>{window.T=await import('./js/gra/time.js');window.find=(k,y)=>{for(let t=3000+y*3600;t<14400*9;t+=20)if(T.clock(t).s===y&&T.weatherAt(t)[k]>.75&&T.clock(t).h>9&&T.clock(t).h<16)return t};
+      window.B=()=>W.s.bld[W.s.bld.length-1];window.H=(t,x,z,lv=1,du=1,r=0)=>{G.bld(t,x,z,r);Object.assign(B(),{lv,du});st(3);return B()};window.days=(n,t)=>{for(let i=0;i<n*360;i++){W.s.tm=t;W.simWear(5)}}})()""")
+    print('--- wjazd: poziom 1 stoi, poziom 2 i 3 wjeżdża (z środka)')
+    print(q("""(()=>{const o=[];for(const t of ['barn','stable','store','green'])for(const lv of [1,2,3])for(const v of lv>1&&t!=='green'?['tractor','loader']:['loader']){N0();H(t,3,-9,lv);const [w,d]=t==='store'?[6,5]:t==='green'?[6,5]:[8,6];const V=inn(v,3+w/2,-9+d+3.2,Math.PI);F=[0,-4];st(60);F=[0,0];st(5);o.push(t+lv+' '+v+' '+(W.me.G.position.z<-9+d-1?'w środku':'przed wrotami')+' '+W.me.G.position.z.toFixed(1));if(lv===2&&v==='loader'){F=[0,4];st(70);F=[0,0];o.push('wyjazd '+W.me.G.position.z.toFixed(1))}}return o.join('\\n')})()"""))
+    print('--- taczka na poziomie 1')
+    print(q("""(()=>{N0();H('store',-3,-9,1);W.s.tools.barrow=1;st(12);const v=W.s.veh.find(v=>v.t==='barrow');v.x=0;v.z=-1;v.r=Math.PI;at(0,1.4,Math.PI);st(6);const o=[lb()];W.send('push',v.i);st(3);o.push(lb());F=[0,-4];st(50);F=[0,0];st(4);o.push(v.z.toFixed(1)+' ja '+W.me.G.position.z.toFixed(1));return o.join(' ; ')})()"""))
+    print('--- rozbudowa')
+    print(q("""(()=>{N0();const b=H('barn',-4,-9,1);W.s.tools.hammer=1;W.s.coins=5000;at(-2.6,-2.4,Math.PI);const o=[lb()];at(0,-2,Math.PI);o.push('przed wrotami '+lb());W.app.open('bud',b.i);st(2);return o.join(' ; ')+'\\n'+document.getElementById('bud').innerText.replace(/\\n+/g,' | ')})()""")); shot(1)
+    print(q("""(()=>{const b=B();[...document.querySelectorAll('#buL button')].pop().click();st(4);const o=[JSON.stringify(b.up)];__k.draw();document.querySelector('#bud [data-close]').click();const N=W.lack(b);for(const m in N)for(let n=N[m];n>0;n-=60)W.addLoad({ty:'pal',l:[['mat',m,Math.min(60,n)]],lk:'M:'+m},-3+W.s.bags.length*2.2,-1);W.s.mat={wood:5};at(-2.6,-2.4,Math.PI);st(5);o.push(lb());o.push(go(),JSON.stringify(b.up.m),lb());__k.goal().zoom=1.1;return o.join(' ; ')})()""")); shot(2)
+    print(q("""(()=>{const b=B(),o=[];let n=0;while(b.up&&n++<60){o.push(go())}st(20);return o.length+' czynności '+[...new Set(o)].join()+' => poziom '+b.lv+' stan '+b.du+' '+JSON.stringify(b.up)+' palety '+L()+' torba '+JSON.stringify(W.s.mat)+' toast '+document.getElementById('toast').textContent})()""")); shot(3)
+    print('--- tempo niszczenia (średnia pogoda i skrajna)')
+    print(q("""(()=>{const o=[];for(const lv of [1,2,3]){N0();const b=H('barn',-4,-9,lv);const t0=3000;let s='';for(let i=0;i<16*360;i++){W.s.tm=t0+i*5;W.simWear(5);if(i%720===719)s+=' '+Math.round((b.du??1)*100)}o.push('poziom '+lv+', stan co 2 doby:'+s)}N0();const b=H('barn',-4,-9,2);days(1,find('rain',0));o.push('doba ulewy: '+b.du.toFixed(2));days(40,find('rain',0));o.push('40 dób ulewy: '+b.du+' stoi '+(W.s.bld.length));return o.join('\\n')})()"""))
+    print('--- progi w deszczu i zimą')
+    print(q("""(()=>{const o=[];for(const [n,t] of [['ulewa',find('rain',0)],['mróz',find('snow',3)]])for(const du of [1,.7,.55,.45,.2]){N0();const b=H('barn',-4,-9,2,du);const i=G.ani('cow',0,-6,{n1:1,n2:1,n3:1,hl:1,rs:.6,y:1});W.s.goods={};W.addLoad({ty:'sack',l:[['goods','wheat',20]]},-2,-5);const a=W.s.ani[0],y0=a.y;b.du=du;for(let k=0;k<240;k++){W.s.tm=t;a.x=0;a.z=-6;W.simPens(1)}for(let k=0;k<720;k++){W.s.tm=t;W.simLoads(5)}const e=W.s.bags[0];o.push(n+' stan '+du+': czystość '+a.n3.toFixed(2)+' zdrowie '+a.hl.toFixed(2)+' starzenie '+((a.y-y0)*1000).toFixed(0)+' zimno '+W.chill(a)+' głód '+a.n1.toFixed(2)+' zboże '+(e?e.l[0][2]+' q'+(+e.l[0][3]).toFixed(2):'przepadło')+' dom '+!!W.pickHome(a))}return o.join('\\n')})()"""))
+    print('--- poniżej 25%: nie działa, zawartość zostaje, naprawa')
+    print(q("""(()=>{N0();const b=H('store',-3,-9,2,.2);b.st={goods:{wheat:300},gq:{wheat:.8}};W.s.tools.hammer=1;at(-2.5,-3.2,Math.PI);const o=[lb(),'okno '+!!W.boxAt(0,-7)];o.push(go());W.s.mat={wood:40,stone:20,glass:5};o.push(document.getElementById('toast').textContent,JSON.stringify(W.fixCost(b)));let n=0;while(b.du<.985&&n++<20)go();o.push(n+' napraw, stan '+b.du,JSON.stringify(W.s.mat),(b.du=.5,at(0,-3.2,Math.PI),lb()),'okno '+W.boxAt(0,-7)?.cap+' '+JSON.stringify(b.st));return o.join(' ; ')})()"""))
+    print('maszyna zamknięta po aktualizacji:',q("(()=>{N0();H('barn',3,-9,1);const i=G.veh('tractor',7,-6,0);W.palOk=0;W.simLoads(3);st(3);const v=W.veh(i);return v.x.toFixed(1)+','+v.z.toFixed(1)+' obraz '+W.VV.get(i).G.position.z.toFixed(1)})()"))
+    print('--- pożytki i zapis')
+    print(q("""(()=>{const o=[];N0();H('shed',-14,4,3);H('lab',4,4,3);H('workshop',-6,4,3);H('silo',10,-6,2);H('green',-6,-9,2);at(6.5,7,0);o.push('gabinet '+W.labCost(W.me.G.position),'warsztat '+W.shopLv(),'silos '+W.boxAt(12,-4)?.cap,'szklarnia '+W.hot(-4,-7));const j=JSON.stringify(W.dump(true));__k.load('gra',{raw:1});o.push('w zapisie '+(JSON.parse(j).bld||[]).map(b=>b.t+b.lv).join());return o.join(' ; ')})()"""))
+    for k,(t,du) in enumerate([('barn',1),('barn',.6),('barn',.4),('barn',.1)]):
+        q("(()=>{N0();__k.goal().zoom=.9;H('%s',-9,-3,2,%s);H('%s',0,-3,3,%s);at(0,5,0);st(30)})()"%(t,du,t,du)); shot('v'+str(k))
+    q("(()=>{N0();__k.goal().zoom=.75;H('coop',-13,-10,2);H('store',-8,-10,2);H('lab',-1,-10,2);H('workshop',5,-10,2);H('stable',-13,-1,2);H('green',-4,-1,2);H('shed',3,-1,2);at(0,6,0);st(30)})()"); shot('w2')
+    q("(()=>{N0();__k.goal().zoom=.75;H('coop',-13,-10,3);H('store',-8,-10,3);H('lab',-1,-10,3);H('workshop',5,-10,3);H('stable',-13,-1,3);H('silo',-4,-1,3);H('shed',3,-1,3,.4);at(0,6,0);st(30)})()"); shot('w3')
+    q("(()=>{N0();__k.goal().zoom=1.6;const b=H('stable',-4,-9,2,.6);inn('tractor',0,-6.2,3.14);st(20)})()"); shot('in')
+    q("(()=>{N0();const b=H('store',-3,-9,2,.6);W.app.open('bud',b.i);st(3)})()"); shot('ok')
+    b.close()

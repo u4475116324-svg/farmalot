@@ -3,7 +3,6 @@ import { KINDS, aniName, kindName } from '../dane/data.js';
 import { look, coat, TIER, TIERC, oneIn, PAT } from '../genetyka/genes.js';
 import { traits, p2 } from '../genetyka/badanie.js';
 import { nice } from '../genetyka/cert.js';
-import { LAB } from '../gra/badania.js';
 
 const plain = (t) =>
   String(t)
@@ -46,7 +45,7 @@ const OK = {
   c: (a) => a.n1 < 0.35 || a.n2 < 0.35 || (a.hl ?? 1) < 0.6 || (KINDS[a.k].big && a.n3 < 0.25),
 };
 
-export function stado({ $, el, face, price, world, isOpen, pick }) {
+export function stado({ $, el, face, price, world, isOpen, pick, mark }) {
   const W = () => world(),
     fresh = () => ({ q: '', k: '', s: '', o: 'odds' });
   let mode = 'flock', // osobne filtry dla stada i gabinetu
@@ -164,7 +163,7 @@ export function stado({ $, el, face, price, world, isOpen, pick }) {
   }
   function row({ a, L, v, t }, by) {
     const w = W(),
-      box = el('div', 'beastrow'),
+      box = el('div', 'beastrow' + (mode === 'lab' ? '' : ' cel')),
       e = el('button', 'beast'),
       i = new Image(),
       m = el('div'),
@@ -197,8 +196,16 @@ export function stado({ $, el, face, price, world, isOpen, pick }) {
     e.append(i, m, price(String(v)));
     e.onclick = () => pick(a, mode);
     box.append(e);
+    if (mode !== 'lab') {
+      const k = el('button', 'celuj');
+      k.innerHTML =
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg>';
+      k.setAttribute('aria-label', 'Zaznacz: ' + aniName(a));
+      k.onclick = () => mark(a);
+      box.append(k);
+    }
     if (mode === 'lab' && !(a.xm & 2)) {
-      const b = el('button', 'one1 wide', `Zbadaj geny, ${LAB} monet`),
+      const b = el('button', 'one1 wide', `Zbadaj geny, ${world().labCost(world().me.G.position)} monet`),
         no = w.noExam(a, 2, w.me.G.position, w.v);
       b.disabled = !!no;
       if (no) b.textContent = a.xm & 1 ? no : 'Najpierw lupa';

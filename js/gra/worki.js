@@ -5,8 +5,10 @@ import { GOODS } from '../dane/data.js';
 import { SHOP } from '../dane/parts.js';
 import { VEH } from '../grafika/vehicles.js';
 import { FL, R, inc } from './wspolne.js';
+import * as BL from '../grafika/buildings.js';
 import { SIZE } from './magazyn.js';
 import { DAY } from './time.js';
+import { TAKESV, lvl } from './poziomy.js';
 
 export const SACK = 20, // tyle mieści worek
   PALLET = 60;
@@ -29,13 +31,16 @@ const SPOIL = {
     pk: 4,
     pw: 4,
   },
-  MATLIFE = { wood: 20, pallet: 20 },
+  MATLIFE = { wood: 20 },
   SEEDS = 4,
   COVER = { sack: 1.6, bag: 1.6, pal: 1, bale: 1, heap: 0.6, veh: 0.8 }; // worek chroni, hałda najmniej
 export const sizeOf = (b) => (b.ty === 'bale' ? 0.5 : b.ty === 'sack' ? 0.25 : 1); // ile miejsca zajmuje na przyczepie
 export const tall = (b) =>
-  b.ty === 'bale' ? 0.84 : b.ty === 'sack' ? 0.3 : b.ty === 'heap' ? 0 : b.ty === 'pal' ? (b.l.length ? 0.86 : 0.15) : 0.86;
+  b.ty === 'bale' ? 0.84 : b.ty === 'sack' ? 0.3 : b.ty === 'heap' ? 0 : b.ty === 'pal' ? (b.l.length ? 0.86 : 0.14 * (b.e || 1)) : 0.86;
+export const isEmpty = (b) => b.ty === 'pal' && !b.l.length;
+const STACK = 10; // tyle pustych palet w jednym stosie
 const LEVELS = { bale: 3, bag: 2, pal: 2 };
+export const spoilDays = (t, k) => life(t, k);
 const life = (t, k) => (t === 'goods' ? SPOIL[k.replace('*', '')] : t === 'mat' ? MATLIFE[k] : t === 'seeds' ? SEEDS : 0) || 0;
 
 export class Sacks {
@@ -43,9 +48,129 @@ export class Sacks {
   c_mkpal(pl) {
     if ((this.s.mat.wood || 0) < 3) return;
     inc(this.s.mat, 'wood', -3);
-    inc(this.s.mat, 'pallet', 2);
+    const n = this.shopLv();
+    this.empties(n, ...(this.spotFor(pl) || [pl.x, pl.z]));
     this.tx('s');
-    this.say('to', pl.id, 'Dwie palety gotowe.');
+    this.say('to', pl.id, `Gotowe palety: ${n}. Leżą obok ciebie.`);
+  }
+  // puste palety zawsze leżą w świecie, jedna na drugiej; e: ile ich jest w stosie
+  empties(n, x, z) {
+    const f = this.farmAt(x, z) || null;
+    while (n > 0) {
+      let t = this.s.bags.find(
+        (q) =>
+          isEmpty(q) &&
+          !q.on &&
+          (q.f || null) === f &&
+          (q.e || 1) < STACK &&
+          !(q.y > 0) &&
+          Math.hypot(q.x - x, q.z - z) < 2.6 &&
+          this.onTop(q) === q,
+      );
+      if (!t) {
+        const at = this.clearSpot(x, z) || [x, z];
+        t = this.addLoad({ ty: 'pal', l: [], lk: 'box', e: 0 }, ...at);
+      }
+      const k = Math.min(n, STACK - (t.e ?? 1));
+      t.e = (t.e ?? 1) + k;
+      n -= k;
+    }
+    this.tx('g');
+  }
+  // dawne palety z toreb, skrzyń i worków wychodzą na podwórko
+  noPallets() {
+    const out = (o, x, z) => {
+      const n = o?.mat?.pallet;
+      if (o?.mat && 'pallet' in o.mat) delete o.mat.pallet;
+      if (n > 0) this.empties(n, x, z);
+      return n > 0;
+    };
+    const m = this.saleAt;
+    if (out(this.s, m[0] - 3, m[1] - 2)) this.tx('s');
+    for (const D of this.docks.values()) if (out(D.s, D.sale[0] - 3, D.sale[1] - 2)) this.tx('s', 'd');
+    if (this.palOk) return;
+    this.palOk = 1;
+    for (const b of this.s.bld)
+      if (b.st) {
+        const [x, z] = BL.toWorld(b, 0, BL.DEF[b.t].d / 2 + 1.5);
+        if (out(b.st, x, z)) this.tx('b');
+      }
+    // maszyna zostawiona w budynku pierwszego poziomu nie wyjechałaby przez wąskie drzwi
+    for (const v of this.s.veh) {
+      const b = !v.dr && !v.pu && !VEH[v.t].push && this.bAt(v.x, v.z);
+      if (!b || b.s < 4 || !TAKESV[b.t] || lvl(b) > 1) continue;
+      [v.x, v.z] = BL.toWorld(b, 0, BL.DEF[b.t].d / 2 + 2.2);
+      this.tx('v');
+    }
+    for (const [k, p] of this.C)
+      if (p.st) {
+        const [x, z] = k.split(',').map(Number);
+        if (out(p.st, x + 0.5, z + 1.5)) this.tc(x, z);
+      }
+    for (const b of [...this.s.bags]) {
+      if (!b.l) continue;
+      const e = b.l.find((q) => q[0] === 'mat' && q[1] === 'pallet');
+      if (!e) continue;
+      const at = this.where(b);
+      b.l.splice(b.l.indexOf(e), 1);
+      this.trimLoad(b);
+      this.empties(e[2], at[0], at[1] + 1);
+    }
+  }
+  // jedna paleta ze stosu do rąk
+  c_pal1(pl, i) {
+    const b = this.bag(i),
+      L = this.lifter(pl);
+    if (!b || !isEmpty(b) || !L) return;
+    if (L[1]) return this.c_bag(pl, i);
+    if (this.loadOn(L[0]) || (b.on && !(b.on[0] === 'v' && VEH[this.veh(+b.on.slice(1))?.t]?.cap > 0))) return;
+    const [x, z] = this.where(b);
+    if (Math.hypot(x - pl.x, z - pl.z) > 4.5) return;
+    if (this.onTop(b) !== b) return this.say('to', pl.id, 'Najpierw zdejmij to, co leży na wierzchu.');
+    if ((b.e || 1) > 1) {
+      b.e--;
+      this.s.bags.push({ i: this.s.nid++, ty: 'pal', l: [], lk: 'box', e: 1, x, z, on: L[0], ...(b.f ? { f: b.f } : {}) });
+    } else {
+      b.on = L[0];
+      delete b.y;
+      this.settle();
+    }
+    this.tx('g', 's');
+  }
+  // dokłada puste palety na stos t; reszta, która się nie zmieści, zostaje w b
+  heapUp(b, t) {
+    const k = Math.min(b.e || 1, STACK - (t.e || 1));
+    t.e = (t.e || 1) + k;
+    b.e = (b.e || 1) - k;
+    if (b.e < 1) this.dropLoad(b);
+    this.tx('g');
+    return b.e < 1;
+  }
+  // zdejmuje jedną paletę ze stosu i kładzie obok, żeby dało się na niej układać
+  c_pallet(pl, i) {
+    const b = this.bag(i);
+    if (!b || !isEmpty(b) || (b.e || 1) < 2 || b.on || (b.f || null) !== this.cf || Math.hypot(b.x - pl.x, b.z - pl.z) > 4.5) return;
+    if (this.onTop(b) !== b) return this.say('to', pl.id, 'Najpierw zdejmij to, co leży na wierzchu.');
+    const at = this.clearSpot(b.x, b.z);
+    if (!at) return this.say('to', pl.id, 'Tu nie ma miejsca na paletę.');
+    b.e--;
+    this.addLoad({ ty: 'pal', l: [], lk: 'box', e: 1 }, ...at);
+  }
+  // najbliższa paleta, na którą da się coś położyć; many: szuka stosu pustych
+  palHere(many) {
+    const m = this.me.G.position;
+    let u = null,
+      bd = 3.6;
+    for (const b of this.s.bags) {
+      if (b.ty !== 'pal' || (b.on && (many || b.on[0] === 'p')) || (b.e || 1) > 1 !== !!many || (b.f || null) !== this.here) continue;
+      const [x, z] = this.where(b),
+        d = Math.hypot(x - m.x, z - m.z);
+      if (d < bd && (!many || this.onTop(b) === b)) {
+        bd = d;
+        u = b;
+      }
+    }
+    return u;
   }
   spotFor(pl) {
     // wolne miejsce tuż przed graczem
@@ -63,23 +188,6 @@ export class Sacks {
     }
     return null;
   }
-  c_pallet(pl) {
-    if (!(this.s.mat.pallet > 0) || pl.x > 250) return;
-    const at = this.spotFor(pl);
-    if (!at) return this.say('to', pl.id, 'Tu nie ma miejsca na paletę. Odejdź kawałek.');
-    inc(this.s.mat, 'pallet', -1);
-    this.addLoad({ ty: 'pal', l: [], lk: 'box' }, ...at);
-    this.say('fx', at[0], 0.2, at[1], 6, '#d3a06c', 1.1, 0.09);
-  }
-  c_palup(pl, i) {
-    // pusta paleta wraca do torby
-    const b = this.onTop(this.bag(i));
-    if (!b || b.ty !== 'pal' || b.l.length || (b.f || null) !== this.cf || (b.on && b.on[0] === 'p')) return;
-    this.dropLoad(b);
-    inc(this.s.mat, 'pallet');
-    this.settle();
-    this.tx('g', 's');
-  }
   relook(b) {
     // wygląd palety: to, czego leży na niej najwięcej
     if (b.ty !== 'pal') return;
@@ -89,7 +197,7 @@ export class Sacks {
   // zawartość palety w układzie okna skrzyni
   palBox(i) {
     const b = this.bag(i);
-    if (!b || b.ty !== 'pal' || (b.on && b.on[0] === 'p')) return null;
+    if (!b || b.ty !== 'pal' || (b.on && b.on[0] === 'p') || (b.e || 1) > 1) return null;
     const T = { gq: {} };
     for (const [t, k, n, q] of b.l) {
       (T[t] ||= {})[k] = n;
@@ -100,7 +208,7 @@ export class Sacks {
   c_palmv(pl, i, l, back) {
     // przekładanie między torbą a paletą: tylko to, co gracz wybierze
     const b = this.bag(i);
-    if (!b || b.ty !== 'pal' || !Array.isArray(l) || (b.f || null) !== this.cf) return;
+    if (!b || b.ty !== 'pal' || (b.e || 1) > 1 || !Array.isArray(l) || (b.f || null) !== this.cf) return;
     const [x, z] = this.where(b);
     if (Math.hypot(x - pl.x, z - pl.z) > 5) return;
     let room = back ? this.spare() : PALLET - b.l.reduce((s, e) => s + e[2] * (SIZE[e[0]] || 0), 0),
@@ -245,7 +353,10 @@ export class Sacks {
     if (t.ty === 'sack') return null;
     const y = (t.y || 0) + tall(t),
       flat = b.ty === 'pal' && !b.l.length && t.ty === 'pal' && !t.l.length; // puste palety układa się wysoko
-    if (flat ? y > 1.5 : y > (Math.min(LEVELS[t.ty || 'bag'], LEVELS[b.ty || 'bag'], hand ? 2 : 9) - 1) * 0.87 + 0.02) return null;
+    if (
+      flat ? (t.e || 1) >= STACK || y > 1.4 : y > (Math.min(LEVELS[t.ty || 'bag'], LEVELS[b.ty || 'bag'], hand ? 2 : 9) - 1) * 0.87 + 0.02
+    )
+      return null;
     return [u.x, u.z, +y.toFixed(2)];
   }
   settle() {
@@ -282,7 +393,7 @@ export class Sacks {
     // czy ten ładunek teraz traci; obornik rozpada się wszędzie, ale pod dachem bardzo wolno
     if (b.w) return false;
     const [x, z] = this.where(b);
-    if (this.bAt(x, z)) return false;
+    if (this.roofAt(x, z)) return this.wetAt(x, z) > 0.02 && !b.l?.every((e) => e[1] === 'dung') && b.k !== 'dung';
     return (b.l || [['goods', b.k]]).some((e) => e[1] === 'dung' || life(e[0], e[1]));
   }
   // ile obornika ubywa: pod dachem w kilkanaście dób, na dworze w dobę z kawałkiem, w ulewie kilka razy szybciej
@@ -297,7 +408,7 @@ export class Sacks {
     let ch = 0;
     for (const e of [...this.s.items]) {
       if (e.k !== 'dung' || e.x > 250) continue;
-      const roof = !!this.bAt(e.x, e.z),
+      const roof = !!this.roofAt(e.x, e.z),
         q = this.dungLoss(e, e.n || 1, days, roof, 1);
       if (!q) continue;
       ch = 1;
@@ -328,9 +439,10 @@ export class Sacks {
   simLoads(dt) {
     if ((this.ldT = (this.ldT || 0) + dt) < 2) return;
     const days = this.ldT / DAY,
-      d = days * (this.ck.snow > 0.3 ? 0.6 : 1) * (1 + 1.4 * this.wx.rain); // mróz konserwuje, deszcz szkodzi
+      d1 = days * (this.ck.snow > 0.3 ? 0.6 : 1) * (1 + 1.4 * this.wx.rain); // mróz konserwuje, deszcz szkodzi
     this.ldT = 0;
     this.simDung(days);
+    this.noPallets();
     let ch = 0,
       gone = null,
       seen = 0;
@@ -344,16 +456,19 @@ export class Sacks {
         continue;
       }
       const l = b.l || [['goods', b.k, b.n, b.q ?? 0.5]],
+        under = !!this.roofAt(...this.where(b)),
         roof = !this.spoils(b),
+        // pod dziurawym dachem moknie tylko trochę, zależnie od ulewy i dziur
+        d = under ? days * 1.2 * this.wetAt(...this.where(b)) : d1,
         cover = COVER[b.ty || 'bag'] || 1;
       if (roof && !l.some((e) => e[1] === 'dung')) continue;
       for (const e of [...l]) {
         if (e[1] === 'dung') {
-          const q = this.dungLoss(b, e[2], days, roof, b.ty === 'heap' ? 1 : cover * 2);
+          const q = this.dungLoss(b, e[2], days, under, b.ty === 'heap' ? 1 : cover * 2);
           if (!q) continue;
           e[2] -= q;
           ch = 1;
-          if (!roof) this.feedGrass(...this.where(b), q);
+          if (!under) this.feedGrass(...this.where(b), q);
         } else if (!roof) {
           seen = 1;
           ch |= this.decay(e, d / cover, b);
@@ -371,11 +486,11 @@ export class Sacks {
       }
     }
     for (const v of this.s.veh)
-      if (VEH[v.t].bulk && v.bk && !this.bAt(v.x, v.z)) {
+      if (VEH[v.t].bulk && v.bk && !this.roofAt(v.x, v.z)) {
         const e = ['goods', v.bk.k, v.bk.n, v.bk.q ?? 0.5],
           q = e[1] === 'dung' ? this.dungLoss(v.bk, e[2], days, 0, 1.5) : 0;
         e[2] -= q;
-        if (q || (e[1] !== 'dung' && this.decay(e, d / COVER.veh, v.bk))) this.tx('v');
+        if (q || (e[1] !== 'dung' && this.decay(e, d1 / COVER.veh, v.bk))) this.tx('v');
         v.bk.n = e[2];
         v.bk.q = e[3];
         if (v.bk.n <= 0) {

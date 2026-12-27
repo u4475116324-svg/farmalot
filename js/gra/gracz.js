@@ -16,6 +16,7 @@ import { look } from '../genetyka/genes.js';
 import { PORT } from './dock.js';
 import { loadName } from './ladunki.js';
 import { bulk } from './magazyn.js';
+import { canGrow } from './poziomy.js';
 import { R, key, FL, H, SPOTS, small, tree, xz, HOUSE } from './wspolne.js';
 
 // czynności, po których przybywa rzeczy do niesienia
@@ -136,8 +137,10 @@ export class Player {
     let vx = this.vx || 0,
       vz = this.vz || 0,
       v = Math.hypot(vx, vz);
-    if (v > 0.05) this.sel1 = null;
-    else if (this.sel1) {
+    if (v > 0.05) {
+      this.sel1 = null;
+      this.seenT?.clear();
+    } else if (this.sel1) {
       const g = this.walkTo(dt, q);
       if (g) {
         [vx, vz] = g;
@@ -250,6 +253,8 @@ export class Player {
         if (d.run) d.run();
         if (d.cmd) this.send(...d.cmd);
         this.cool = 0.1;
+        this.didC = d.cmd ? d.cmd[0] : 0;
+        this.didT = t + 3;
       }
     } else {
       this.prog = 0;
@@ -431,7 +436,9 @@ export class Player {
     const m = this.me.G.position,
       fx = Math.sin(this.look),
       fz = Math.cos(this.look),
-      P = this.pickNow(m),
+      P = this.pickNow(m) || this.trkNow(m),
+      nx = m.x + fx * 0.7,
+      nz = m.z + fz * 0.7,
       px = P ? P.x : m.x + fx * 0.7,
       pz = P ? P.z : m.z + fz * 0.7,
       t = this.t,
@@ -443,8 +450,14 @@ export class Player {
     const car = this.drv();
     if (car) return this.scanDrive(car);
     for (const [k, v] of this.pend) if (v < t) this.pend.delete(k);
+    const same = t < this.didT ? this.didC : 0,
+      near = (this.cands ||= []);
+    near.length = 0;
     const c = (x, z, bias, a, r = 0, sec) => {
       if (a.key && this.pend.has(a.key)) return;
+      if (Math.hypot(x - nx, z - nz) - r < 1.45) near.push(cur || xz(x, z), x, z, a);
+      // zaczęta robota ma pierwszeństwo: przy zbieraniu zwierzęta nie wchodzą w drogę
+      if (same && a.cmd && a.cmd[0] === same) bias += 0.8;
       if (P && (cur || xz(x, z)) !== P.key) return;
       const d = Math.max(0, Math.hypot(x - px, z - pz) - r) - bias;
       if (d < bs) {
@@ -609,7 +622,7 @@ export class Player {
       c(
         e.x,
         e.z,
-        0.25,
+        0.5, // rzeczy na ziemi przed zwierzętami, które akurat stoją obok
         this.mk(e.k === 'egg' ? 'egg' : 'dung', 'Podnieś', ['item', e.i], {
           sub: e.k === 'dung' ? `obornik ${e.n || 1}` : GOODS[e.k].n,
           key: (e.n || 1) > (S.tools.fork ? 5 : 1) ? null : 'i' + e.i,
@@ -705,6 +718,7 @@ export class Player {
       }
     }
     cur = null;
+    let urg = null;
     for (const b of S.bld)
       if (b.s < 4) {
         cur = 's' + b.i;
@@ -712,7 +726,8 @@ export class Player {
           x = clamp(px, b.x, b.x + w),
           z = clamp(pz, b.z, b.z + d),
           L = this.lack(b),
-          has = Object.keys(L).filter((q) => S.mat[q] > 0),
+          near = this.matNear(b),
+          has = Object.keys(L).filter((q) => near[q] > 0),
           ls = Object.entries(L)
             .map(([q, n]) => MATS[q].n + ' ' + n)
             .join(', ');
@@ -726,7 +741,8 @@ export class Player {
               : { label: 'Donieś', sub: 'brak: ' + ls, miss: `Na ${STAGES[b.s]} brakuje: ${ls}.`, time: 1 },
           );
         else c(x, z, 0.2, this.mk('build', 'Buduj', ['work', b.i], { sub: STAGES[b.s] + ' ' + Math.round(b.w * 100) + '%' }));
-      } else if (b.t === 'lab') {
+      } else if (((urg = this.scanHouse(c, b, px, pz)), !this.works(b))) continue;
+      else if (b.t === 'lab') {
         const d = BL.DEF.lab.d / 2;
         for (const v of [d + 0.6, 1.3]) {
           const [x, z] = BL.toWorld(b, 0, v);
@@ -763,6 +779,7 @@ export class Player {
             0.3,
             { label: 'Magazyn', sub: 'otwórz', time: 0, run: () => this.app.open('box', BL.centre(b).map(Math.floor)), once: 1 },
             0.6,
+            urg || { ...this.houseAct(b), label: 'Budynek' },
           );
         }
       } else if (b.t === 'workshop') {
@@ -834,6 +851,11 @@ export class Player {
       if (B && (B.label === 'Sprawdź' || !B.label)) B = null;
       if (!B && !P) B = this.trapAct(m);
     }
+    if (P && !B && P === this.trkP) {
+      this.trkP = null; // z oznaczonym nie ma teraz co robić, więc zwykły wybór
+      this.trkW = t + 1;
+      return this.scan();
+    }
     if (P && !B && !this.pend.size) {
       this.sel1 = null;
       return this.scan();
@@ -858,6 +880,69 @@ export class Player {
       P.z = clamp(m.z, b.z, b.z + d);
     }
     return Math.hypot(P.x - m.x, P.z - m.z) < 2.3 ? P : null;
+  }
+  /* ---------- zwierzę oznaczone na liście stada ---------- */
+  track(i) {
+    this.trk = i || 0;
+    this.trkW = 0;
+    if (!i) {
+      if (this.sel1 && this.sel1.key[0] === 'a') this.sel1 = null;
+      return;
+    }
+    const g = this.trkAt(),
+      m = this.me.G.position;
+    if (g && !this.me.sit && Math.hypot(g.x - m.x, g.z - m.z) < 14) this.setPick({ key: 'a' + i, x: g.x, z: g.z });
+  }
+  trkAt() {
+    const a = this.trk && this.ani(this.trk);
+    if (!a || a.held || a.ride) return (this.trk = 0) || null;
+    return this.AV.get(a.i)?.G.position || a;
+  }
+  trkNow(m) {
+    // w zasięgu ręki oznaczone zwierzę wygrywa z innymi
+    this.trkP = null;
+    if (!this.trk || this.t < (this.trkW || 0)) return null;
+    const g = this.trkAt();
+    if (!g || Math.hypot(g.x - m.x, g.z - m.z) > 2.2) return null;
+    return (this.trkP = { key: 'a' + this.trk, x: g.x, z: g.z });
+  }
+  /* ---------- przełączanie celu ---------- */
+  // rzeczy w zasięgu bez powtórek; grządki liczą się jako jedna, bo i tak robi się je po kolei
+  around() {
+    const l = [],
+      seen = new Set(),
+      n = this.cands || [];
+    let plot = 0;
+    for (let i = 0; i < n.length; i += 4) {
+      const k = n[i],
+        a = n[i + 3];
+      if (seen.has(k)) continue;
+      seen.add(k);
+      if ({ sow: 1, harv: 1, water: 1 }[a.cmd && a.cmd[0]] || a.label === 'Rośnie' || a.label === 'Zima') {
+        if (plot++) continue;
+      }
+      l.push({ key: k, x: n[i + 1], z: n[i + 2], n: a.label });
+    }
+    return l;
+  }
+  nextPick() {
+    const l = this.around(),
+      A = this.act;
+    if (l.length < 2) return;
+    const was = (this.seenT ||= new Set()),
+      m = this.me.G.position,
+      now = this.sel1 ? this.sel1.key : A && (A.ai ? 'a' + A.ai : A.x !== undefined ? xz(A.x, A.z) : '');
+    was.add(now);
+    let r = l.filter((e) => !was.has(e.key));
+    if (!r.length) {
+      was.clear();
+      was.add(now);
+      r = l.filter((e) => e.key !== now);
+    }
+    r.sort((a, b) => Math.hypot(a.x - m.x, a.z - m.z) - Math.hypot(b.x - m.x, b.z - m.z));
+    if (!r.length) return;
+    this.setPick(r[0]);
+    this.trkW = this.t + 4;
   }
   setPick(e) {
     this.sel1 = e ? { key: e.key, x: e.x, z: e.z, cell: e.cell, stuck: 0 } : null;
@@ -916,7 +1001,8 @@ export class Player {
         const g = this.AV.get(a.i)?.G.position;
         if (g) add('a' + a.i, g.x, g.z, KINDS[a.k].big ? 0.6 : 0.25, KINDS[a.k].big ? 34 : 24, aniName(a));
       }
-    for (const e of this.s.items) add(xz(e.x, e.z), e.x, e.z, 0.15, 24, e.k === 'dung' ? 'Obornik ' + (e.n || 1) : 'Jajko');
+    for (const e of this.s.items)
+      add(xz(e.x, e.z), e.x, e.z, 0.15, 24, e.k === 'dung' ? 'Obornik ' + (e.n || 1) : GOODS[e.k]?.N || GOODS[e.k]?.n || 'Jajko');
     for (const b of this.s.bags) if (!b.on) add(xz(b.x, b.z), b.x, b.z, 0.4, 28, loadName(b)[0].toUpperCase() + loadName(b).slice(1));
     for (const v of this.s.veh)
       if (!v.dr) {
@@ -961,6 +1047,10 @@ export class Player {
       }
     for (const b of this.s.bld)
       if (b.s < 4 && BL.inside(b, hx, hz, 0)) out.push({ key: 's' + b.i, x: hx, z: hz, n: 'Budowa: ' + BUILDS[b.t].n.toLowerCase(), d: 4 });
+    if (!out.length)
+      for (const b of this.s.bld)
+        if (b.s >= 4 && BL.inside(b, hx, hz, 0) && !BL.inside(b, m.x, m.z, 0) && (b.f || null) === this.here && canGrow(b.t))
+          out.push({ key: 'bud' + b.i, x: hx, z: hz, n: BUILDS[b.t].n, d: 1, open: 'bud', at: b.i, near: 8 });
     if (!out.length && this.isLand(cx, cz) && this.okCell(cx, cz, 'plot') && Math.hypot(hx - m.x, hz - m.z) < 14)
       out.push({ key: xz(cx + 0.5, cz + 0.5), x: cx + 0.5, z: cz + 0.5, cell: 1, n: 'Trawa', d: 0 });
     const seen = new Set();

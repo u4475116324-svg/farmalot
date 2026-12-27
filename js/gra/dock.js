@@ -25,7 +25,7 @@ const nat = (t) => t.startsWith('t_') || t === 'rock' || t === 'stump' || t === 
   num = (v, d = 0) => (Number.isFinite(+v) ? +v : d),
   inHome = (x, z) => x >= -H && x < H && z >= -H && z < H,
   grid = (v) => FL((v + H) / N);
-const HARD = { name: 1, order: 1, sell: 1, sells: 1, sellani: 1, sellbags: 1, bulk: 1, buy: 1, nap: 1, place: 1, take: 1, site: 1 },
+const HARD = { name: 1, order: 1, sell: 1, sells: 1, sellani: 1, sellbags: 1, bulk: 1, upg: 1, buy: 1, nap: 1, place: 1, take: 1, site: 1 },
   XZ0 = {
     stow: 1,
     till: 1,

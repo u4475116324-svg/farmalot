@@ -60,7 +60,8 @@ export class Bumps {
   }
   inWall(b, x, z, r) {
     for (const w of this.RR)
-      if (!w[4] && cross(x, z, r, b, (w[0] + w[2]) / 2, (w[1] + w[3]) / 2, 0, [(w[2] - w[0]) / 2, (w[3] - w[1]) / 2])) return true;
+      if (!(w[4] && w[6]) && cross(x, z, r, b, (w[0] + w[2]) / 2, (w[1] + w[3]) / 2, 0, [(w[2] - w[0]) / 2, (w[3] - w[1]) / 2]))
+        return true;
     return false;
   }
   // pchana taczka: czy zmieści się przed graczem stojącym w x, z i patrzącym w stronę r

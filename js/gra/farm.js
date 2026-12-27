@@ -9,6 +9,7 @@ import { look, randomDna, okDna, cross, diet, coat, furName, sizeName, kgOf, TIE
 import { WAY } from './wild.js';
 import { plant, seedName } from '../genetyka/plants.js';
 import { cosy } from './shelter.js';
+import { perk, lvl } from './poziomy.js';
 import { TEMPO, YEAR, BIRTH } from './time.js';
 import { issue, nice } from '../genetyka/cert.js';
 
@@ -159,7 +160,7 @@ export const Farm = {
   bagData(live) {
     return this.s.bags.map((b) => {
       const o = { i: b.i, x: +b.x.toFixed(2), z: +b.z.toFixed(2) };
-      for (const k of ['k', 'n', 'q', 'ty', 'l', 'lk', 'y', 'w', 'wt']) if (b[k] !== undefined) o[k] = b[k];
+      for (const k of ['k', 'n', 'q', 'ty', 'l', 'lk', 'y', 'w', 'wt', 'e']) if (b[k] !== undefined) o[k] = b[k];
       if (b.on && (live || b.on[0] === 'v')) o.on = b.on;
       if (b.f) o.f = b.f;
       return o;
@@ -419,7 +420,7 @@ export const Farm = {
     return i === undefined ? null : this.pens[i];
   },
   room(P) {
-    return P.b ? { coop: 10, barn: 8, stable: 6, arena: 2 }[P.b.t] || 6 : Math.max(2, FL(P.n / 5));
+    return P.b ? perk(P.b.t, lvl(P.b)) || { arena: 2 }[P.b.t] || 6 : Math.max(2, FL(P.n / 5));
   },
   inPen(P) {
     return this.s.ani.filter((a) => !a.wild && !a.held && !a.ride && !(a.rope && (a.rope.p || a.rope.h)) && this.penOf(a.x, a.z) === P);
@@ -505,10 +506,28 @@ export const Farm = {
         P = this.penOf(a.x, a.z);
       const cold = this.chill(a),
         dark = CK.night;
+      const hs = this.bAt(a.x, a.z),
+        wet = this.wetAt(a.x, a.z); // ile leje się na głowę
+      if (hs && hs.t !== 'arena' && wet > 0.05 && !D.pet) {
+        // mokro w środku: zwierzę słabnie i szybciej się starzeje
+        if (a.hl > 0.5) a.hl -= (dt * wet) / 160;
+        a.y += ((real / YEAR) * wet) / 2;
+      }
       const L = look(a.k, a.d);
       a.n1 = clamp(a.n1 - (dt / (1000 * L.tough)) * (cold ? (dark ? 2.6 : 1.7) : a.zz ? 0.5 : 1));
       this.nibble(a, dt, LU);
-      a.rs = clamp((a.rs ?? 0.8) + (a.zz === 2 ? dt / 110 : a.zz ? (cold ? -dt / 500 : dt / 260) : cosy(this, a) ? 0 : -dt / 620));
+      a.rs = clamp(
+        (a.rs ?? 0.8) +
+          (a.zz === 2
+            ? (dt / 110) * (cold ? 0.3 : hs && hs.s >= 4 ? this.eff(hs) : 1) - (dt / 160) * wet
+            : a.zz
+              ? cold
+                ? -dt / 500
+                : dt / 260
+              : cosy(this, a)
+                ? 0
+                : -dt / 620),
+      );
       if (cold && dark && a.hl > 0.45 && !D.pet) {
         a.hl -= dt / (700 * L.tough);
         if (!this.cw || this.t - this.cw > 240) {
@@ -518,7 +537,7 @@ export const Farm = {
       }
       a.n2 = clamp(a.n2 - dt / (800 * L.tough));
       if (!P) a.n2 = Math.max(a.n2, 0.35); // luzem znajdzie sobie wodę, w zagrodzie zależy od ciebie
-      a.n3 = clamp(a.n3 - (dt / 700) * (1 - 0.4 * a.gz) * (this.wx.rain > 0.2 && !this.bAt(a.x, a.z) ? 2.2 : 1)); // w deszczu brudzi się szybciej, na dobrym pastwisku zwierzę mniej się brudzi
+      a.n3 = clamp(a.n3 - (dt / 700) * (1 - 0.4 * a.gz) * (1 + 1.3 * wet)); // w deszczu brudzi się szybciej, na dobrym pastwisku zwierzę mniej się brudzi
       if (D.pet) {
         a.n1 = Math.max(a.n1, 0.5);
         a.n2 = Math.max(a.n2, 0.5);
@@ -731,10 +750,11 @@ export const Farm = {
     if (!f || !f.a || f.a.some((q) => (this.s.goods[q] || 0) < 3)) return;
     const q = f.a.reduce((s, e) => s + (this.s.gq[e] ?? 0.5), 0) / 2;
     for (const e of f.a) inc(this.s.goods, e, -3);
-    this.gain(k, f.pack, q);
+    const m = Math.round(f.pack * (1 + (this.shopLv() - 2) * 0.3)); // lepszy warsztat, mniej strat
+    this.gain(k, m, q);
     inc(this.st, 'mixf');
     this.tx('s');
-    this.say('to', pl.id, `${f.N}: gotowe ${f.pack} porcji.`);
+    this.say('to', pl.id, `${f.N}: gotowe ${m} porcji.`);
   },
   c_pour(pl, x, z) {
     const p = this.find(x, z, 'poidlo');
@@ -847,9 +867,10 @@ export const Farm = {
     if (!v || v.dr !== pl.id) return;
     v.dr = null;
     const b = this.bAt(v.x, v.z);
-    if (b && b.t === 'shed' && b.s >= 4) {
-      v.sv = Math.round(this.t) + 180;
-      this.say('to', pl.id, 'Serwis pod wiatą zrobiony. Przez trzy minuty pojedzie szybciej.');
+    if (b && b.t === 'shed' && b.s >= 4 && this.works(b)) {
+      const m = perk('shed', lvl(b));
+      v.sv = Math.round(this.t) + m * 60;
+      this.say('to', pl.id, `Serwis pod wiatą zrobiony. Przez ${m} ${m < 5 ? 'minuty' : 'minut'} pojedzie szybciej.`);
     }
     this.tx('v');
   },

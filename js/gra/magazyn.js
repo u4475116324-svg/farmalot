@@ -2,6 +2,7 @@
 // Schowek trzyma rzeczy w polu st: { goods, gq, seeds, mat, inv }, tak samo jak torba (this.s albo this.v).
 import * as BL from '../grafika/buildings.js';
 import { VEH } from '../grafika/vehicles.js';
+import { perk, lvl } from './poziomy.js';
 import { CROPS } from '../dane/data.js';
 import { clamp } from '../grafika/engine.js';
 import { inc } from './wspolne.js';
@@ -9,7 +10,6 @@ import { inc } from './wspolne.js';
 export const KINDS4 = ['goods', 'seeds', 'mat', 'inv'];
 export const SIZE = { goods: 1, seeds: 0.1, mat: 1, inv: 1 }; // ile miejsca zajmuje jedna sztuka
 const CHEST = 120,
-  STORE = 1000,
   KEEP = { goods: { apple: 6, carrot: 6, hay: 10 }, seeds: 12 }; // tyle zostaje w torbie przy „Odłóż zapasy”
 export const BAG = 40; // tyle uniesie jedna osoba; więcej tylko z taczką albo przyczepką obok
 export const bulk = (o) =>
@@ -29,11 +29,12 @@ export class Storage {
   boxAt(x, z) {
     const p = this.at(x, z);
     if (p && p.t === 'chest') return { p, cap: CHEST, n: 'Skrzynia', x: x + 0.5, z: z + 0.5, r: 3.6 };
-    const b = this.s.bld.find((q) => (q.t === 'store' || q.t === 'silo') && q.s >= 4 && BL.inside(q, x + 0.5, z + 0.5, 0));
+    const b = this.s.bld.find((q) => (q.t === 'store' || q.t === 'silo') && q.s >= 4 && this.works(q) && BL.inside(q, x + 0.5, z + 0.5, 0));
     if (!b) return null;
     const [X, Z] = BL.centre(b);
-    if (b.t === 'silo') return { p: b, cap: 2000, n: 'Silos', x: X, z: Z, r: 6, b, silo: 1, only: (k) => !!CROPS[k.replace('*', '')] };
-    return { p: b, cap: STORE, n: 'Magazyn', x: X, z: Z, r: 6, b };
+    if (b.t === 'silo')
+      return { p: b, cap: perk('silo', lvl(b)), n: 'Silos', x: X, z: Z, r: 6, b, silo: 1, only: (k) => !!CROPS[k.replace('*', '')] };
+    return { p: b, cap: perk('store', lvl(b)), n: 'Magazyn', x: X, z: Z, r: 6, b };
   }
   // torba jest wspólna dla ludzi z jednej wyspy, więc im was więcej, tym więcej uniesiecie
   bagMax(f = this.here) {

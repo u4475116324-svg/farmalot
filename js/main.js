@@ -13,6 +13,7 @@ import { look, TIER, TIERC } from './genetyka/genes.js';
 import { pomiar } from './okna/pomiar.js';
 import { zwierze } from './okna/zwierze.js';
 import { stado } from './okna/stado.js';
+import { budynek } from './okna/budynek.js';
 import { plant, seedKey, seedName, seedClass, qClass } from './genetyka/plants.js';
 import { check } from './genetyka/cert.js';
 import { light, paint, smoothKey, gloom, forecast } from './gra/time.js';
@@ -24,7 +25,7 @@ import { slot, unbox, homePart, MAXSLOT, slotKey } from './gra/dock.js';
 import { slug, lobby } from './siec/room-p2p.js';
 
 const UI = { n: 0 }; // ile razy zmieniło się coś na przyciskach i paskach
-const VER = '0.23.0',
+const VER = '0.24.0',
   $ = (id) => document.getElementById(id),
   cv = $('c'),
   // zmiana napisu albo widoczności każe telefonowi malować przycisk od nowa, więc ruszam stronę tylko wtedy, gdy coś się naprawdę zmienia
@@ -1153,6 +1154,8 @@ const press = () => {
     later = null;
     openSheet(...n);
   };
+$('nx').onclick = () => W.isGame && W.nextPick();
+$('trk').onclick = () => W.isGame && W.track(0);
 const second = () => {
     if (!W.isGame) return;
     if (W.build) W.rot = (W.rot + 1) % 4;
@@ -1337,6 +1340,7 @@ function hud() {
   if (performance.now() - boxT > 300) {
     boxT = performance.now();
     if (openN === 'box') boxUi();
+    if (openN === 'bud') budUi();
     if (openN === 'insp') insp.draw();
     if (openN === 'flock') herd.tick();
     const n = bulk(S),
@@ -1375,6 +1379,10 @@ function hud() {
   }
   show('a1', b || !!b2);
   show('a2', b);
+  show('nx', !b && !W.job && W.many > 1 && !W.tg);
+  const tk = W.trkAt();
+  show('trk', !!tk && !b);
+  if (tk) txt('trkT', `${aniName(W.ani(W.trk))}, ${Math.round(Math.hypot(tk.x - W.me.G.position.x, tk.z - W.me.G.position.z))} m`);
   show('jp', !b && !W.drv());
   show('kit', b);
   show('a3', !(W.me.G.position.x > XB) || !!W.mount() || !!W.drv());
@@ -1553,8 +1561,8 @@ function arrows() {
 }
 
 /* ---------- okna ---------- */
-const LOW = ['insp', 'flock', 'box', 'bags']; // przy tych oknach komunikat jest na dole, żeby nie zasłaniał treści
-const SHEETS = ['insp', 'box', 'klucz', 'exp', 'flock', 'isl', 'save', 'shop', 'sell', 'craft', 'bags', 'crew', 'menu', 'pom'];
+const LOW = ['insp', 'flock', 'box', 'bags', 'bud']; // przy tych oknach komunikat jest na dole, żeby nie zasłaniał treści
+const SHEETS = ['insp', 'box', 'klucz', 'exp', 'flock', 'isl', 'save', 'shop', 'sell', 'craft', 'bud', 'bags', 'crew', 'menu', 'pom'];
 let cart = {},
   cat = '',
   openN = null;
@@ -1584,6 +1592,7 @@ function openSheet(n, arg) {
   setTimeout(() => E.classList.remove('fresh'), 450);
   /* okno otwiera się pod palcem, więc chwilę nie reaguje */ if (n === 'craft') craft();
   if (n === 'bags') bags();
+  if (n === 'bud') budUi(arg);
   if (n === 'box') {
     $('bxL').scrollTop = 0;
     boxUi(1);
@@ -1837,7 +1846,7 @@ function craft() {
     }),
     el('h3', '', 'Palety'),
     (() => {
-      const b = el('button', 'one1', 'Zrób 2');
+      const b = el('button', 'one1', `Zrób ${W.shopLv()}`);
       b.disabled = (W.v.mat.wood || 0) < 3;
       b.onclick = () => {
         W.send('mkpal');
@@ -1845,8 +1854,8 @@ function craft() {
       };
       return row(
         pic('M:pallet'),
-        `Palety${W.v.mat.pallet ? `, masz ${W.v.mat.pallet}` : ''}`,
-        'Każda mieści 60 sztuk i pasuje na widły. Puste układają się w stos.',
+        'Palety',
+        'Każda mieści 60 sztuk i pasuje na widły. Gotowe kładą się obok ciebie w stos.',
         el('em', '', `drewno ${W.v.mat.wood || 0} z 3`),
         b,
       );
@@ -2068,14 +2077,13 @@ function shipBulk(b) {
   if (g.children.length) e.append(g);
   return e;
 }
-// kładzie paletę przed graczem i od razu otwiera jej okno
-function putPallet() {
+// zdejmuje jedną paletę ze stosu i od razu otwiera jej okno
+function onePallet(i) {
   const had = new Set(W.s.bags.map((b) => b.i));
-  W.send('pallet');
+  W.send('pallet', i);
   let n = 0;
   const t = setInterval(() => {
-    const m = W.me.G.position,
-      b = W.s.bags.find((q) => !had.has(q.i) && q.ty === 'pal' && !q.on && Math.hypot(q.x - m.x, q.z - m.z) < 3);
+    const b = W.s.bags.find((q) => !had.has(q.i) && q.ty === 'pal' && !q.on && !q.l.length);
     if (b && openN === 'box') app.open('box', { l: b.i });
     if (b || ++n > 25 || openN !== 'box') clearInterval(t);
   }, 80);
@@ -2133,11 +2141,11 @@ function boxUi(force) {
   if (!B.pack && Object.keys(W.needs()).length) btn2('Weź na budowę', 'brakujące materiały', W.forSite(T), 1);
   if (!B.pack) btn2('Weź wszystko', 'ile udźwigniesz', W.all(T), 1);
   if (B.pack) {
-    const n = W.v.mat.pallet || 0,
-      e = el('button', '', 'Połóż paletę');
-    e.append(el('small', '', n ? `masz ${n}, mieści 60` : 'kup przy tablicy'));
+    const n = W.palHere() || W.palHere(1),
+      e = el('button', '', 'Na paletę');
+    e.append(el('small', '', !n ? 'połóż jedną obok' : n.e > 1 ? 'weź jedną ze stosu' : 'leży obok ciebie'));
     e.disabled = !n;
-    e.onclick = putPallet;
+    e.onclick = () => (n.e > 1 ? onePallet(n.i) : app.open('box', { l: n.i }));
     fast.append(e);
   }
   const cap = el(
@@ -2159,6 +2167,7 @@ function boxUi(force) {
 }
 
 /* ---------- zwierzęta: lista z filtrami i okno badania ---------- */
+const budUi = budynek({ $, el, row, pic, icons: (l) => icons(l), world: () => W, close: () => openSheet(null) });
 const herd = stado({
   $,
   el,
@@ -2166,6 +2175,11 @@ const herd = stado({
   price: (t) => price(t),
   world: () => W,
   isOpen: () => openN === 'flock',
+  mark(a) {
+    openSheet(null);
+    W.track(a.i);
+    app.toast(`${aniName(a)}: strzałka pokazuje drogę. Z bliska przycisk działa na to zwierzę, nawet w tłoku.`);
+  },
   pick: (a, from) => insp.open(a, from === 'lab' && a.xm & 1 ? 'geny' : undefined, from),
 });
 const insp = zwierze({ $, el, face, shoot, openSheet, world: () => W, isOpen: () => openN === 'insp', back: (m) => openSheet('flock', m) });
@@ -2923,7 +2937,7 @@ function draw() {
   arrows();
   if (++frame % Q.se === 0) r.shadowMap.needsUpdate = cfg.hq && !!OV.sh;
   cfg.hq && Q.post && OV.post ? post.render(scene, cam, H.bloom, mid()) : (r.setRenderTarget(null), r.render(scene, cam));
-  guide(W.isGame && W.goal && W.goal.at);
+  guide(W.isGame && (W.trkAt() && W.trkV ? W.trkV : W.goal && W.goal.at));
   for (const m of marks) {
     if (m.off && m.off()) {
       if (!m.hid) {

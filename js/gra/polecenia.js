@@ -2,6 +2,7 @@
 // Metody trafiają do klasy Game (patrz game.js).
 // Świat gry. Gospodarz (albo gra solo) liczy wszystko; goście wysyłają polecenia i dostają wyniki.
 import { bulk } from './magazyn.js';
+import { upNeed, lvl } from './poziomy.js';
 import { clamp } from '../grafika/engine.js';
 import { PARTS, SHOP } from '../dane/parts.js';
 import { TOOLS, CROPS, GOODS, MATS, KINDS, BUILDS, STAGES, LANDS, worth } from '../dane/data.js';
@@ -439,7 +440,8 @@ export class Commands {
               }),
             );
           this.tx('a');
-        } else inc(this.s[{ T: 'tools', S: 'seeds', P: 'plans', M: 'mat', C: 'inv', F: 'goods' }[t]], k, q);
+        } else if (id === 'M:pallet') this.empties(q, x - 0.6, z + 0.5);
+        else inc(this.s[{ T: 'tools', S: 'seeds', P: 'plans', M: 'mat', C: 'inv', F: 'goods' }[t]], k, q);
         if (t === 'F') {
           inc(this.s.goods, k, -q);
           this.gain(k, q, 0.45);
@@ -560,18 +562,20 @@ export class Commands {
   }
   lack(b) {
     const o = {};
-    for (const [m, n] of Object.entries(BUILDS[b.t].need[b.s] || {})) if ((b.m[m] || 0) < n) o[m] = n - (b.m[m] || 0);
+    const N = b.up ? upNeed(b.t, lvl(b)) : BUILDS[b.t].need[b.s] || {},
+      M = b.up ? b.up.m : b.m;
+    for (const [m, n] of Object.entries(N)) if ((M[m] || 0) < n) o[m] = n - (M[m] || 0);
     return o;
   }
   c_deliver(pl, i) {
     const b = this.s.bld.find((q) => q.i === i);
-    if (!b || b.s >= 4) return;
-    let c = 6;
+    if (!b || (b.s >= 4 && !b.up)) return;
+    const M = b.up ? b.up.m : b.m;
+    let c = b.up ? 30 : 8;
     for (const [m, n] of Object.entries(this.lack(b))) {
-      const q = Math.min(n, this.s.mat[m] || 0, c);
+      const q = c > 0 ? this.takeMat(b, m, Math.min(n, c)) : 0;
       if (q > 0) {
-        inc(this.s.mat, m, -q);
-        inc(b.m, m, q);
+        inc(M, m, q);
         c -= q;
         const [x, z] = BL.centre(b);
         this.say('pop', x, 1.4, z, `${q} ${MATS[m].n}`);
@@ -581,7 +585,14 @@ export class Commands {
   }
   c_work(pl, i) {
     const b = this.s.bld.find((q) => q.i === i);
-    if (!b || b.s >= 4 || Object.keys(this.lack(b)).length) return;
+    if (!b || (b.s >= 4 && !b.up) || Object.keys(this.lack(b)).length) return;
+    if (b.up) {
+      b.up.w += 1 / (BUILDS[b.t].work * (lvl(b) > 1 ? 6 : 4));
+      this.say('fx', pl.x + Math.sin(pl.r) * 0.8, 0.6, pl.z + Math.cos(pl.r) * 0.8, 6, '#e8c495', 1.2, 0.09);
+      if (b.up.w > 0.99) this.grown(b);
+      this.tx('b', 's');
+      return;
+    }
     b.w += 1 / BUILDS[b.t].work;
     const [x, z] = BL.centre(b);
     this.say('fx', pl.x + Math.sin(pl.r) * 0.8, 0.6, pl.z + Math.cos(pl.r) * 0.8, 6, '#e8c495', 1.2, 0.09);

@@ -3,7 +3,6 @@ import { KINDS, GOODS, aniName, kindName } from '../dane/data.js';
 import { look, coat, TIER, TIERC, oneIn, diet, gear, sizeName, furName } from '../genetyka/genes.js';
 import { traits, genome, code, forecast, OKO, p2 } from '../genetyka/badanie.js';
 import { nice } from '../genetyka/cert.js';
-import { LAB } from '../gra/badania.js';
 import { WAY, slotsOf } from '../gra/wild.js';
 
 const TABS = [
@@ -188,7 +187,7 @@ export function zwierze({ $, el, face, shoot, openSheet, world, isOpen, back }) 
           '',
           'Każdy gen ma dwie wersje: jedną od matki, drugą od ojca. Młode dostaje po jednej losowej od każdego rodzica. Część wersji się nie ujawnia, a może wyjść dopiero u młodych.',
         ),
-        ...exam(a, 2, `Zbadaj geny za ${LAB} monet`),
+        ...exam(a, 2, `Zbadaj geny za ${world().labCost(world().me.G.position)} monet`),
         el('p', 'mut', a.xm & 1 ? '' : 'Kolejność: lupa przy zwierzęciu, potem gabinet.'),
       ];
     const o = [];

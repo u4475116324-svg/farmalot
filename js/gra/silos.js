@@ -9,9 +9,9 @@ import { siloBoom, siloLift } from '../grafika/models.js';
 import { clamp, lerp } from '../grafika/engine.js';
 import { R, FL, inc } from './wspolne.js';
 import { bulk } from './magazyn.js';
+import { perk, lvl } from './poziomy.js';
 
-export const SILO = 2000,
-  BULKUP = 1.2, // hurtem statek płaci o tyle więcej niż Skup
+export const BULKUP = 1.2, // hurtem statek płaci o tyle więcej niż Skup
   MINB = 50;
 const smooth = (t) => t * t * (3 - 2 * t);
 
@@ -149,7 +149,7 @@ export class Silos {
     return { l, n: l.reduce((s, e) => s + e[1], 0), v: Math.round(l.reduce((s, [g, n, q]) => s + n * this.price(g, q), 0) * BULKUP) };
   }
   c_bulk(pl, i, k) {
-    const b = this.s.bld.find((q) => q.i === i && q.t === 'silo' && q.s >= 4);
+    const b = this.s.bld.find((q) => q.i === i && q.t === 'silo' && q.s >= 4 && this.works(q));
     if (!b || this.cf || typeof k !== 'string') return;
     if (this.s.blk) return this.say('to', pl.id, 'Statek już płynie po poprzedni ładunek.');
     const o = this.bulkOffer(b, k);
@@ -232,7 +232,7 @@ export class Silos {
         w = lerp(Math.PI / 2, a, clamp(k * 1.7));
       N.B.set(w, r);
       N.end.set(x + Math.cos(w) * r, 3.05, z - Math.sin(w) * r);
-      N.lv = lerp(N.lv, b.st ? bulk(b.st) / SILO : 0, Math.min(1, dt * 1.5));
+      N.lv = lerp(N.lv, b.st ? bulk(b.st) / perk('silo', lvl(b)) : 0, Math.min(1, dt * 1.5));
       N.on = Math.max(0, N.on - dt);
       N.L.run(dt, N.on > 0, N.lv);
     }

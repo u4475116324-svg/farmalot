@@ -153,6 +153,31 @@ export const DEF = {
     open: [[dr(1.25, 1.5)], [], [], []],
   },
 };
+// wyższe poziomy: wyższe ściany, inny dach, a gdzie trzeba, szerokie wrota dla maszyn
+const ROOFS = [null, null, '#48708c', '#2e4053'],
+  WIDE = { barn: 2.9, stable: 2.9, store: 2.6, green: 2.5 },
+  LVD = new Map();
+export function def(t, lv = 1) {
+  if (lv < 2 || !DEF[t]) return DEF[t];
+  const k = t + lv;
+  let d = LVD.get(k);
+  if (!d) {
+    const D = DEF[t],
+      up = t === 'silo' ? 0 : 0.32 * (lv - 1),
+      open = D.open.map((l) =>
+        l.map((o) =>
+          o.door && WIDE[t]
+            ? { ...o, w: WIDE[t], h: Math.min(D.h + up - 0.25, 2.1) }
+            : // okna obok szerokich wrót odsuwają się na boki
+              WIDE[t] && l.some((q) => q.door) && Math.abs(o.x) - o.w / 2 < WIDE[t] / 2 + 0.15
+              ? { ...o, x: Math.sign(o.x) * (WIDE[t] / 2 + 0.55), w: 0.6 }
+              : o,
+        ),
+      );
+    LVD.set(k, (d = { ...D, lv, h: D.h + up, roof: D.roof && ROOFS[lv], open, wide: WIDE[t] ? 1 : 0 }));
+  }
+  return d;
+}
 const sides = (W, D) => [
   [0, D / 2, 0, W],
   [W / 2, 0, Math.PI / 2, D],
@@ -707,6 +732,99 @@ const mesh = (parts, mat) => {
   return G;
 };
 
+// ozdoby wyższych poziomów: kamienny cokół i lampy przy wejściu, a na trzecim kopułka z wiatrowskazem
+function deco(k, d) {
+  if (!d.lv || d.air === 2) return;
+  const { g, w } = k,
+    W = d.w,
+    D = d.d,
+    o = d.open[0].find((q) => q.door);
+  if (d.air === 3) {
+    for (let i = 0; i < d.lv - 1; i++) g.cyl(0.75, 1.55 + i * 1.4, -0.1, 1.475, 1.475, 0.3, i ? '#f2b92c' : BEET, 18);
+    return;
+  }
+  if (!d.air) {
+    for (const s of [-1, 1]) g.box(s * (W / 2 + 0.02), 0, 0, 0.12, 0.34, D + 0.1, STONE, { ch: 0.03 });
+    g.box(0, 0, -D / 2 - 0.02, W + 0.1, 0.34, 0.12, STONE, { ch: 0.03 });
+    if (o) for (const s of [-1, 1]) g.box(s * (W / 4 + o.w / 4), 0, D / 2 + 0.02, W / 2 - o.w / 2, 0.34, 0.12, STONE, { ch: 0.03 });
+  }
+  const x = o ? o.w / 2 + 0.24 : W / 2 - 0.4;
+  for (const s of [-1, 1]) {
+    g.box(s * x, 1.42, D / 2 + 0.1, 0.08, 0.08, 0.2, '#33373a', { ch: 0 });
+    w.box(s * x, 1.2, D / 2 + 0.17, 0.15, 0.22, 0.15, '#ffd889', { ch: 0.02 });
+  }
+  if (d.lv > 2 && d.roof) {
+    const y = d.h + d.rh - 0.16;
+    g.box(0, y, 0, 0.8, 0.62, 0.8, d.c2 || '#fff7ea', { ch: 0.03 });
+    for (const s of [-1, 1]) w.box(s * 0.41, y + 0.16, 0, 0.03, 0.3, 0.44, '#ffd889', { ch: 0 });
+    g.cyl(0, y + 0.6, 0, 0.72, 0.05, 0.5, '#f2b92c', 4, { ry: 0.785 });
+    g.box(0, y + 1.05, 0, 0.05, 0.4, 0.05, '#4a5257', { ch: 0 });
+    g.box(0.12, y + 1.36, 0, 0.5, 0.05, 0.03, '#4a5257', { ch: 0 });
+    g.box(0.34, y + 1.31, 0, 0.12, 0.15, 0.03, BEET, { ch: 0 });
+  }
+}
+// dziury i łaty na dachu; n: 1–3, im więcej, tym gorszy stan
+export function wreck(t, lv, n) {
+  const d = def(t, lv);
+  return mesh(
+    get('zniszcz' + t + lv + n, ({ g, r }) => {
+      const N = [0, 4, 9, 15][n];
+      if (d.air === 3) {
+        for (let i = 0; i < N; i++) {
+          const a = i * 2.4;
+          g.box(
+            0.75 + Math.cos(a) * 1.44,
+            0.6 + ((i * 0.93) % 3.6),
+            -0.1 + Math.sin(a) * 1.44,
+            0.1,
+            0.5,
+            0.55,
+            i % 2 ? '#8a5a3a' : '#5a3a28',
+            {
+              ry: -a,
+              ch: 0,
+            },
+          );
+        }
+        return;
+      }
+      const W = d.w + 0.5,
+        an = Math.atan2(d.rh, d.w / 2);
+      for (let i = 0; i < N; i++) {
+        const s = i % 2 ? 1 : -1,
+          u = 0.16 + ((i * 0.37) % 0.66),
+          z = (((i * 0.61 + 0.2) % 1) - 0.5) * (d.d - 0.8),
+          x = (s * W * u) / 2,
+          y = d.h + d.rh * (1 - (Math.abs(x) * 2) / d.w) + 0.17;
+        g.box(x, y, z, 0.75, 0.07, 0.62, '#2b211c', { rz: -s * an, ch: 0 });
+        if (i % 3 !== 1) g.box(x + 0.1, y + 0.06, z + 0.1, 0.95, 0.05, 0.16, '#b98a5c', { rz: -s * an, ry: 0.3 * s, ch: 0 });
+      }
+      if (n > 1 && !d.air)
+        for (let i = 0; i < n * 2; i++)
+          g.box((i % 2 ? 1 : -1) * (d.w / 2 + 0.04), 0.5 + r() * 0.7, (i / (n * 2) - 0.4) * d.d, 0.12, 0.5, 0.35, '#3b2c26', { ch: 0 });
+    }),
+  );
+}
+export function scaffold(t, lv) {
+  const d = def(t, lv);
+  return mesh(
+    get('podest' + t + lv, ({ g }) => {
+      const H = d.h + 0.5,
+        n = Math.max(2, Math.round(d.w / 2));
+      for (const s of [-1, 1])
+        for (let i = 0; i <= n; i++) {
+          const x = -d.w / 2 + (i * d.w) / n;
+          if (s > 0 && Math.abs(x) < 1.6) continue;
+          g.box(x, 0, s * (d.d / 2 + 0.55), 0.08, H, 0.08, '#e8c495', { ch: 0 });
+        }
+      for (const y of [1.1, 2.1]) {
+        g.box(0, y, -(d.d / 2 + 0.45), d.w + 0.2, 0.06, 0.4, WOOD, { ch: 0 });
+        for (const s of [-1, 1])
+          g.box((s * (d.w / 2 + 1.6)) / 2, y, d.d / 2 + 0.45, Math.max(0.4, d.w / 2 - 1.5), 0.06, 0.4, WOOD, { ch: 0 });
+      }
+    }),
+  );
+}
 export function site(t, stage) {
   // rusztowanie danego etapu: 0 paliki, 1 fundament, 2 szkielet, 3 ściany
   const d = DEF[t],
@@ -730,7 +848,7 @@ export function site(t, stage) {
   );
   if (stage >= 1) G.add(mesh(get('base' + t, (k) => base(k, d))));
   if (stage >= 2) G.add(mesh(get('frame' + t, (k) => frame(k, d))));
-  if (stage >= 3) for (let i = 0; i < 4; i++) G.add(mesh(get('w' + t + i, (k) => wall(k, d, i, false), 9 + i)));
+  if (stage >= 3) for (let i = 0; i < 4; i++) G.add(mesh(get('w' + t + '_' + i, (k) => wall(k, d, i, false), 9 + i)));
   return G;
 }
 // kilka kawałków budynku sklejonych w jeden komplet: po jednej siatce na materiał
@@ -756,30 +874,32 @@ function whole(key, lists) {
   cache.set(key, r);
   return r;
 }
-export function house(t) {
+export function house(t, lv = 1) {
   // Gotowy budynek w dwóch postaciach: pusty jest jedną sklejoną bryłą (mało rysowania),
   // a gdy ktoś wejdzie do środka, pokazują się osobne ściany bez dachu.
-  const d = DEF[t],
+  const d = def(t, lv),
+    K1 = t + (lv > 1 ? lv : ''),
     H = new THREE.Group(),
     G = new THREE.Group(),
     pc = {
-      base: get('base' + t, (k) => base(k, d)),
+      base: get('base' + K1, (k) => base(k, d)),
       room: get('room' + t, (k) => ROOM[t][0](k), 21),
-      roof: get('r' + t, (k) => roof(k, d), 17),
-      f: [0, 1, 2, 3].map((i) => get('w' + t + i, (k) => wall(k, d, i, false), 9 + i)),
+      roof: get('r' + K1, (k) => (roof(k, d), deco(k, d)), 17),
+      f: [0, 1, 2, 3].map((i) => get('w' + K1 + '_' + i, (k) => wall(k, d, i, false), 9 + i)),
     },
-    shut = mesh(whole('caly' + t, [pc.base, pc.room, ...pc.f, pc.roof]));
+    shut = mesh(whole('caly' + K1, [pc.base, pc.room, ...pc.f, pc.roof]));
   H.add(shut, G);
+  const over = (m) => (d.air === 3 ? H : shut).add(m); // to, co znika razem z dachem
   G.visible = false;
   if (d.air === 3) {
     H.remove(G);
-    return { G: H, inside: G, shut: G, walls: [], leaves: [], d };
+    return { G: H, inside: G, shut: G, walls: [], leaves: [], d, over };
   }
   G.add(mesh(pc.base), mesh(pc.room));
   const walls = [];
   for (let i = 0; i < 4; i++) {
     const f = mesh(pc.f[i]),
-      l = mesh(get('l' + t + i, (k) => wall(k, d, i, true), 9 + i));
+      l = mesh(get('l' + K1 + '_' + i, (k) => wall(k, d, i, true), 9 + i));
     l.visible = false;
     G.add(f, l);
     const a = sides(1, 1)[i];
@@ -800,7 +920,7 @@ export function house(t) {
             H.add(P);
             return { P, s };
           });
-  return { G: H, inside: G, shut, walls, leaves, d };
+  return { G: H, inside: G, shut, walls, leaves, d, over };
 }
 export function wholeModel(t, mat) {
   const h = house(t);
@@ -842,7 +962,7 @@ export function toWorld(b, x, z) {
 }
 export function rects(b) {
   // ściany i meble gotowego budynku w świecie; piąty element 1 = drzwi (stop tylko dla zwierząt luzem)
-  const d = DEF[b.t],
+  const d = def(b.t, b.lv),
     W = d.w / 2,
     D = d.d / 2,
     o = d.air ? 0 : d.open[0].find((q) => q.door).w / 2,
@@ -860,7 +980,7 @@ export function rects(b) {
               [W - t, -D, W, D],
               [-W, D - t, -1.5, D],
               [1.5, D - t, W, D],
-              [-1.5, D - t, 1.5, D, 1],
+              [-1.5, D - t, 1.5, D, 1, 0, 1],
               ...ROOM.arena[1].map((q) => [...q, 0, 0.55]),
             ]
           : d.air
@@ -871,13 +991,13 @@ export function rects(b) {
                 [W - t, -D, W, D],
                 [-W, -D, W, -D + t],
                 [-W, -D, -W + t, D],
-                [-o, D - t, o, D, 1],
+                [-o, D - t, o, D, 1, 0, d.wide], // siódmy element 1: szerokie wrota, przejedzie maszyna
                 ...ROOM[b.t][1],
               ];
   return L.map((q) => {
     const [ax, az] = toWorld(b, q[0], q[1]),
       [bx, bz] = toWorld(b, q[2], q[3]);
-    return [Math.min(ax, bx), Math.min(az, bz), Math.max(ax, bx), Math.max(az, bz), q[4] || 0, q[5] || 0];
+    return [Math.min(ax, bx), Math.min(az, bz), Math.max(ax, bx), Math.max(az, bz), q[4] || 0, q[5] || 0, q[6] || 0];
   });
 }
 // miejsca do spania wewnątrz: rzędy punktów z dala od mebli i wejścia, w świecie

@@ -4,7 +4,7 @@ import * as K from '../grafika/models.js';
 import { Kit, M, U, MASK, mask, clamp, lerp, smooth, turnTo, rng, instDepth, putY } from '../grafika/engine.js';
 import { World } from '../grafika/scenes.js';
 import { PARTS, Batch, flushParts } from '../dane/parts.js';
-import { N, CROPS, BUILDS, LANDS } from '../dane/data.js';
+import { N, CROPS, BUILDS, LANDS, KINDS } from '../dane/data.js';
 import * as BL from '../grafika/buildings.js';
 import { Farm } from './farm.js';
 import { Shelter } from './shelter.js';
@@ -20,6 +20,7 @@ import { Loads } from './ladunki.js';
 import { Silos } from './silos.js';
 import { Bumps } from './zderzenia.js';
 import { Sacks } from './worki.js';
+import { Levels, lvl, cond, perk, upNeed } from './poziomy.js';
 import { VEH, BOX } from '../grafika/vehicles.js';
 import { flushFauna } from '../grafika/fauna.js';
 import { plant, tintable, MP } from '../genetyka/plants.js';
@@ -482,7 +483,14 @@ export class Game extends World {
     if (x1 !== x0 && !this.isLand(x1, z0)) return false;
     if (z1 !== z0 && (!this.isLand(x0, z1) || (x1 !== x0 && !this.isLand(x1, z1)))) return false;
     for (const q of this.RR)
-      if (x > q[0] - r && x < q[2] + r && z > q[1] - r && z < q[3] + r && (!q[4] || who === 1) && !(y > 0 && q[5] && q[5] <= y + 0.09))
+      if (
+        x > q[0] - r &&
+        x < q[2] + r &&
+        z > q[1] - r &&
+        z < q[3] + r &&
+        (!q[4] || who === 1 || (who === 3 && !q[6])) &&
+        !(y > 0 && q[5] && q[5] <= y + 0.09)
+      )
         return false;
     for (let i = FL(x - r - 0.5); i <= FL(x + r + 0.5); i++)
       for (let j = FL(z - r - 0.5); j <= FL(z + r + 0.5); j++) {
@@ -532,7 +540,7 @@ export class Game extends World {
   }
   hot(x, z) {
     const b = this.bAt(x + 0.5, z + 0.5);
-    return !!b && b.t === 'green' && b.s >= 4;
+    return b && b.t === 'green' && b.s >= 4 && this.works(b) ? perk('green', lvl(b)) * this.eff(b) : 0; // ile razy szybciej tu rośnie
   }
   okCell(x, z, t, r = 0) {
     const L = this.isLand(x, z),
@@ -753,17 +761,34 @@ export class Game extends World {
       yaw = this.app.yaw || 0;
     for (const b of this.blds) {
       let v = this.BV.get(b.i);
-      const sig = b.s + (b.s < 4 ? JSON.stringify(b.m) : '');
+      const du = cond(b),
+        sig =
+          b.s +
+          (b.s < 4
+            ? JSON.stringify(b.m)
+            : 'p' + lvl(b) + (du >= 0.75 ? 0 : du >= 0.5 ? 1 : du >= 0.25 ? 2 : 3) + (b.up ? JSON.stringify(b.up.m) : ''));
       if (!v || v.sig !== sig) {
         const old = v;
         if (old) this.root.remove(old.G);
         v = { sig };
         if (b.s >= 4) {
-          v.h = BL.house(b.t);
+          v.h = BL.house(b.t, lvl(b));
           v.G = v.h.G;
+          if (sig[3] > 0) v.h.over(BL.wreck(b.t, lvl(b), +sig[3]));
+          if (b.up) {
+            // rusztowanie i przywiezione materiały
+            v.G.add(BL.scaffold(b.t, lvl(b)));
+            const k = new Kit(4),
+              N = upNeed(b.t, lvl(b));
+            let i = 0;
+            for (const [q, n] of Object.entries(b.up.m))
+              k.at(-BL.DEF[b.t].w / 2 + 0.8 + i++ * 1.3, 0, BL.DEF[b.t].d / 2 + 1.3, 0.1, (k) => K.matPile(k, q, n / (N[q] || n)), 0.95);
+            if (i) k.build(v.G);
+          }
           if (BL.DEF[b.t].chim) {
             const [x, z] = BL.toWorld(b, BL.DEF[b.t].w * 0.24, -BL.DEF[b.t].d * 0.22);
-            v.sm = [x, BL.DEF[b.t].h + BL.DEF[b.t].rh + 1.05, z];
+            const D = BL.def(b.t, lvl(b));
+            v.sm = [x, D.h + D.rh + 1.05, z];
           }
         } else {
           v.G = BL.site(b.t, b.s);
@@ -813,7 +838,7 @@ export class Game extends World {
       if (!v.door || b.f) v.door = BL.toWorld(b, 0, BL.DEF[b.t].d / 2);
       const [dx, dz] = v.door;
       let near = 0;
-      for (const p of this.people) if (Math.hypot(p.G.position.x - dx, p.G.position.z - dz) < 1.7) near = 1;
+      for (const p of this.people) if (Math.hypot(p.G.position.x - dx, p.G.position.z - dz) < (p.sit ? 3.6 : 1.7)) near = 1; // kierowcy wrota otwierają się wcześniej
       if (!near && v.h.leaves.length && (b.t === 'barn' || b.t === 'stable'))
         for (const a of this.s.ani)
           if (Math.abs(a.x - dx) < 1.5 && Math.abs(a.z - dz) < 1.5 && !a.zz && Math.hypot(a.x - dx, a.z - dz) < 1.5) {
@@ -844,7 +869,7 @@ export class Game extends World {
             h = this.hot(x, z);
           if (h || se > 0) {
             const V = plant(p.c, p.v),
-              g = (D / CROPS[p.c].T) * (h ? 4 : p.w > 0 ? 2 : 1 + V.dry * 0.9) * (0.7 + (p.q ?? 0.5) * 0.6) * V.quick * (h ? 1 : se);
+              g = (D / CROPS[p.c].T) * (h ? h : p.w > 0 ? 2 : 1 + V.dry * 0.9) * (0.7 + (p.q ?? 0.5) * 0.6) * V.quick * (h ? 1 : se);
             p.g = Math.min(1, Math.max(0, p.g) + g);
             p.hu = Math.min(1, (p.hu || 0) + g * (h || p.w > 0 ? 1 : V.dry * 0.85));
           }
@@ -915,6 +940,7 @@ export class Game extends World {
       this.simVeh();
       this.simCarts(dt);
       this.simLoads(dt);
+      this.simWear(dt);
       this.hT = (this.hT || 0) + dt;
       if (this.hT >= 0.5) {
         this.simPens(this.hT);
@@ -978,13 +1004,17 @@ export class Game extends World {
     }
     this.act = this.job ? this.job.d : sc[0];
     this.act2 = this.job ? null : sc[1];
+    if (!this.job) this.many = !this.build && !this.me.sit && sc[0] ? this.around().length : 0;
     if (this.act && this.act.x !== undefined) {
       this.mark.visible = true;
       this.mark.position.set(this.act.x, 0.08, this.act.z);
-      this.mark.material.color.set(this.sel1 ? '#ffd64a' : '#ffffff');
+      this.mark.material.color.set(this.sel1 || (this.trk && this.act.ai === this.trk) ? '#ffd64a' : '#ffffff');
       this.mark.scale.setScalar(1.05 + Math.sin(t * 6) * 0.05);
     } else if (!this.build) this.mark.scale.setScalar(1);
-    const g = this.goal && this.goal.at;
+    const tk = this.trkAt(),
+      g = tk
+        ? (this.trkV ||= new THREE.Vector3()).set(tk.x, KINDS[this.ani(this.trk).k].big ? 1.5 : 0.75, tk.z)
+        : this.goal && this.goal.at;
     this.arr.visible = !!g;
     if (g) {
       this.arr.position.set(g.x, g.y + 0.35 + Math.abs(Math.sin(t * 3)) * 0.25, g.z);
@@ -1036,6 +1066,7 @@ for (const part of [
   Silos,
   Bumps,
   Sacks,
+  Levels,
 ]) {
   const { constructor: _, ...d } = Object.getOwnPropertyDescriptors(part.prototype);
   Object.defineProperties(Game.prototype, d);

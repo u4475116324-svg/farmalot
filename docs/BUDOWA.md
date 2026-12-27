@@ -33,7 +33,8 @@ Gra to zwykłe moduły JavaScript i Three.js. Nie ma kroku budowania: to, co le�
 | `ladunki.js` | big bagi, baloty, palety, hałdy; widły i łyżka, taczka, przyczepka, prasa |
 | `silos.js` | wywrotka, silos, hurtowy załadunek statku (`s.blk`) |
 | `zderzenia.js` | zderzenia pojazdów i przyczep; bryły w `BOX` (`vehicles.js`) |
-| `worki.js` | worki, palety, stosy, psucie się na dworze (`SPOIL`), folia i kiszonka |
+| `poziomy.js` | poziomy budynków, niszczenie i naprawy (`b.lv`, `b.du`, `b.up`), `roofAt`/`wetAt`: czy i jak bardzo tu pada; korzyści w `LIST` |
+| `worki.js` | worki, puste palety (`e`: ile w stosie, `empties()` kładzie nowe), stosy, psucie się na dworze (`SPOIL`), folia i kiszonka |
 | `magazyn.js` | skrzynie, magazyn, ciężar torby i przekładanie rzeczy |
 | `badania.js` | lupa, gabinet i oko hodowcy |
 | `lina.js` | prowadzenie na linie, siodła, przypinanie zwierząt |

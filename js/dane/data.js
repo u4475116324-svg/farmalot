@@ -274,7 +274,7 @@ export const MATS = {
   pallet: {
     n: 'palety',
     N: 'Palety',
-    d: 'Każda mieści 60 sztuk i pasuje na widły. Kładziesz je z torby. Zrobisz je też w warsztacie.',
+    d: 'Każda mieści 60 sztuk i pasuje na widły. W rękach niesiesz jedną, maszyna bierze cały stos. Zrobisz je też w warsztacie.',
     pack: 6,
     price: 36,
   },
