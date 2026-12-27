@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import * as K from '../grafika/models.js';
 import { Geo, SEA } from '../grafika/engine.js';
 import { PARTS, PATHS, model } from '../dane/parts.js';
-import { N, LANDS } from '../dane/data.js';
+import { N, LANDS, CROPS } from '../dane/data.js';
 import * as BL from '../grafika/buildings.js';
 import { FL, H, DIR } from './wspolne.js';
 
@@ -90,6 +90,36 @@ export class Building {
     }
     return [FL(m.x + Math.sin(a) * 1.02), FL(m.z + Math.cos(a) * 1.02)];
   }
+  // co rośnie w miejscu, w którym chcę coś postawić: [nazwa uprawy, ile grządek]
+  cropsAt(t, k, x, z) {
+    const l = [],
+      o = new Map();
+    if (t === 'P') {
+      const [w, d] = BL.size(k, this.rot);
+      for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) l.push([x + i, z + j]);
+    } else if (k === 'brama') l.push(...this.brama(x, z, this.r4(k)));
+    else if (t === 'C') l.push([x, z]);
+    for (const [i, j] of l) {
+      const p = this.find(i, j, 'plot');
+      if (p && p.c) o.set(CROPS[p.c].n, (o.get(CROPS[p.c].n) || 0) + 1);
+    }
+    return [...o];
+  }
+  // pierwsze naciśnięcie tylko ostrzega, drugie w tym samym miejscu stawia
+  sure(t, k, x, z) {
+    const l = this.cropsAt(t, k, x, z);
+    if (!l.length) return true;
+    const id = [this.sel, x, z, this.rot].join();
+    if (this.askK === id && this.t < this.askT) {
+      if (this.app.repeat()) return false; // przytrzymany przycisk się nie liczy
+      this.askK = null;
+      return true;
+    }
+    this.askK = id;
+    this.askT = this.t + 5;
+    this.app.toast(`Tu coś rośnie: ${l.map((e) => e.join(' ')).join(', ')}. Naciśnij jeszcze raz, żeby zniszczyć uprawę i postawić.`);
+    return false;
+  }
   place(x, z) {
     if (!this.sel) return;
     const [t, k] = this.sel.split(':');
@@ -103,17 +133,20 @@ export class Building {
         );
         return;
       }
+      if (!this.sure(t, k, x, z)) return;
       this.send('site', k, x, z, this.rot);
       this.setBuild(false);
       return;
     }
     const m = this.me.G.position;
     if (PARTS[k].solid && Math.abs(m.x - x - 0.5) < 0.74 && Math.abs(m.z - z - 0.5) < 0.74) return;
+    if (this.okCell(x, z, k, this.r4(k)) && !this.sure(t, k, x, z)) return;
     this.send('place', k, x, z, this.r4(k));
   }
   initUi() {
     this.okM = new THREE.MeshBasicMaterial({ color: '#7dff9a', transparent: true, opacity: 0.5, depthWrite: false });
     this.noM = new THREE.MeshBasicMaterial({ color: '#ff5a5a', transparent: true, opacity: 0.5, depthWrite: false });
+    this.hmM = new THREE.MeshBasicMaterial({ color: '#ffc93d', transparent: true, opacity: 0.55, depthWrite: false });
     this.ghostG = new THREE.Group();
     this.ring = new THREE.Group();
     this.root.add(this.ghostG, this.ring);
@@ -188,10 +221,13 @@ export class Building {
     }
     const r = t === 'P' ? this.rot : this.r4(k),
       ok = t === 'P' ? this.okSite(k, x, z, r) : this.okCell(x, z, k, r);
-    if (this.okPut !== ok || this.gz !== this.sel) {
+    this.over = ok && this.cropsAt(t, k, x, z).length > 0; // żółty podgląd: da się, ale zniszczy uprawę
+    const look = !ok ? this.noM : this.over ? this.hmM : this.okM;
+    if (this.gl !== look || this.gz !== this.sel) {
       this.gz = this.sel;
+      this.gl = look;
       this.ghostG.traverse((m) => {
-        if (m.isMesh) m.material = ok ? this.okM : this.noM;
+        if (m.isMesh) m.material = look;
       });
     }
     this.okPut = ok;

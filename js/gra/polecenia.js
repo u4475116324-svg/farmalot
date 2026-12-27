@@ -550,6 +550,8 @@ export class Commands {
   c_site(pl, t, x, z, r) {
     if (!BUILDS[t] || !(this.s.plans[t] > 0) || !this.okSite(t, x, z, r)) return;
     inc(this.s.plans, t, -1);
+    const [w, d] = BL.size(t, r);
+    for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) if (this.C.delete(key(x + i, z + j))) this.tc(x + i, z + j); // grządki i ścierń pod budynkiem
     this.s.bld.push({ i: this.s.nid++, t, x, z, r: r & 3, s: 0, m: {}, w: 0, ...(this.cf ? { f: this.cf } : {}) });
     inc(this.st, 'site');
     this.saveT = 99;

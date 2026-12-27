@@ -27,7 +27,7 @@ import { slot, unbox, homePart, MAXSLOT, slotKey } from './gra/dock.js';
 import { slug, lobby } from './siec/room-p2p.js';
 
 const UI = { n: 0 }; // ile razy zmieniło się coś na przyciskach i paskach
-const VER = '0.29.2',
+const VER = '0.29.3',
   $ = (id) => document.getElementById(id),
   cv = $('c'),
   // zmiana napisu albo widoczności każe telefonowi malować przycisk od nowa, więc ruszam stronę tylko wtedy, gdy coś się naprawdę zmienia
@@ -245,6 +245,7 @@ const app = {
     return H;
   },
   world: () => W,
+  repeat: () => !!rep, // czy to powtórzenie z przytrzymanego przycisku
   cellHint: () =>
     matchMedia('(pointer: fine)').matches
       ? 'Kursor wskazuje kratkę, lewy przycisk myszy odkłada worek albo nim rzuca.'
@@ -1276,6 +1277,7 @@ const btn = (e, fn, off, again) => {
       /* nic */
     }
     clearInterval(rep);
+    rep = 0;
     fn();
     if (again && again()) rep = setInterval(() => (again() ? fn() : end()), 300);
   });
@@ -1441,7 +1443,20 @@ function hud() {
       P = W.sel && W.sel[0] === 'P',
       Q = W.sel && W.sel[0] === 'Q';
     txt('mt', Q ? (W.pA ? 'Dotąd' : 'Odtąd') : P ? 'Wytycz' : 'Postaw');
-    txt('ms', Q ? (W.pA ? `kratek ${W.pvN}, masz ${n}` : 'ścieżki') : n ? (P ? 'plac' : 'zostało ' + n) : 'brak');
+    txt(
+      'ms',
+      W.over && W.okPut && !Q
+        ? 'zniszczy uprawę'
+        : Q
+          ? W.pA
+            ? `kratek ${W.pvN}, masz ${n}`
+            : 'ścieżki'
+          : n
+            ? P
+              ? 'plac'
+              : 'zostało ' + n
+            : 'brak',
+    );
     $('main').classList.toggle('dim', !((n || Q) && W.okPut));
     $('main').style.setProperty('--p', 0);
   } else {

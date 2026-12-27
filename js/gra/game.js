@@ -570,7 +570,8 @@ export class Game extends World {
   okCell(x, z, t, r = 0) {
     const L = this.isLand(x, z),
       q = this.at(x, z);
-    if (!L || L === 'quay' || L[0] === 'x' || (q && q.t !== 'mown')) return false;
+    // na zaoranej ziemi można stawiać wszystko, tylko nie orać jej drugi raz
+    if (!L || L === 'quay' || L[0] === 'x' || (q && q.t !== 'mown' && (q.t !== 'plot' || t === 'plot'))) return false;
     if (t === 'brama') return this.brama(x, z, r).every(([i, j]) => this.okCell(i, j, 'bramb'));
     const X = x + 0.5,
       Z = z + 0.5;
@@ -594,7 +595,7 @@ export class Game extends World {
       for (let j = 0; j < d; j++) {
         const L = this.isLand(x + i, z + j);
         if (this.farmAt(x + i, z + j) !== f) return false; // budynek nie może stać na dwóch wyspach różnych graczy
-        if (!L || L === 'quay' || L[0] === 'x' || (this.at(x + i, z + j) && this.at(x + i, z + j).t !== 'mown')) return false;
+        if (!L || L === 'quay' || L[0] === 'x' || !['mown', 'plot', undefined].includes(this.at(x + i, z + j)?.t)) return false;
       }
     if (this.R0.some((q) => x < q[2] && x + w > q[0] && z < q[3] && z + d > q[1])) return false;
     return !this.blds.some((b) => {

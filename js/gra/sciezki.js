@@ -49,7 +49,7 @@ export class Paths {
   pathOk(x, z, t) {
     const p = this.at(x, z);
     if (p && (p.t === 'sc_plan' || PATHS[p.t])) return p.t !== t && p.k !== t;
-    return this.okCell(x, z, 'sc_plan');
+    return !(p && p.c) && this.okCell(x, z, 'sc_plan'); // uprawy ścieżka omija
   }
   c_path(pl, t, ax, az, bx, bz, w) {
     if (!PATHS[t] || ![ax, az, bx, bz].every(Number.isInteger)) return;

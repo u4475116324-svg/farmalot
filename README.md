@@ -64,7 +64,7 @@ Pokój działa, dopóki gospodarz ma grę otwartą i na wierzchu. Gospodarzem na
 - **Drzewa:** ścięte drzewo wali się w stronę od ciebie, sypią się liście i gałązki, a pień rąbiesz siekierą albo tniesz piłą na kawałki.
 - **Ścieżki:** w trybie budowania wybierz nawierzchnię, naciśnij „Odtąd”, przejdź dalej i naciśnij „Dotąd”. „Obróć” zmienia szerokość od 1 do 3 kratek. Plan układasz z materiału w torbie albo z palety obok. Po ścieżce idzie się i jeździ szybciej.
 - **Ziemia:** pierwsza działka kosztuje 10 monet, następne coraz więcej (logarytmicznie). Rodzaj okazuje się dopiero po zakupie, najczęściej to łąka albo las.
-- **Stawianie:** na telefonie przesuwasz budynek palcem po ekranie i stawiasz przyciskiem. Na komputerze wskazujesz kursorem, lewy przycisk myszy stawia, R obraca, prawy kończy.
+- **Stawianie:** na telefonie przesuwasz budynek palcem po ekranie i stawiasz przyciskiem. Na komputerze wskazujesz kursorem, lewy przycisk myszy stawia, R obraca, prawy kończy. Budynki i urządzenia można stawiać też na zaoranej ziemi. Jeśli coś na niej rośnie, gra ostrzega i stawia dopiero po drugim naciśnięciu.
 - **Auto:** przycisk sam zbiera z kratek dookoła gracza, po jednej naraz i tak samo szybko jak ręcznie, także w ruchu. Plony i obornik da się zbierać gołymi rękami (wolniej), reszta wymaga narzędzia. Na pustych grządkach sieje wybrane nasiona. Przy placu budowy Auto donosi materiały z torby i palet obok i buduje do końca, przy planie ścieżki ją układa, a z młotkiem przy zniszczonej ścianie naprawia. Klawisz C na komputerze.
 - **Podgląd:** gdy celujesz w stos worków albo paletę, pasek u góry mówi, co na nim leży, od góry. W magazynie bez celu widać spis całości.
 - **Prześwit:** gdy gracz stoi za budynkiem, ściany i dach znikają w kręgu wokół niego.
