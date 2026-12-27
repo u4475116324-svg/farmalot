@@ -59,6 +59,17 @@ Przed takim wydaniem sprawdź:
 - [ ] żaden nowy klucz nie został wygenerowany
 - [ ] najlepiej usuń cały folder `js/testowe/` i jego użycia w `js/main.js` (szukaj `TEST.`)
 
+## Wydajność
+
+Cel to 60 klatek na telefonie, czyli najwyżej kilka milisekund pracy procesora na klatkę. Zasady, które to trzymają:
+
+- **Mało rysowań.** Całe zwierzę to jedno rysowanie na gatunek i płeć (`herd.js`): położenia części ciała leżą w teksturze wysyłanej raz na klatkę. Pusty budynek to sklejona bryła (`whole` w `buildings.js`), a osobne ściany pokazują się dopiero, gdy ktoś jest w środku.
+- **Osobny materiał dla partii.** `InstancedMesh` dostaje `inst(materiał)` i `instDepth`. Ten sam materiał w partiach i pojedynczo kazałby three.js co klatkę dobierać program.
+- **Bez śmieci w pętli.** `key(x, z)` i `un(klucz)` zwracają gotowe napisy i pary. W kodzie wołanym co klatkę nie twórz list, obiektów ani sklejanych napisów bez potrzeby.
+- **Ciężkie rzeczy rzadko.** Uprawy przeliczają się po zmianie albo co 1,5 s, zapis co 20 s w wolnej chwili (i zawsze przy wyjściu), drogi zwierząt po jednym budynku na klatkę.
+
+W menu **Zmierz wydajność** nagrywa 10 sekund gry i mówi, ile klatek się spóźniło i czy z winy procesora. `testy/wydajnosc.py` pilnuje liczby rysowań.
+
 ## Testy
 
 `testy/uruchom.sh` uruchamia wszystkie, `testy/uruchom.sh lapanie` jeden. Wypisują przebieg do przeczytania; błąd gry widać jako `ERR`.

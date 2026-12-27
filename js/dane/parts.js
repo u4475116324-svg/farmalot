@@ -1,7 +1,7 @@
 // Katalog komponentów do budowania. y=0 to spód elementu, środek kratki w 0,0. Obrót r=0 patrzy w stronę +z.
 import * as THREE from 'three';
 import * as K from '../grafika/models.js';
-import { Kit, M } from '../grafika/engine.js';
+import { Kit, M, inst, instDepth, putY } from '../grafika/engine.js';
 import { TOOLS, CROPS, MATS, KINDS, BUILDS, GOODS, PASZE } from './data.js';
 import { goodModel } from '../grafika/goods.js';
 import { VEH, vehicle } from '../grafika/vehicles.js';
@@ -352,7 +352,7 @@ export class Batch {
     this.tint = tint;
     this.cap = 0;
     this.m = [];
-    this.o = new THREE.Object3D();
+    this.n = 0;
     this.c = new THREE.Color();
   }
   set(a) {
@@ -363,7 +363,8 @@ export class Batch {
       }
       this.cap = Math.max(32, a.length * 2);
       this.m = geos(this.id).map((p) => {
-        const m = new THREE.InstancedMesh(p.geo, p.mat, this.cap);
+        const m = new THREE.InstancedMesh(p.geo, inst(p.mat, this.tint), this.cap);
+        m.customDepthMaterial = instDepth;
         m.castShadow = p.mat !== M.glow && p.mat !== M.glass;
         m.receiveShadow = p.mat !== M.glow;
         m.frustumCulled = false;
@@ -371,19 +372,16 @@ export class Batch {
         return m;
       });
     }
-    const o = this.o;
-    a.forEach((q, i) => {
-      o.position.set(q.x, q.y, q.z);
-      o.rotation.y = q.r || 0;
-      const s = q.s ?? 1;
-      o.scale.set(s, q.sy ?? s, s);
-      o.updateMatrix();
-      for (const m of this.m) {
-        m.setMatrixAt(i, o.matrix);
-        if (this.tint) m.setColorAt(i, this.c.set(q.c || '#ffffff'));
-      }
-    });
+    if (!a.length && !this.n) return;
+    this.n = a.length;
+    for (let i = 0; i < a.length; i++) {
+      const q = a[i],
+        s = q.s ?? 1;
+      putY(this.m[0].instanceMatrix.array, i, q.x, q.y, q.z, q.r || 0, s, q.sy ?? s);
+      if (this.tint) for (const m of this.m) m.setColorAt(i, this.c.set(q.c || '#ffffff'));
+    }
     for (const m of this.m) {
+      if (m !== this.m[0]) m.instanceMatrix.array.set(this.m[0].instanceMatrix.array);
       m.count = a.length;
       m.instanceMatrix.needsUpdate = true;
       if (m.instanceColor) m.instanceColor.needsUpdate = true;

@@ -99,6 +99,9 @@ export const Shelter = {
     const M = (this.flds ||= new Map());
     let F = M.get(b.i);
     if (F && F.k === this.fldK && F.t === b.t + b.x + ',' + b.z) return F;
+    // po zmianie płotów drogi liczą się po jednym budynku na klatkę, reszta chwilę korzysta ze starych
+    if (F && F.t === b.t + b.x + ',' + b.z && this.pfT === this.t) return F;
+    this.pfT = this.t;
     const rr = b.t === 'coop' ? 0.2 : 0.36,
       d = BL.DEF[b.t].d / 2,
       out = BL.toWorld(b, 0, d + 0.75),

@@ -11,6 +11,7 @@ import { rig } from '../grafika/fauna.js';
 import { look } from '../genetyka/genes.js';
 import { R, V3, key, un, FL, small, GIRTH, PEN } from './wspolne.js';
 
+const NONE = [0, 0];
 export class Animals {
   /* ================= zwierzęta ================= */
   simAnimals(dt) {
@@ -346,6 +347,11 @@ export class Animals {
   }
   // nikt nie stoi w nikim: zwierzęta delikatnie się odpychają, a graczom ustępują
   spread(dt) {
+    // co druga klatka wystarczy, z podwójnym krokiem
+    this.spT = (this.spT || 0) + dt;
+    if (dt < 0.024 && (this.spN = !this.spN)) return;
+    dt = this.spT;
+    this.spT = 0;
     const g = new Map(),
       L = [];
     for (const a of this.s.ani) {
@@ -413,12 +419,11 @@ export class Animals {
     return !!b && b.s >= 4 && ((b.t === 'coop' && small(a.k)) || ((b.t === 'barn' || b.t === 'stable') && !small(a.k)));
   }
   viewAnimals(dt, t) {
-    const seen = new Set(),
+    const fr = (this.avF = (this.avF || 0) + 1),
       rp = [],
       HD = (this.herd ||= new Herd(this.root));
     HD.begin();
     for (const a of this.s.ani) {
-      seen.add(a.i);
       let v = this.AV.get(a.i);
       const ml = a.sx === 'm' && a.ag === undefined;
       if (v && (v.ml !== ml || v.d !== a.d)) v = null;
@@ -438,7 +443,8 @@ export class Animals {
         v.G.position.set(a.x, 0, a.z);
         this.AV.set(a.i, v);
       }
-      const of = this.mvN ? this.dOff(a.x, a.z) : [0, 0],
+      v.fr = fr;
+      const of = this.mvN ? this.dOff(a.x, a.z) : NONE,
         ax = a.x + of[0],
         az = a.z + of[1];
       const sc = (a.ag === undefined ? 1 : 0.42 + 0.5 * a.ag) * v.G.K.size;
@@ -546,7 +552,7 @@ export class Animals {
         if (B) rp.push([A, B]);
       }
     }
-    for (const [i, v] of this.AV) if (!seen.has(i)) this.AV.delete(i);
+    if (this.AV.size > this.s.ani.length) for (const [i, v] of this.AV) if (v.fr !== fr) this.AV.delete(i);
     HD.end();
     const S = 7,
       m = this.ropeM;

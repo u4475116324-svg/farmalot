@@ -1,7 +1,7 @@
 // Świat gry. Gospodarz (albo gra solo) liczy wszystko; goście wysyłają polecenia i dostają wyniki.
 import * as THREE from 'three';
 import * as K from '../grafika/models.js';
-import { Kit, M, U, MASK, mask, clamp, lerp, smooth, turnTo, rng } from '../grafika/engine.js';
+import { Kit, M, U, MASK, mask, clamp, lerp, smooth, turnTo, rng, instDepth, putY } from '../grafika/engine.js';
 import { World } from '../grafika/scenes.js';
 import { PARTS, Batch, flushParts } from '../dane/parts.js';
 import { N, CROPS, BUILDS, LANDS } from '../dane/data.js';
@@ -28,6 +28,7 @@ import { Building } from './budowanie.js';
 import { Quests } from './zadania.js';
 import { Saving } from './zapis.js';
 
+const NIL = [];
 export class Game extends World {
   constructor(app, opt = {}) {
     super(app, 11);
@@ -58,6 +59,7 @@ export class Game extends World {
     this.pals = new Map();
     this.dirty = true;
     this.cropT = 0;
+    this.cropN = 0;
     this.build = false;
     this.rot = 0;
     this.sel = null;
@@ -404,7 +406,20 @@ export class Game extends World {
     for (let i = 0; i < 4; i++) put(-1 + i, 2, { t: 'plot', c: i < 2 ? 'beet' : null, g: 0.4, w: 0, q: 0.5 });
   }
   get blds() {
-    return this.docks && this.docks.size ? [HOUSE, ...this.s.bld, ...[...this.docks.values()].map((D) => D.house)] : [HOUSE, ...this.s.bld];
+    // lista jest potrzebna dziesiątki razy na klatkę, więc składam ją raz, dopóki nic się nie zmieni
+    const b = this.s.bld,
+      n = this.docks ? this.docks.size : 0,
+      c = (this.bl0 ||= {});
+    if (c.b !== b || c.l !== b.length || c.e !== b[b.length - 1] || c.n !== n || c.t !== this.t) {
+      c.b = b;
+      c.l = b.length;
+      c.e = b[b.length - 1];
+      c.n = n;
+      c.t = this.t;
+      c.a = [HOUSE, ...b];
+      if (n) for (const D of this.docks.values()) c.a.push(D.house);
+    }
+    return c.a;
   }
   get saleAt() {
     const D = this.cf && this.docks.get(this.cf);
@@ -453,7 +468,13 @@ export class Game extends World {
     return [g, thin];
   } // na czym stoję: murek, żywopłot, skała, koryto
   free(x, z, r, who = 0, y = 0) {
-    for (const a of [-r, r]) for (const b of [-r, r]) if (!this.isLand(FL(x + a), FL(z + b))) return false;
+    const x0 = FL(x - r),
+      x1 = FL(x + r),
+      z0 = FL(z - r),
+      z1 = FL(z + r);
+    if (!this.isLand(x0, z0)) return false;
+    if (x1 !== x0 && !this.isLand(x1, z0)) return false;
+    if (z1 !== z0 && (!this.isLand(x0, z1) || (x1 !== x0 && !this.isLand(x1, z1)))) return false;
     for (const q of this.RR)
       if (x > q[0] - r && x < q[2] + r && z > q[1] - r && z < q[3] + r && (!q[4] || who === 1) && !(y > 0 && q[5] && q[5] <= y + 0.09))
         return false;
@@ -538,7 +559,9 @@ export class Game extends World {
     const p = this.at(x, z);
     return !!p && !!PARTS[p.t] && !!PARTS[p.t].link;
   }
-  rebuild() {
+  // view: nic się nie zmieniło na mapie, tylko gracz przeszedł kawałek i widać inne kratki
+  rebuild(view) {
+    this.did |= view ? 2 : 1;
     const cx = this.cx ?? 0,
       cz = this.cz ?? 0,
       R2 = (this.cr || 60) ** 2,
@@ -627,6 +650,7 @@ export class Game extends World {
     }
     this.dirty = hot;
     this.cropT = 0;
+    if (view) return;
     for (const b of this.blds) if (b.s >= 4) sg += b.x * 977 + b.z * 131 + b.i;
     sg += this.own.size * 7919;
     if (sg !== this.penS) {
@@ -651,6 +675,7 @@ export class Game extends World {
     U.mask.value.needsUpdate = true;
   }
   crops() {
+    this.did |= 4;
     const cx = this.cx ?? 0,
       cz = this.cz ?? 0,
       R2 = (this.cr || 60) ** 2,
@@ -664,41 +689,48 @@ export class Game extends World {
           k = lerp(0.16, 1, g),
           V = plant(p.c, p.v),
           e = c.s * V.size;
-        c.p.forEach(([u, v], i) =>
-          (L[p.c] ||= []).push({ x: x + 0.5 + u, z: z + 0.5 + v, r: i * 2 + x, s: e * lerp(0.35, 1, g), sy: e * k, V }),
-        );
+        (L[p.c] ||= []).push(x + 0.5, z + 0.5, x, e * lerp(0.35, 1, g), e * k, V);
       }
     for (const id in CROPS) {
       let m = this.cropB[id];
-      const a = L[id] || [];
+      const a = L[id] || NIL,
+        P = CROPS[id].p,
+        n = (a.length / 6) * P.length;
       if (!m) {
-        if (!a.length) continue;
-        m = this.cropB[id] = { o: new THREE.Object3D(), cap: 0, geo: tintable(K.crop(id), id) };
+        if (!n) continue;
+        m = this.cropB[id] = { cap: 0, n: 0, geo: tintable(K.crop(id), id) };
       }
-      if (a.length > m.cap) {
+      if (!n && !m.n) continue;
+      m.n = n;
+      if (n > m.cap) {
         if (m.m) {
           this.root.remove(m.m);
           m.m.dispose();
         }
-        m.cap = Math.max(48, a.length * 2);
+        m.cap = Math.max(48, n * 2);
         m.tint = new THREE.InstancedBufferAttribute(new Float32Array(m.cap * 4), 4);
         m.geo.setAttribute('aT', m.tint);
         m.m = new THREE.InstancedMesh(m.geo, MP, m.cap);
+        m.m.customDepthMaterial = instDepth;
         m.m.castShadow = m.m.receiveShadow = true;
         m.m.frustumCulled = false;
         this.root.add(m.m);
       }
-      a.forEach((q, i) => {
-        m.o.position.set(q.x, 0.07, q.z);
-        m.o.rotation.y = q.r;
-        m.o.scale.set(q.s, q.sy, q.s);
-        m.o.updateMatrix();
-        m.m.setMatrixAt(i, m.o.matrix);
-        const t = q.V.rgb;
-        m.tint.setXYZW(i, t[0], t[1], t[2], q.V.alt ? 1 : 0.35);
-      });
+      const A = m.m.instanceMatrix.array,
+        T = m.tint.array;
+      for (let q = 0, i = 0; q < a.length; q += 6) {
+        const V = a[q + 5],
+          t = V.rgb;
+        for (let j = 0; j < P.length; j++, i++) {
+          putY(A, i, a[q] + P[j][0], 0.07, a[q + 1] + P[j][1], j * 2 + a[q + 2], a[q + 3], a[q + 4]);
+          T[i * 4] = t[0];
+          T[i * 4 + 1] = t[1];
+          T[i * 4 + 2] = t[2];
+          T[i * 4 + 3] = V.alt ? 1 : 0.35;
+        }
+      }
       m.tint.needsUpdate = true;
-      m.m.count = a.length;
+      m.m.count = n;
       m.m.instanceMatrix.needsUpdate = true;
     }
   }
@@ -754,7 +786,8 @@ export class Game extends World {
       }
       if (!v.h) continue;
       const inn = BL.inside(b, m.x, m.z, 0);
-      v.h.roof.visible = !inn;
+      v.h.shut.visible = !inn;
+      v.h.inside.visible = inn;
       const ry = (b.r * Math.PI) / 2,
         cx = Math.sin(yaw - ry),
         cz = Math.cos(yaw - ry);
@@ -763,7 +796,8 @@ export class Game extends World {
         w.f.visible = !lo;
         w.l.visible = lo;
       }
-      const [dx, dz] = BL.toWorld(b, 0, BL.DEF[b.t].d / 2);
+      if (!v.door || b.f) v.door = BL.toWorld(b, 0, BL.DEF[b.t].d / 2);
+      const [dx, dz] = v.door;
       let near = 0;
       for (const p of this.people) if (Math.hypot(p.G.position.x - dx, p.G.position.z - dz) < 1.7) near = 1;
       if (!near && v.h.leaves.length && (b.t === 'barn' || b.t === 'stable'))
@@ -820,6 +854,7 @@ export class Game extends World {
   update(dt) {
     this.t += dt;
     this.fdt = dt;
+    this.did = 0; // co cięższego policzyła ta klatka: 1 i 2 kratki, 4 uprawy (dla pomiaru wydajności)
     this.runClock(dt);
     const t = this.t,
       m = this.me.G.position,
@@ -830,7 +865,7 @@ export class Game extends World {
       this.cx = m.x;
       this.cz = m.z;
       this.cr = rad;
-      this.dirty = true;
+      this.shift = 1;
     } // rysuję tylko to, co może być w kadrze
     for (const [pid, p] of this.O) {
       const g = p.G.position,
@@ -871,19 +906,20 @@ export class Game extends World {
       if (q.led) q.led.material.color.set(q.on ? '#5fe07a' : '#e5342f');
       if (q.tick) q.tick(dt, t, q.on);
     }
+    const force = this.cropT === 0; // ktoś zasiał, zebrał albo przebudował: rysuj uprawy od razu
     this.cropT -= dt;
     if (this.cropT <= 0) {
       const D = 0.25;
       this.cropT = D;
       this.grow(D);
-      this.crops();
+      if (force || (this.cropN = (this.cropN + 1) % 6) === 0) this.crops(); // samo rośnięcie widać dopiero po sekundach
       this.quest();
       if (this.me.G.position.x > XB && this.s.ex) this.goal = this.exGoal();
       this.lamps = this.near4();
       this.saveT = (this.saveT || 0) + D;
-      if (this.saveT > 8) {
+      if (this.saveT > 20) {
         this.saveT = 0;
-        this.save();
+        this.app.idle(() => this.save()); // zapis całej wyspy zajmuje chwilę, więc czeka na wolny moment
       }
     }
     if (this.palN !== this.s.pal.length) {
@@ -891,6 +927,8 @@ export class Game extends World {
       this.syncPals();
     }
     if (this.dirty) this.rebuild();
+    else if (this.shift) this.rebuild(1);
+    this.shift = 0;
     this.app.coins(this.v.coins);
     this.mark.visible = false;
     this.preview();

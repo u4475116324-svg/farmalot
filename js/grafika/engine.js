@@ -296,6 +296,42 @@ export const M = {
   glass: new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.32, depthWrite: false }),
   ghost: new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.2, depthWrite: false }),
 };
+// macierz stojącego przedmiotu wprost do bufora partii: miejsce, obrót wokół pionu i skala
+export const putY = (a, i, x, y, z, r, s, sy) => {
+  const c = Math.cos(r) * s,
+    n = Math.sin(r) * s;
+  i *= 16;
+  a[i] = c;
+  a[i + 1] = 0;
+  a[i + 2] = -n;
+  a[i + 3] = 0;
+  a[i + 4] = 0;
+  a[i + 5] = sy;
+  a[i + 6] = 0;
+  a[i + 7] = 0;
+  a[i + 8] = n;
+  a[i + 9] = 0;
+  a[i + 10] = c;
+  a[i + 11] = 0;
+  a[i + 12] = x;
+  a[i + 13] = y;
+  a[i + 14] = z;
+  a[i + 15] = 1;
+};
+// osobna kopia materiału dla partii (InstancedMesh): ten sam materiał na zmianę w partiach i pojedynczo kazałby three.js co klatkę dobierać program od nowa
+const TWIN = new Map();
+export const inst = (m, tint) => {
+  const k = m.uuid + (tint ? 't' : '');
+  let t = TWIN.get(k);
+  if (!t) {
+    t = m.clone();
+    t.onBeforeCompile = m.onBeforeCompile;
+    t.customProgramCacheKey = m.customProgramCacheKey;
+    TWIN.set(k, t);
+  }
+  return t;
+};
+export const instDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); // to samo dla cieni partii
 // pory roku: x jesień, y śnieg, z gołe drzewa; mode 0 ziemia, 1 liście, 2 tylko śnieg na wierzchu
 const seasonal = (sh, mode) => {
   sh.uniforms.uS = U.season;
@@ -484,7 +520,10 @@ export class Fx {
         o.position.set(p.x, p.y, p.z);
         o.rotation.set(p.r, p.r + p.l * 2, 0);
         o.scale.setScalar(Math.max(0.0001, s));
+        p.on = 1;
       } else {
+        if (p.on === 0) return; // zgasła już wcześniej i jest schowana
+        p.on = 0;
         o.position.set(0, -50, 0);
         o.scale.setScalar(0.0001);
       }

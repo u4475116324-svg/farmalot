@@ -6,7 +6,7 @@ import { look as genes, randomDna } from '../genetyka/genes.js';
 
 /* ---------- materiał ---------- */
 const MF = new THREE.MeshLambertMaterial({ vertexColors: true });
-MF.onBeforeCompile = (sh) => {
+const fur = (sh) => {
   sh.vertexShader =
     'attribute vec2 aS;attribute vec3 aP;attribute vec4 iA,iB,iC,iD;varying vec2 vS;varying vec3 vP;varying vec4 vA,vB,vC,vD;\n' +
     sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vS=aS;vP=aP;vA=iA;vB=iB;vC=iC;vD=iD;');
@@ -44,7 +44,35 @@ MF.onBeforeCompile = (sh) => {
    if(vS.x>.5){if(vS.x<1.5)diffuseColor.rgb*=coat(vP,vS.y);else if(vS.x<2.5)diffuseColor.rgb*=vD.rgb;else if(vS.x<3.5)diffuseColor.rgb*=mix(vA.rgb,vec3(.8,.36,.4),.34)*.92;else if(vD.w>.5)diffuseColor.rgb=vec3(.75,.12,.16);}`,
     );
 };
+MF.onBeforeCompile = fur;
 export const furMat = MF;
+
+/* ---------- stado: całe zwierzę jednym rysowaniem. Położenie każdej części ciała leży w teksturze, a wierzchołek zna numer swojej części ---------- */
+export const SLOT = 12, // tyle części ciała mieści jedno zwierzę w teksturze
+  ROW = SLOT * 3 * 4; // szerokość tekstury: cztery zwierzęta w rzędzie, trzy teksele na część
+export const BONES = { value: null };
+const bones = (sh) => {
+  sh.uniforms.tB = BONES;
+  sh.vertexShader =
+    `uniform sampler2D tB;attribute float iO,aI;mat4 kB;
+#define instanceMatrix kB
+` +
+    sh.vertexShader.replace(
+      'void main() {',
+      `void main() {
+  {int o=int(iO+aI*3.+.5);ivec2 q=ivec2(o%${ROW},o/${ROW});vec4 a=texelFetch(tB,q,0),b=texelFetch(tB,q+ivec2(1,0),0),c=texelFetch(tB,q+ivec2(2,0),0);
+  kB=mat4(a.x,b.x,c.x,0.,a.y,b.y,c.y,0.,a.z,b.z,c.z,0.,a.w,b.w,c.w,1.);}`,
+    );
+};
+export const herdMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+herdMat.onBeforeCompile = (sh) => {
+  fur(sh);
+  bones(sh);
+};
+herdMat.customProgramCacheKey = () => 'stado';
+export const herdDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+herdDepth.onBeforeCompile = bones;
+herdDepth.customProgramCacheKey = () => 'stado-cien';
 
 /* ---------- siatki: raz zbudowane, wspólne dla wszystkich zwierząt tego rodzaju ---------- */
 const store = new Map();

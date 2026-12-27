@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import * as K from '../grafika/models.js';
 import { goodModel } from '../grafika/goods.js';
-import { clamp, lerp, turnTo } from '../grafika/engine.js';
+import { clamp, lerp, turnTo, instDepth } from '../grafika/engine.js';
 import { PARTS, SHOP } from '../dane/parts.js';
 import { N, TOOLS, CROPS, GOODS, MATS, KINDS, BUILDS, STAGES, LANDS, COLORS, aniName, aniLow, best } from '../dane/data.js';
 import * as BL from '../grafika/buildings.js';
@@ -75,6 +75,7 @@ export class Player {
     this.ropeM = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: '#e0c078' }), 900);
     this.ropeM.frustumCulled = false;
     this.ropeM.castShadow = true;
+    this.ropeM.customDepthMaterial = instDepth;
     this.root.add(this.ropeM);
     this.ropeO = new THREE.Object3D();
   }
@@ -595,7 +596,8 @@ export class Player {
           if (g) c(X, Z, -0.2, { label: 'Połóż', sub: 'na taśmę', time: 0.4, cmd: ['belt', x, z, g], key: k });
         } else if (PARTS[p.t].mech) c(X, Z, -0.4, { label: 'Sprawdź', time: 0, run: () => this.check(p, x, z), once: 1 }, 0.2);
       }
-    for (const e of S.items)
+    for (const e of S.items) {
+      if (Math.abs(e.x - px) > 2.5 || Math.abs(e.z - pz) > 2.5) continue;
       c(
         e.x,
         e.z,
@@ -608,6 +610,7 @@ export class Player {
             : {}),
         }),
       );
+    }
     this.scanFarm(c, px, pz, m);
     const tn = this.tackNear(m),
       mn = this.inHand(this.myId).length ? this.mountNear(m, 2.2) : null;
@@ -615,10 +618,10 @@ export class Player {
       if (a.held || a.ride) continue;
       const v = this.AV.get(a.i);
       if (!v) continue;
-      const g = v.G.position,
-        D = KINDS[a.k],
-        tr = treat(a);
+      const g = v.G.position;
       if (Math.hypot(g.x - px, g.z - pz) > 3) continue;
+      const D = KINDS[a.k],
+        tr = treat(a);
       const ex = ((cur = 'a' + a.i), { ai: a.i }),
         mine = a.rope && (a.rope.p === this.myId || a.rope.h),
         tk = this.tackAct(a);

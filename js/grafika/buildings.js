@@ -681,23 +681,54 @@ export function site(t, stage) {
   if (stage >= 3) for (let i = 0; i < 4; i++) G.add(mesh(get('w' + t + i, (k) => wall(k, d, i, false), 9 + i)));
   return G;
 }
+// kilka kawałków budynku sklejonych w jeden komplet: po jednej siatce na materiał
+function whole(key, lists) {
+  let r = cache.get(key);
+  if (r) return r;
+  const by = new Map();
+  for (const p of lists.flat()) by.has(p.mat) ? by.get(p.mat).push(p.geo) : by.set(p.mat, [p.geo]);
+  r = [...by].map(([mat, gs]) => {
+    const geo = new THREE.BufferGeometry();
+    for (const n in gs[0].attributes) {
+      const w = gs[0].attributes[n].itemSize,
+        a = new Float32Array(gs.reduce((s, g) => s + g.attributes[n].array.length, 0));
+      let o = 0;
+      for (const g of gs) {
+        a.set(g.attributes[n].array, o);
+        o += g.attributes[n].array.length;
+      }
+      geo.setAttribute(n, new THREE.BufferAttribute(a, w));
+    }
+    return { geo, mat };
+  });
+  cache.set(key, r);
+  return r;
+}
 export function house(t) {
-  // gotowy budynek z rozdzielonymi ścianami i dachem
+  // Gotowy budynek w dwóch postaciach: pusty jest jedną sklejoną bryłą (mało rysowania),
+  // a gdy ktoś wejdzie do środka, pokazują się osobne ściany bez dachu.
   const d = DEF[t],
-    G = new THREE.Group();
-  G.add(mesh(get('base' + t, (k) => base(k, d))));
-  G.add(mesh(get('room' + t, (k) => ROOM[t][0](k), 21)));
+    H = new THREE.Group(),
+    G = new THREE.Group(),
+    pc = {
+      base: get('base' + t, (k) => base(k, d)),
+      room: get('room' + t, (k) => ROOM[t][0](k), 21),
+      roof: get('r' + t, (k) => roof(k, d), 17),
+      f: [0, 1, 2, 3].map((i) => get('w' + t + i, (k) => wall(k, d, i, false), 9 + i)),
+    },
+    shut = mesh(whole('caly' + t, [pc.base, pc.room, ...pc.f, pc.roof]));
+  H.add(shut, G);
+  G.visible = false;
+  G.add(mesh(pc.base), mesh(pc.room));
   const walls = [];
   for (let i = 0; i < 4; i++) {
-    const f = mesh(get('w' + t + i, (k) => wall(k, d, i, false), 9 + i)),
+    const f = mesh(pc.f[i]),
       l = mesh(get('l' + t + i, (k) => wall(k, d, i, true), 9 + i));
     l.visible = false;
     G.add(f, l);
     const a = sides(1, 1)[i];
     walls.push({ f, l, nx: Math.sign(a[0]), nz: Math.sign(a[1]) });
   }
-  const R = mesh(get('r' + t, (k) => roof(k, d), 17));
-  G.add(R);
   const o = d.open[0].find((q) => q.door),
     dbl = o && o.w > 1.6,
     leaves =
@@ -710,13 +741,14 @@ export function house(t) {
             P.position.set((s * o.w) / 2, 0.02, d.d / 2 - 0.13);
             if (s > 0) l.rotation.y = Math.PI;
             P.add(l);
-            G.add(P);
+            H.add(P);
             return { P, s };
           });
-  return { G, walls, roof: R, leaves, d };
+  return { G: H, inside: G, shut, walls, leaves, d };
 }
 export function wholeModel(t, mat) {
   const h = house(t);
+  h.G.remove(h.inside);
   if (mat)
     h.G.traverse((o) => {
       if (o.isMesh) {

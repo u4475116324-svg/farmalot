@@ -356,11 +356,12 @@ const light = (c, t) => {
   const k = Math.pow(2, (t - 0.5) * 0.9);
   return c.map((v) => cl(v * k + (t > 0.5 ? (t - 0.5) * 0.06 : 0)));
 };
-const memo = new Map();
+const memo = {}; // osobna półka na gatunek: sklejanie gatunku z genami przy każdym pytaniu robiło najwięcej śmieci
 export function look(kind, dna) {
-  const key = kind + dna;
-  let L = memo.get(key);
+  const shelf = (memo[kind] ||= new Map());
+  let L = shelf.get(dna);
   if (L) return L;
+  const key = dna;
   if (!okDna(dna)) dna = randomDna(kind, 1);
   const s = S[kind] || S.cow,
     A = (n) => [d36(dna, 1 + G[n] * 2), d36(dna, 2 + G[n] * 2)],
@@ -455,8 +456,8 @@ export function look(kind, dna) {
   L.B = [...pat, L.dens];
   L.C = [L.sock, blaze * 2 + belly * 0.98, fur, L.seed * 40];
   L.D = [...mane, rare === 0 ? 1 : 0];
-  if (memo.size > 1500) memo.clear();
-  memo.set(key, L);
+  if (shelf.size > 1500) shelf.clear();
+  shelf.set(key, L);
   return L;
 }
 

@@ -93,13 +93,14 @@ export function crossPlant(a, b) {
     }
   return o;
 }
-const memo = new Map(),
+const memo = {},
   C = new THREE.Color();
 export function plant(kind, d) {
-  if (!okVar(d)) d = 'cc00cccccccccc';
-  const key = kind + d;
-  let L = memo.get(key);
+  const shelf = (memo[kind] ||= new Map()),
+    key = d;
+  let L = shelf.get(d);
   if (L) return L;
+  if (!okVar(d)) d = 'cc00cccccccccc';
   const T = TONE[kind] || TONE.carrot,
     i = Math.min(5, Math.floor(Math.min(d36(d, 2), d36(d, 3)) / 6)),
     s = av(d, 's'),
@@ -145,8 +146,8 @@ export function plant(kind, d) {
   ]
     .map(([x, n]) => `${n} ${Math.round(x * 100)}`)
     .join(', ');
-  if (memo.size > 1500) memo.clear();
-  memo.set(key, L);
+  if (shelf.size > 1500) shelf.clear();
+  shelf.set(key, L);
   return L;
 }
 export const PL = [0.33, 0.4, 0.47, 0.545, 0.62, 0.695, 0.77, 0.845, 0.915]; // progi klas odmiany 2 do 10

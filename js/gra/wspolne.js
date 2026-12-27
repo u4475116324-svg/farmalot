@@ -5,10 +5,24 @@ import { N, KINDS } from '../dane/data.js';
 
 export const R = Math.random,
   V3 = (x, y, z) => new THREE.Vector3(x, y, z),
-  key = (x, z) => x + ',' + z,
-  un = (k) => k.split(',').map(Number),
   FL = Math.floor,
   H = N / 2;
+// Klucz kratki to napis 'x,z'. Gra pyta o kratki tysiące razy na sekundę, więc każdy napis i każda para liczb powstaje raz i zostaje.
+const KS = 512,
+  KT = [],
+  KU = new Map();
+export const key = (x, z) => {
+  const i = x + KS,
+    j = z + KS;
+  if (i >>> 0 !== i || j >>> 0 !== j || i > 1023 || j > 1023) return x + ',' + z;
+  const r = (KT[i] ||= []);
+  return (r[j] ||= x + ',' + z);
+};
+export const un = (k) => {
+  let p = KU.get(k);
+  if (!p) KU.set(k, (p = Object.freeze(k.split(',').map(Number))));
+  return p;
+};
 export const DIR = [
     [0, 1],
     [1, 0],

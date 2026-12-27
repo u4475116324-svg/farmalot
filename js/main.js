@@ -20,7 +20,7 @@ import { offers, THEMES, WAY, XB, SNACK } from './gra/wild.js';
 import { slot, unbox, homePart, MAXSLOT } from './gra/dock.js';
 import { slug, lobby } from './siec/room-p2p.js';
 
-const VER = '0.18.0',
+const VER = '0.18.1',
   $ = (id) => document.getElementById(id),
   cv = $('c'),
   show = (id, on) => ($(id).hidden = !on),
@@ -229,7 +229,16 @@ const app = {
   name: () => who.n || 'Gracz',
   color: () => who.c,
   coins(n) {
-    txt('coin', TEST.dziala() && W && W.auth && W.v === W.s ? '∞' : n.toLocaleString('pl-PL'));
+    const k = TEST.dziala() && W && W.auth && W.v === W.s ? '∞' : n;
+    if (last.cn === k) return;
+    last.cn = k;
+    txt('coin', k === '∞' ? k : n.toLocaleString('pl-PL'));
+  },
+  // coś, co może poczekać na wolną chwilę między klatkami
+  idle(fn) {
+    const w = W,
+      go = () => W === w && fn();
+    window.requestIdleCallback && !window.__manual ? requestIdleCallback(go, { timeout: 3000 }) : go();
   },
   focus() {},
   relabel() {
@@ -394,6 +403,7 @@ function load(name, opt = {}) {
       o.geometry && o.geometry.dispose();
       o.isInstancedMesh && o.dispose();
     });
+    if (old.herd) old.herd.free();
   }
   show('card', false);
   for (const p of fx.a) p.l = 0;
@@ -1484,7 +1494,7 @@ function arrows() {
 
 /* ---------- okna ---------- */
 const LOW = ['insp', 'flock', 'box', 'bags']; // przy tych oknach komunikat jest na dole, żeby nie zasłaniał treści
-const SHEETS = ['insp', 'box', 'klucz', 'exp', 'flock', 'isl', 'save', 'shop', 'sell', 'craft', 'bags', 'crew', 'menu'];
+const SHEETS = ['insp', 'box', 'klucz', 'exp', 'flock', 'isl', 'save', 'shop', 'sell', 'craft', 'bags', 'crew', 'menu', 'pom'];
 let cart = {},
   cat = '',
   openN = null;
@@ -2521,7 +2531,16 @@ $('gfx').onclick = () => {
 $('fps').onclick = () => {
   meter = !meter;
   $('fps').textContent = 'Licznik klatek: ' + (meter ? 'włączony' : 'wyłączony');
-  if (!meter) $('fps').textContent = '';
+  if (!meter) $('mtr').textContent = '';
+};
+$('pmB').onclick = () => measure();
+$('pmC').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(pmT);
+    app.toast('Skopiowane.');
+  } catch (e) {
+    app.toast('Przeglądarka nie pozwoliła skopiować. Zrób zrzut ekranu.');
+  }
 };
 let sure = 0;
 $('again').onclick = () => {
@@ -2729,6 +2748,53 @@ setInterval(() => {
   bg = t;
   if (document.hidden && net.mode === 'h' && !window.__manual) for (let q = d; q > 0; q -= 0.05) step(Math.min(0.05, q));
 }, 200); // gospodarz w tle nadal liczy świat dla gości
+/* ---------- pomiar wydajności: 10 sekund zwykłej gry, potem wynik do skopiowania ---------- */
+let PM = null,
+  pmT = '';
+function measure() {
+  const F = [],
+    S = 10000;
+  let t0 = 0;
+  openSheet(null);
+  app.toast('Mierzę 10 sekund. Graj normalnie, najlepiej chodź po farmie.');
+  r.info.autoReset = false;
+  PM = {
+    add(t, iv, st, dr, did, sh) {
+      t0 ||= t;
+      if (t - t0 > 700) F.push([iv, st, dr, did, sh ? 1 : 0, r.info.render.calls, r.info.render.triangles]);
+      if (t - t0 < S + 700) return;
+      PM = null;
+      r.info.autoReset = true;
+      report(F);
+    },
+  };
+}
+function report(F) {
+  const n = F.length,
+    av = (f) => F.reduce((s, q) => s + f(q), 0) / n,
+    f1 = (v) => v.toFixed(1).replace('.', ','),
+    plan = RY.per * Math.max(1, Math.round(16.67 / RY.per - 0.2)),
+    late = F.filter((q) => q[0] > plan * 1.25),
+    cpu = late.filter((q) => q[1] + q[2] > plan * 0.75),
+    top = [...F].sort((a, b) => b[0] - a[0]).slice(0, 5),
+    has = (l, f) => l.filter(f).length,
+    c = r.getContext(),
+    e = c.getExtension('WEBGL_debug_renderer_info'),
+    T = [
+      `Farmalot ${VER}, ${cfg.hq ? 'grafika ulepszona, poziom ' + (lv + 1) : 'grafika prosta'}, obraz ${r.domElement.width}×${r.domElement.height}`,
+      `Średnio ${f1(1000 / av((q) => q[0]))} kl./s, ekran ${Math.round(1000 / RY.per)} Hz`,
+      `Klatek ${n}, spóźnionych ${late.length} (${f1((late.length / n) * 100)}%)`,
+      `Z winy gry (procesor): ${cpu.length}, czekanie na grafikę lub telefon: ${late.length - cpu.length}`,
+      `Praca gry w klatce: średnio ${f1(av((q) => q[1] + q[2]))} ms (świat ${f1(av((q) => q[1]))}, rysowanie ${f1(av((q) => q[2]))}), najwięcej ${f1(Math.max(...F.map((q) => q[1] + q[2])))} ms, zapas do ${f1(plan)} ms`,
+      `Przy spóźnieniu: cienie ${has(late, (q) => q[4])}, kratki ${has(late, (q) => q[3] & 3)}, uprawy ${has(late, (q) => q[3] & 4)} (wszystkich takich klatek: ${has(F, (q) => q[4])}, ${has(F, (q) => q[3] & 3)}, ${has(F, (q) => q[3] & 4)})`,
+      `Rysowań ${Math.round(av((q) => q[5]))}, trójkątów ${Math.round(av((q) => q[6]) / 1000)} tys., zwierząt ${W.s.ani.length}, kratek ${W.C.size}, budynków ${W.s.bld.length}`,
+      `Najdłuższe klatki: ${top.map((q) => `${Math.round(q[0])} ms (praca ${f1(q[1] + q[2])})`).join(', ')}`,
+      `Karta: ${e ? c.getParameter(e.UNMASKED_RENDERER_WEBGL) : 'nieznana'}, rdzeni ${navigator.hardwareConcurrency || '?'}, graczy ${W.O.size + 1}`,
+    ];
+  pmT = T.join('\n');
+  $('pmL').replaceChildren(...T.map((t) => el('p', '', t)), el('p', 'mut', 'Skopiuj wynik i wklej go w rozmowie, jeśli gra się zacina.'));
+  openSheet('pom');
+}
 let win = 0,
   cnt = 0,
   rest = 2;
@@ -2739,14 +2805,37 @@ addEventListener('error', (e) => {
   const f = (e.filename || '').split('/').pop().split('?')[0];
   app.toast(`Błąd gry ${VER}: ${e.message} (${f}:${e.lineno}). Zrób zrzut ekranu i odśwież stronę.`);
 });
+// Rytm klatek. Ekran 120 Hz woła 120 razy na sekundę, a gra rysuje co drugie wołanie (na 60 i 90 Hz każde).
+// Termin następnej klatki liczę od planu, a nie od ostatniej: po jednej spóźnionej gra wraca do rytmu, zamiast gubić kolejne pół klatki.
+const RY = { d: new Float32Array(20), n: 0, l: 0, per: 16.7, due: 0 };
+function beat(t) {
+  const d = t - RY.l;
+  RY.l = t;
+  RY.d[RY.n++ % 20] = d;
+  if (RY.n % 20 === 0) RY.per = clamp(RY.d.slice().sort()[5], 4, 34);
+  const S = RY.per * Math.max(1, Math.round(16.67 / RY.per - 0.2));
+  if (t < RY.due - RY.per * 0.4) return false;
+  RY.due = t - RY.due < RY.per * 0.5 ? t + S : Math.max(RY.due + S, t + S * 0.4);
+  return true;
+}
 function loop(t) {
   requestAnimationFrame(loop);
-  if (t - lt < 10) return; // ekran 120 Hz: wystarczy 60 klatek, reszta tylko grzeje telefon
+  if (!beat(t)) return;
   const raw = (t - lt) / 1000;
   lt = t;
   if (raw > 0.5) return;
-  step(Math.min(0.05, raw));
-  draw();
+  if (PM) {
+    const a = performance.now();
+    step(Math.min(0.05, raw));
+    const b = performance.now();
+    r.info.reset();
+    const sh = r.shadowMap.needsUpdate || (frame + 1) % Q.se === 0;
+    draw();
+    PM.add(t, raw * 1000, b - a, performance.now() - b, W.did | 0, cfg.hq && sh);
+  } else {
+    step(Math.min(0.05, raw));
+    draw();
+  }
   win += raw;
   cnt++;
   if (win > 1.5) {
@@ -2764,7 +2853,7 @@ function loop(t) {
       }
     }
     win = cnt = 0;
-    if (meter && W.isGame) $('fps').textContent = `${fps} kl./s, poziom ${cfg.hq ? lv + 1 : 'prosty'}`;
+    if (meter && W.isGame) $('mtr').textContent = `${fps} kl./s, poziom ${cfg.hq ? lv + 1 : 'prosty'}`;
   }
 }
 setDpr();
