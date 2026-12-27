@@ -23,8 +23,7 @@ export const AUTO = {
 };
 const HANDS = { harv: 1, item: 1, apple: 1, deliver: 1, work: 1, fix: 1, pave: 1 }, // to da się robić też gołymi rękami, tylko wolniej
   SITE = { budowa: 1, naprawa: 1, ścieżka: 1 }; // tu torba się opróżnia, a po robocie tryb sam się wyłącza
-const HEAVY = { mine: 1, chop: 1, log: 1, deliver: 1, work: 1, fix: 1, pave: 1 }, // jedno po drugim, bo to ciężka praca
-  WORKS = {
+const WORKS = {
     harv: 'harvest',
     apple: 'apple',
     mow: 'mow',
@@ -36,7 +35,6 @@ const HEAVY = { mine: 1, chop: 1, log: 1, deliver: 1, work: 1, fix: 1, pave: 1 }
     fix: 'build',
     pave: 'pave',
   },
-  EXTRA = 0.3, // każda następna kratka naraz wydłuża robotę tylko o tyle
   FAR = 1.75;
 
 export class Auto {
@@ -194,8 +192,8 @@ export class Auto {
     }
     this.auE = 0;
     if (!l.length) return;
+    // zawsze jedna rzecz naraz, tak samo szybko jak ręcznie: na duże pola są maszyny
     const c = l[0].cmd[0],
-      n = HEAVY[c] ? 1 : l.length,
       no = this.no(c, l[0].cmd.slice(1));
     if (no) {
       this.auto = null;
@@ -203,11 +201,10 @@ export class Auto {
     }
     this.begin({
       auto: 1,
-      n,
       label: 'Auto',
       sub: '',
       tool: l[0].tool,
-      time: l[0].time * (1 + EXTRA * (n - 1)),
+      time: l[0].time,
       x: l[0].x,
       z: l[0].z,
     });
@@ -232,16 +229,12 @@ export class Auto {
     }
     this.sums.clear();
   }
-  // koniec jednej rundy: zbiera z tego, co jest dookoła teraz, bo gracz mógł się przesunąć
-  autoDone(d) {
-    const t = this.t + 0.9;
-    this.sumT = this.t + (this.auth ? 0.05 : 0.6); // napisy „+2 marchew” z całej rundy sklejają się w jeden
-    let n = 0;
-    for (const e of this.autoList(this.auto)) {
-      if (n++ >= Math.max(d.n, HEAVY[e.cmd[0]] ? 1 : 3)) break;
-      if (e.key && !this.auth) this.pend.set(e.key, t);
-      this.send(...e.cmd);
-      if (SITE[this.auto]) break;
-    }
+  // koniec roboty: bierze to, co jest najbliżej teraz, bo gracz mógł się przesunąć
+  autoDone() {
+    this.sumT = this.t + (this.auth ? 0.05 : 0.6);
+    const e = this.autoList(this.auto)[0];
+    if (!e) return;
+    if (e.key && !this.auth) this.pend.set(e.key, this.t + 0.9);
+    this.send(...e.cmd);
   }
 }
