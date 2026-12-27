@@ -4,6 +4,7 @@ import { cfg, U, HOURS, mixHour, makeWater, MAXB, Fx, Post, clamp, lerp, smooth,
 import { Game } from './gra/game.js';
 import { wipe } from './gra/zapis.js';
 import * as SCH from './gra/schowek.js';
+import { Opady } from './grafika/opady.js';
 import { CROPS, GOODS, MATS, TOOLS, KINDS, COLORS, FEED, PASZE, goodName, aniName, aniLow, likes, BUILDS } from './dane/data.js';
 import { SHOP, shopModel } from './dane/parts.js';
 import { Net } from './siec/net.js';
@@ -14,7 +15,7 @@ import { zwierze } from './okna/zwierze.js';
 import { stado } from './okna/stado.js';
 import { plant, seedKey, seedName, seedClass, qClass } from './genetyka/plants.js';
 import { check } from './genetyka/cert.js';
-import { light, paint, smoothKey } from './gra/time.js';
+import { light, paint, smoothKey, gloom, forecast } from './gra/time.js';
 import * as TEST from './testowe/klucz.js';
 import { KINDS4, bulk } from './gra/magazyn.js';
 import { MINB } from './gra/silos.js';
@@ -23,7 +24,7 @@ import { slot, unbox, homePart, MAXSLOT, slotKey } from './gra/dock.js';
 import { slug, lobby } from './siec/room-p2p.js';
 
 const UI = { n: 0 }; // ile razy zmieniło się coś na przyciskach i paskach
-const VER = '0.22.0',
+const VER = '0.23.0',
   $ = (id) => document.getElementById(id),
   cv = $('c'),
   // zmiana napisu albo widoczności każe telefonowi malować przycisk od nowa, więc ruszam stronę tylko wtedy, gdy coś się naprawdę zmienia
@@ -201,7 +202,8 @@ const lamps = Array.from({ length: 4 }, () => {
   return l;
 });
 scene.add(sun, sun.target, hemi, fill, fill.target, water.mesh);
-const fx = new Fx(scene, 340);
+const fx = new Fx(scene, 340),
+  opad = new Opady(scene);
 
 let W = null,
   id = '',
@@ -707,6 +709,11 @@ try {
 } catch (e) {
   /* nic */
 }
+const CLOUD = '<path d="M7 15.500a4 4 0 0 1 .4-8A5.500 5.500 0 0 1 18 8.200a3.700 3.700 0 0 1-.6 7.300z" fill="#8fa0b3"/>',
+  DROPS =
+    '<g stroke="#3f8fd0" stroke-width="2.200" stroke-linecap="round"><path d="M8.500 18.500l-1 3M13 18.500l-1 3M17.500 18.500l-1 3"/></g>',
+  FLAKES =
+    '<g fill="#7fb4dd"><circle cx="8" cy="20" r="1.500"/><circle cx="12.500" cy="21" r="1.500"/><circle cx="17" cy="19.500" r="1.500"/></g>';
 const SUN =
     '<circle cx="12" cy="12" r="5.500" fill="#f2b92c"/><g stroke="#f2b92c" stroke-width="2.600" stroke-linecap="round"><path d="M12 1.800v2M12 20.200v2M1.800 12h2M20.200 12h2M4.800 4.800l1.400 1.400M17.800 17.800l1.400 1.400M4.800 19.200l1.400-1.400M17.800 6.200l1.400-1.400"/></g>',
   MOON = '<path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z" fill="#5b6fc0"/>';
@@ -716,32 +723,35 @@ function sky(dt) {
   if (ckT > 0) return;
   ckT = 0.12;
   const k = W.ck,
-    q = smoothKey(k, sunny);
+    wx = W.wx,
+    q = smoothKey(k, sunny, wx);
   if (q !== ckK) {
     PT.note('zmiana światła');
     ckK = q;
-    H = light(k, sunny);
+    H = gloom(light(k, sunny), wx.cloud);
     ht = 1;
-    paint(k);
+    paint(k, wx.rain);
     lit();
   }
-  const n = k.night ? 1 : 0;
+  const n = wx.rain > 0.1 ? 2 : wx.snow > 0.1 ? 3 : (k.night ? 1 : 0) + (wx.cloud > 0.4 ? 4 : 0);
   if (last.ckn !== n) {
     last.ckn = n;
-    $('ckI').innerHTML = n ? MOON : SUN;
+    $('ckI').innerHTML = n === 2 ? CLOUD + DROPS : n === 3 ? CLOUD + FLAKES : n > 3 ? CLOUD : n ? MOON : SUN;
   }
 }
 const SEAS = ['Wiosna', 'Lato', 'Jesień', 'Zima'];
 // u góry jest sama ikona słońca albo księżyca, godzinę i porę roku podaje po dotknięciu
-$('clk').onclick = () => app.toast(`${W.ck.text}, ${SEAS[W.ck.s].toLowerCase()}, dzień ${W.ck.n}`);
+$('clk').onclick = () => app.toast(`${W.ck.text}, ${SEAS[W.ck.s].toLowerCase()}, dzień ${W.ck.n}. ${forecast(W.s.tm || 0)}`);
 function weather(dt) {
   // śnieg i liście wokół widoku, tylko ozdoba
-  const k = W.ck;
+  const k = W.ck,
+    x = W.wx,
+    m = W.me.G.position,
+    dim = W.bAt(m.x, m.z) ? 0.35 : 1; // pod dachem opad jest ledwo widoczny
+  opad.run(dt, view.x, view.z, x.rain * dim, x.snow * dim, cfg.calm ? 0 : lv > 3 ? 0.45 : lv > 1 ? 0.7 : 1, clamp(H.si / 2.4, 0.45, 1));
   if (lv > 2) return;
-  if (k.snow > 0.5)
-    for (let i = 0; i < 2; i++)
-      if (Math.random() < dt * 13)
-        fx.add(view.x + (Math.random() - 0.5) * 26, 7, view.z + (Math.random() - 0.5) * 26, 0.5, -1.5, 0.2, '#ffffff', 4.6, 0.085, 0);
+  if (x.rain > 0.2 && Math.random() < dt * 30 * x.rain)
+    fx.add(view.x + (Math.random() - 0.5) * 18, 0.05, view.z + (Math.random() - 0.5) * 18, 0, 0.9, 0, '#cfe6f5', 0.28, 0.06, 5);
   if (k.s === 2 && Math.random() < dt * 1.6)
     fx.add(
       view.x + (Math.random() - 0.5) * 24,

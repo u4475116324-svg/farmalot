@@ -3,7 +3,7 @@
 import { KINDS, GOODS, likes } from '../dane/data.js';
 import { qClass } from '../genetyka/plants.js';
 import * as BL from '../grafika/buildings.js';
-import { clock, DAY, SAY, TEMPO } from './time.js';
+import { clock, weatherAt, DAY, SAY, TEMPO } from './time.js';
 
 const clamp = (v) => Math.min(1, Math.max(0, v)),
   FL = Math.floor,
@@ -29,6 +29,10 @@ export const Shelter = {
   get ck() {
     return this.ck0 && this.ckT === this.s.tm ? this.ck0 : ((this.ckT = this.s.tm), (this.ck0 = clock(this.s.tm)));
   },
+  // pogoda w tej chwili: rain, snow, cloud od 0 do 1
+  get wx() {
+    return this.wx0 && this.wxT === this.s.tm ? this.wx0 : ((this.wxT = this.s.tm), (this.wx0 = weatherAt(this.s.tm || 0)));
+  },
   runClock(dt) {
     // u wszystkich płynnie, gospodarz co jakiś czas poprawia gościom
     this.s.tm = (this.s.tm || 0) + dt;
@@ -37,6 +41,17 @@ export const Shelter = {
       const first = this.sea0 === undefined;
       this.sea0 = k.s;
       if (!first) this.app.toast(SAY[k.s]);
+    }
+    const w = this.wx,
+      on = w.rain > 0.1 ? 1 : w.snow > 0.1 ? 2 : 0;
+    if (this.wxS !== on) {
+      if (this.wxS !== undefined && on && (this.wxN = (this.wxN || 0) + 1) < 4)
+        this.app.toast(
+          on === 1
+            ? 'Zaczyna padać. Grządki podlewają się same, ale towar i obornik na dworze niszczeją szybciej.'
+            : 'Zaczyna padać śnieg.',
+        );
+      this.wxS = on;
     }
     if (!this.auth) return;
     if (k.s === 2 && k.n === 2 && this.sw !== k.day) {
@@ -76,9 +91,15 @@ export const Shelter = {
         }
         a.zz = 1;
       }
-    for (let t = 0; t < left; t += 5 * TEMPO) this.simPens(5 * TEMPO);
-    this.grow(left);
-    this.s.tm += left;
+    for (let t = 0; t < left; ) {
+      // po kawałku, żeby nocny deszcz też zdążył podlać grządki i zmoczyć towar
+      const q = Math.min(5 * TEMPO, left - t);
+      this.simPens(q);
+      this.grow(q);
+      this.s.tm += q;
+      this.simLoads(q);
+      t += q;
+    }
     this.tx('s', 'a', 'b');
     this.say('toast', 'Minęła noc. Dzień dobry!');
   },
@@ -186,7 +207,8 @@ export const Shelter = {
     if (a.sk0 > this.t) return bed ? this.doze(a, b && at === b) : null;
     const hungry = b && b.f > 0 && a.n1 < (a.hg ? 0.72 : 0.42);
     a.hg = hungry ? 1 : 0;
-    const want = bed || (k.winter && k.snow > 0.3) || hungry || (b && b.cl);
+    const wet = D.g === 'kury' && a.k !== 'duck' && this.wx.rain > 0.3; // kury chowają się przed deszczem
+    const want = bed || (k.winter && k.snow > 0.3) || hungry || wet || (b && b.cl);
     const ins = at && at.s >= 4 && homeFit(at.t, a.k) ? at : null;
     if (want) {
       if (!b) {

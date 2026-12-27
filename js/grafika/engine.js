@@ -358,7 +358,7 @@ const seasonal = (sh, mode) => {
   c=mix(c,au,gr*(1.-ev)*uS.x); c=mix(c,vec3(.30,.235,.19)*(.6+l*.9),gr*(1.-ev)*uS.z*.85); c=mix(c,vec3(.84,.9,.96),uS.y*up*.93);`
       : mode === 0
         ? `
-  c=mix(c,vec3(c.g*1.02,c.g*.72,c.b*.75),gr*uS.x*.66); c=mix(c,vec3(.80,.87,.95)*(.93+c.g*.16),uS.y*max(gr*.94,up*.55));`
+  c=mix(c,vec3(c.g*1.02,c.g*.72,c.b*.75),gr*uS.x*.66); c=mix(c,vec3(.80,.87,.95)*(.93+c.g*.16),uS.y*max(gr*.94,up*.55)); c*=1.-.17*uS.w;`
         : `
   c=mix(c,vec3(.82,.88,.95),uS.y*up*.95);`
   }

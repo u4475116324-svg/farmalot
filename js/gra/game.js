@@ -835,7 +835,8 @@ export class Game extends World {
   /* ================= krok ================= */
   grow(D) {
     D /= TEMPO;
-    const se = GROW[this.ck.s];
+    const se = GROW[this.ck.s],
+      rain = this.wx.rain > 0.15;
     for (const [ks, p] of this.C) {
       if (p.t === 'plot') {
         if (p.c && CROPS[p.c] && p.g < 1) {
@@ -846,6 +847,14 @@ export class Game extends World {
               g = (D / CROPS[p.c].T) * (h ? 4 : p.w > 0 ? 2 : 1 + V.dry * 0.9) * (0.7 + (p.q ?? 0.5) * 0.6) * V.quick * (h ? 1 : se);
             p.g = Math.min(1, Math.max(0, p.g) + g);
             p.hu = Math.min(1, (p.hu || 0) + g * (h || p.w > 0 ? 1 : V.dry * 0.85));
+          }
+        }
+        if (rain && p.w < 25) {
+          // deszcz podlewa grządki pod chmurką
+          const [x, z] = un(ks);
+          if (!this.hot(x, z)) {
+            if (!(p.w > 0)) this.dirty = true;
+            p.w = 25;
           }
         }
         if (p.w > 0) {

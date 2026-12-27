@@ -60,6 +60,7 @@ Pokój działa, dopóki gospodarz ma grę otwartą i na wierzchu. Gospodarzem na
 - **Palety:** skrzynie i materiały ze statku można podnieść razem z paletą. Puste palety kupisz przy tablicy albo zrobisz w warsztacie z drewna. Połóż paletę z torby i wybierz w jej oknie, co ma na niej leżeć (do 60 sztuk). Puste i pełne palety, baloty i big bagi układa się widłami w stosy.
 - **Worki:** w torbie wybierz **Zapakuj do worka** i dotknij rzeczy. Do 20 sztuk ląduje w worku z obrazkiem, a worki układają się w stertę. Cztery wejdą na taczkę, szesnaście na przyczepę.
 - **Psucie się:** towar leżący na dworze traci jakość, a potem znika. Pomidory wytrzymują około doby, zboże i siano kilka dób, drewno bardzo długo, a kamień i szkło się nie psują. Worek i big bag chronią trochę, hałda wcale. Pod dachem (wiata, magazyn, każdy budynek) nic się nie psuje. Torba, skrzynia, taczka i przyczepka do quada też są bezpieczne.
+- **Obornik** na dworze rozpada się w dobę lub dwie, w ulewie w kilka–kilkanaście godzin, i trochę użyźnia pastwisko. Pod dachem wytrzymuje kilkanaście dób, więc na nawóz zbieraj go pod wiatą.
 - **Kiszonka:** z folią w torbie prasa sama owija baloty, zwykły balot owiniesz też ręcznie. Owinięty nie psuje się na dworze, a po dobie ma w środku kiszonkę: lepszą karmę dla krów, koni, kóz, owiec i alpak.
 - **Rękami** podniesiesz balot i wskoczysz z nim na przyczepę.
 
@@ -81,6 +82,7 @@ Dotknij zwierzęcia, a potem belki z lupą u góry, albo wybierz je z listy **St
 ## Dzień, noc i pory roku
 
 - Doba trwa pół godziny, każda pora roku 2 doby. W tym samym tempie rosną rośliny, niosą się kury, wraca mleko i wełna, a zwierzęta głodnieją. Godzinę pokaże ikona słońca albo księżyca u góry ekranu. W menu można ustawić, że zawsze jest jasno. Czas płynie tylko wtedy, gdy gra działa.
+- **Pogoda:** zdarza się deszcz, a zimą śnieg. Dotknij ikony słońca lub chmury u góry, żeby zobaczyć godzinę i prognozę. Deszcz podlewa grządki i pomaga trawie, ale psuje towar na dworze, siano skoszone w deszczu jest gorsze, a kury chowają się do kurnika.
 - **Noc:** drób idzie spać do kurnika, konie do stajni, a reszta do obory. Rano wychodzą same. Muszą mieć wolną drogę do wejścia: płot albo zamknięta furtka je zatrzyma. Kurnik nie ma drzwi, wrota obory i stajni otwierają się same, można je też zamknąć na stałe.
 - **Wypoczynek:** sen w budynku wraca najszybciej, na dworze wolniej. Wypoczęte zwierzę daje więcej mleka, wełny i jaj.
 - **Zima:** nie ma trawy ani siana, grządki rosną tylko w szklarni, a zwierzęta na dworze marzną i szybciej głodnieją. Te z budynkiem siedzą w środku i jedzą ze żłobu.

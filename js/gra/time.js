@@ -30,6 +30,69 @@ export function clock(tm = 0) {
     text: `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor((h % 1) * 6) * 10).padStart(2, '0')}`,
   };
 }
+/* ---------- pogoda ----------
+   Wynika z samego zegara, więc gospodarz i goście widzą tę samą chmurę bez wysyłania czegokolwiek.
+   Doba dzieli się na sześć okien po 4 godziny; w każdym może zacząć się jeden deszcz albo śnieg. */
+const WIN = DAY / 6,
+  CH = [0.3, 0.2, 0.4, 0.42], // szansa na opad w oknie: wiosna, lato, jesień, zima
+  hash = (i, n) => {
+    let t = Math.imul(i * 2 + 7919 * (n + 1), 0x9e3779b1);
+    t = Math.imul(t ^ (t >>> 15), 0x85ebca6b);
+    return ((t ^ (t >>> 13)) >>> 0) / 4294967296;
+  };
+// opad zaczynający się w oknie i: [początek, koniec, siła] w sekundach gry
+function shower(i) {
+  if (i < 4) return null; // na początku gry zawsze słońce
+  const k = clock(i * WIN);
+  if (hash(i, 0) >= CH[k.s]) return null;
+  const a = (i + hash(i, 1) * 0.5) * WIN;
+  return [a, a + (0.35 + hash(i, 2) * 0.9) * WIN, 0.45 + hash(i, 3) * 0.55];
+}
+export function weatherAt(tm) {
+  const i = Math.floor(tm / WIN),
+    R = WIN * 0.1;
+  let r = 0,
+    c = 0,
+    end = 0;
+  for (let j = i - 1; j <= i + 1; j++) {
+    const e = shower(j);
+    if (!e) continue;
+    const f = ramp(tm, e[0], e[0] + R) * (1 - ramp(tm, e[1] - R, e[1])) * e[2];
+    if (f > r) {
+      r = f;
+      end = e[1];
+    }
+    c = Math.max(c, ramp(tm, e[0] - R * 1.6, e[0]) * (1 - ramp(tm, e[1], e[1] + R * 1.6)) * (0.55 + e[2] * 0.45));
+  }
+  const cold = clock(tm).snow > 0.25;
+  return { rain: cold ? 0 : r, snow: cold ? r : 0, cloud: c, end };
+}
+const godz = (n) => (n < 1.5 ? 'godzinę' : Math.round(n) < 5 ? Math.round(n) + ' godziny' : Math.round(n) + ' godzin');
+export function forecast(tm) {
+  // jedno zdanie: co pada teraz albo kiedy zacznie
+  const w = weatherAt(tm),
+    H = DAY / 24;
+  if (w.rain > 0.05 || w.snow > 0.05) return `${w.rain ? 'Pada deszcz' : 'Pada śnieg'}, jeszcze około ${godz((w.end - tm) / H)}.`;
+  for (let j = Math.floor(tm / WIN); j < tm / WIN + 5; j++) {
+    const e = shower(j);
+    if (e && e[0] > tm) return `Za około ${godz((e[0] - tm) / H)} ${clock(e[0]).snow > 0.25 ? 'śnieg' : 'deszcz'}.`;
+  }
+  return 'Najbliższa doba bez opadów.';
+}
+// chmury przygaszają słońce i szarzą niebo
+export function gloom(H, c) {
+  if (c < 0.02) return H;
+  const g = C('#8f9aa6').multiplyScalar(Math.max(0.25, Math.min(1, H.si / 2.6)));
+  return {
+    ...H,
+    sun: H.sun.clone().lerp(C('#c3ccd6'), c * 0.6),
+    si: H.si * (1 - 0.52 * c),
+    sky: H.sky.clone().lerp(g, c * 0.4),
+    hi: H.hi * (1 - 0.1 * c),
+    deep: H.deep.clone().lerp(g, c * 0.28),
+    shal: H.shal.clone().lerp(g, c * 0.4),
+  };
+}
 // co pora roku robi z trawą, plonami i zwierzętami
 export const GROW = [1, 1.15, 0.7, 0],
   BIRTH = [1.35, 1.1, 0.9, 0.7];
@@ -86,8 +149,13 @@ export function light(k, day) {
   return H;
 }
 const autumn = (y) => ramp(y, 1.8, 2.5) * (1 - ramp(y, 2.95, 3.15));
-export function paint(k) {
-  U.season.value.set(autumn(k.y), k.snow, ramp(k.y, 2.8, 3.1) * (1 - ramp(k.y, 3.85, 4)), 0);
+export function paint(k, wet = 0) {
+  U.season.value.set(autumn(k.y), k.snow, ramp(k.y, 2.8, 3.1) * (1 - ramp(k.y, 3.85, 4)), wet);
 }
-export const smoothKey = (k, day) =>
-  (day ? 'd' : k.h > 7.4 && k.h < 17.4 ? 'D' : k.h > 20.8 || k.h < 4.6 ? 'N' : k.h.toFixed(2)) + k.snow.toFixed(2) + autumn(k.y).toFixed(2);
+export const smoothKey = (k, day, w) =>
+  w.cloud.toFixed(1) +
+  '/' +
+  w.rain.toFixed(1) +
+  (day ? 'd' : k.h > 7.4 && k.h < 17.4 ? 'D' : k.h > 20.8 || k.h < 4.6 ? 'N' : k.h.toFixed(2)) +
+  k.snow.toFixed(2) +
+  autumn(k.y).toFixed(2);

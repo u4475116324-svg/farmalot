@@ -41,7 +41,7 @@ Gra to zwykłe moduły JavaScript i Three.js. Nie ma kroku budowania: to, co le�
 | `budowanie.js`, `zadania.js` | tryb budowania; zadania |
 | `dock.js` | wyspy graczy, cumowanie, role |
 | `wild.js`, `rzut.js` | wyprawy; celowanie i rzut lassem albo siecią |
-| `time.js` | doba i pory roku; `TEMPO` spowalnia albo przyspiesza całą przyrodę |
+| `time.js` | doba, pory roku i pogoda (liczona z zegara, więc nie trzeba jej wysyłać); `TEMPO` spowalnia albo przyspiesza całą przyrodę |
 | `zapis.js` | zapis i zmiany od gospodarza |
 | `wspolne.js` | małe funkcje wspólne |
 

@@ -49,7 +49,7 @@ export class Pasture {
     a.gz = (a.gz || 0) + (q - (a.gz || 0)) * Math.min(1, dt / 60);
   }
   regrow(dt) {
-    const S = this.lushNow(),
+    const S = this.lushNow() * (1 + 0.8 * this.wx.rain), // deszcz pomaga trawie
       M = this.GR;
     if (S > 0)
       for (const [k, l] of M) {
@@ -71,6 +71,12 @@ export class Pasture {
       }
       this.poor();
     }
+  }
+  // obornik, który rozpadł się na dworze, użyźnia pastwisko
+  feedGrass(x, z, n) {
+    const k = FL(x / B) + ',' + FL(z / B),
+      l = this.GR.get(k);
+    if (l !== undefined) this.GR.set(k, Math.min(1, l + n * 0.03));
   }
   // stan trawy na ekranie: łysiejące miejsca
   paintGrass() {

@@ -279,11 +279,33 @@ export class Sacks {
   }
   /* ---------- psucie się na dworze ---------- */
   spoils(b) {
-    // czy ten ładunek teraz traci
-    if (b.w || b.bk) return false;
+    // czy ten ładunek teraz traci; obornik rozpada się wszędzie, ale pod dachem bardzo wolno
+    if (b.w) return false;
     const [x, z] = this.where(b);
     if (this.bAt(x, z)) return false;
-    return (b.l || [['goods', b.k]]).some((e) => life(e[0], e[1]));
+    return (b.l || [['goods', b.k]]).some((e) => e[1] === 'dung' || life(e[0], e[1]));
+  }
+  // ile obornika ubywa: pod dachem w kilkanaście dób, na dworze w dobę z kawałkiem, w ulewie kilka razy szybciej
+  dungLoss(o, n, days, roof, cover) {
+    const L = roof ? 14 : (1.2 * cover) / (1 + 3 * this.wx.rain);
+    o.lz = (o.lz || 0) + (Math.max(3, n) * 1.3 * days) / L;
+    const q = Math.min(n, FL(o.lz));
+    o.lz -= q;
+    return q;
+  }
+  simDung(days) {
+    let ch = 0;
+    for (const e of [...this.s.items]) {
+      if (e.k !== 'dung' || e.x > 250) continue;
+      const roof = !!this.bAt(e.x, e.z),
+        q = this.dungLoss(e, e.n || 1, days, roof, 1);
+      if (!q) continue;
+      ch = 1;
+      e.n = (e.n || 1) - q;
+      if (e.n < 1) this.s.items.splice(this.s.items.indexOf(e), 1);
+      if (!roof) this.feedGrass(e.x, e.z, q);
+    }
+    if (ch) this.tx('i');
   }
   decay(e, d, o) {
     // e: [rodzaj, co, ile, stan]; d: ile dób minęło (z osłoną). Najpierw spada stan, a przy najgorszym ubywa sztuk
@@ -305,8 +327,10 @@ export class Sacks {
   }
   simLoads(dt) {
     if ((this.ldT = (this.ldT || 0) + dt) < 2) return;
-    const d = (this.ldT / DAY) * (this.ck.snow > 0.3 ? 0.6 : 1); // mróz konserwuje
+    const days = this.ldT / DAY,
+      d = days * (this.ck.snow > 0.3 ? 0.6 : 1) * (1 + 1.4 * this.wx.rain); // mróz konserwuje, deszcz szkodzi
     this.ldT = 0;
+    this.simDung(days);
     let ch = 0,
       gone = null,
       seen = 0;
@@ -319,38 +343,43 @@ export class Sacks {
         }
         continue;
       }
-      if (!this.spoils(b)) continue;
-      const k = d / (COVER[b.ty || 'bag'] || 1);
-      seen = 1;
-      if (b.l) {
-        for (const e of [...b.l]) {
-          ch |= this.decay(e, k, b);
-          if (e[2] <= 0) {
-            b.l.splice(b.l.indexOf(e), 1);
-            gone = e[1];
-          }
+      const l = b.l || [['goods', b.k, b.n, b.q ?? 0.5]],
+        roof = !this.spoils(b),
+        cover = COVER[b.ty || 'bag'] || 1;
+      if (roof && !l.some((e) => e[1] === 'dung')) continue;
+      for (const e of [...l]) {
+        if (e[1] === 'dung') {
+          const q = this.dungLoss(b, e[2], days, roof, b.ty === 'heap' ? 1 : cover * 2);
+          if (!q) continue;
+          e[2] -= q;
+          ch = 1;
+          if (!roof) this.feedGrass(...this.where(b), q);
+        } else if (!roof) {
+          seen = 1;
+          ch |= this.decay(e, d / cover, b);
+          if (e[2] <= 0) gone = e[1];
         }
+        if (e[2] <= 0 && b.l) b.l.splice(b.l.indexOf(e), 1);
+      }
+      if (b.l) {
         this.relook(b);
         if (!b.l.length && b.ty === 'sack') this.dropLoad(b);
       } else {
-        const e = ['goods', b.k, b.n, b.q ?? 0.5];
-        ch |= this.decay(e, k, b);
-        b.n = e[2];
-        b.q = e[3];
-        if (b.n <= 0) {
-          gone = b.k;
-          this.dropLoad(b);
-        }
+        b.n = l[0][2];
+        b.q = l[0][3];
+        if (b.n <= 0) this.dropLoad(b);
       }
     }
     for (const v of this.s.veh)
       if (VEH[v.t].bulk && v.bk && !this.bAt(v.x, v.z)) {
-        const e = ['goods', v.bk.k, v.bk.n, v.bk.q ?? 0.5];
-        if (this.decay(e, d / COVER.veh, v.bk)) this.tx('v');
+        const e = ['goods', v.bk.k, v.bk.n, v.bk.q ?? 0.5],
+          q = e[1] === 'dung' ? this.dungLoss(v.bk, e[2], days, 0, 1.5) : 0;
+        e[2] -= q;
+        if (q || (e[1] !== 'dung' && this.decay(e, d / COVER.veh, v.bk))) this.tx('v');
         v.bk.n = e[2];
         v.bk.q = e[3];
         if (v.bk.n <= 0) {
-          gone = v.bk.k;
+          if (e[1] !== 'dung') gone = v.bk.k;
           v.bk = null;
         }
       }

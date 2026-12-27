@@ -518,7 +518,7 @@ export const Farm = {
       }
       a.n2 = clamp(a.n2 - dt / (800 * L.tough));
       if (!P) a.n2 = Math.max(a.n2, 0.35); // luzem znajdzie sobie wodę, w zagrodzie zależy od ciebie
-      a.n3 = clamp(a.n3 - (dt / 700) * (1 - 0.4 * a.gz)); // na dobrym pastwisku zwierzę mniej się brudzi
+      a.n3 = clamp(a.n3 - (dt / 700) * (1 - 0.4 * a.gz) * (this.wx.rain > 0.2 && !this.bAt(a.x, a.z) ? 2.2 : 1)); // w deszczu brudzi się szybciej, na dobrym pastwisku zwierzę mniej się brudzi
       if (D.pet) {
         a.n1 = Math.max(a.n1, 0.5);
         a.n2 = Math.max(a.n2, 0.5);
@@ -710,7 +710,7 @@ export const Farm = {
       }
     }
     const hn = this.ck.s === 2 ? 1 : 2;
-    this.gain('hay', hn, 0.3 + R() * 0.25);
+    this.gain('hay', hn, (0.3 + R() * 0.25) * (this.wx.rain > 0.2 ? 0.55 : 1)); // mokre siano jest gorsze
     this.tc(x, z);
     this.tx('s');
     this.say('fx', x + 0.5, 0.2, z + 0.5, 7, '#8ccb54', 1.2, 0.08);

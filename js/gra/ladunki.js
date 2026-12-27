@@ -622,7 +622,7 @@ export class Loads {
         x = v.x - Math.sin(r) * 1.5,
         z = v.z - Math.cos(r) * 1.5,
         ok = this.isLand(FL(x), FL(z));
-      const b = this.addLoad({ ty: 'bale', k: 'hay', n: BALE, q: 0.55 }, ok ? x : v.x, ok ? z : v.z);
+      const b = this.addLoad({ ty: 'bale', k: 'hay', n: BALE, q: this.wx.rain > 0.2 ? 0.3 : 0.55 }, ok ? x : v.x, ok ? z : v.z);
       inc(this.st, 'bale');
       if (this.s.mat.film > 0) {
         // prasa sama owija, dopóki masz folię w torbie
@@ -782,7 +782,7 @@ export class Loads {
       if (!g || (b.on && b.on[0] === 'p') || Math.abs(g.x - px) > 2.5 || Math.abs(g.z - pz) > 2.5) continue;
       if (b.on && !(VEH[this.veh(+b.on.slice(1))?.t]?.cap > 0)) continue;
       const l = stuff(b),
-        bad = this.spoils(b) ? ', psuje się' : '',
+        bad = this.spoils(b) ? (l[0] && l[0][1] === 'dung' ? ', rozpada się' : ', psuje się') : '',
         kl = l.length === 1 && l[0][0] === 'goods' && l[0][3] !== undefined ? `, kl. ${qClass(l[0][3]) + 1}` : '',
         tk = { label: 'Weź', sub: loadName(b) + kl + bad, time: 0.8, cmd: ['bagtake', b.i] },
         up = b.on ? 0.35 : (b.y || 0) * 0.15;
