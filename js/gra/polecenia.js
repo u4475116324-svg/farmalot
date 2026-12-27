@@ -91,6 +91,7 @@ export class Commands {
       }
     } else if (t === 'tip') this.tipSeen(a[0]);
     else if (t === 'silo') this.tipSeen(-1, a);
+    else if (t === 'sack') this.sackSeen(...a);
     else if (t === 'bump') {
       if (a[0] === this.myId) {
         this.vs *= a[1];

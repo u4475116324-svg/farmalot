@@ -1696,6 +1696,23 @@ export function matPile(k, id, q = 1) {
         { ch: 0.07, ry: i * 0.2 - 0.3 },
       );
   }
+  if (id === 'pallet') {
+    const n = Math.max(1, Math.round(q * 4));
+    for (let i = 0; i < n; i++) {
+      for (const x of [-0.38, 0, 0.38]) g.box(x, i * 0.15, 0, 0.12, 0.09, 0.8, DWOOD, { ch: 0.01 });
+      for (let j = 0; j < 4; j++) g.box(0, i * 0.15 + 0.09, -0.32 + j * 0.213, 0.9, 0.04, 0.15, i % 2 ? '#c98f5a' : '#d9ab77', { ch: 0 });
+    }
+  }
+  if (id === 'film')
+    for (const [x, z, y] of [
+      [-0.22, 0.12, 0],
+      [0.22, 0.12, 0],
+      [0, -0.2, 0],
+      [0, 0, 0.55],
+    ]) {
+      g.cyl(x, y, z, 0.19, 0.19, 0.52, '#eef3f3', 11);
+      g.cyl(x, y + 0.5, z, 0.07, 0.07, 0.05, '#c98f5a', 8);
+    }
   if (id === 'glass') {
     g.box(0, 0, 0, 0.9, 0.08, 0.5, WOOD);
     for (let i = 0; i < 5; i++) g.box(0, 0.08, -0.18 + i * 0.09, 0.82, 0.62, 0.035, i % 2 ? '#bfe9ee' : '#d5f3f5', { ch: 0, rx: 0.08 });

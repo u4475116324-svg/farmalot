@@ -3,38 +3,45 @@
 // ty: brak = big bag, 'bale' balot siana, 'pal' paleta, 'heap' hałda luzem. on: 'v12' na maszynie 12, 'p…' w rękach gracza.
 // Metody trafiają do klasy Game (patrz game.js).
 import { GOODS, MATS, FEED } from '../dane/data.js';
-import { PARTS, SHOP, cargo } from '../dane/parts.js';
-import { VEH, bigbag, bale, heap } from '../grafika/vehicles.js';
+import { PARTS, SHOP, cargo, model } from '../dane/parts.js';
+import { VEH, bigbag, bale, heap, sackG } from '../grafika/vehicles.js';
 import * as BL from '../grafika/buildings.js';
-import { clamp } from '../grafika/engine.js';
+import { clamp, lerp } from '../grafika/engine.js';
 import { FL, inc, key, SPOTS } from './wspolne.js';
 import { bulk, stPut, SIZE } from './magazyn.js';
+import { sizeOf } from './worki.js';
+import { qClass } from '../genetyka/plants.js';
 
 const LT = ['goods', 'seeds', 'mat', 'inv', 'tools', 'plans'],
   CODE = { T: 'tools', S: 'seeds', P: 'plans', M: 'mat', C: 'inv', F: 'goods' },
   BUCKET = 40, // tyle mieści łyżka
   HEAP = 80,
-  PALLET = 60,
   BALE = 16;
 const num = (v, d = 0) => (Number.isFinite(+v) ? +v : d);
 
 // sprawdza ładunek z zapisu albo od gościa
 export function cleanLoad(b) {
   const o = { x: num(b.x), z: num(b.z), on: typeof b.on === 'string' ? b.on : null };
-  if (b.ty === 'pal') {
-    o.ty = 'pal';
+  if (b.y > 0) o.y = clamp(num(b.y), 0, 3);
+  if (b.ty === 'pal' || b.ty === 'sack') {
+    o.ty = b.ty;
     o.l = (Array.isArray(b.l) ? b.l : [])
       .slice(0, 40)
       .filter((e) => Array.isArray(e) && LT.includes(e[0]) && typeof e[1] === 'string' && e[1].length < 60 && e[2] > 0)
       .map(([t, k, n, q]) => [t, k, clamp(n | 0, 1, 200), ...(q === undefined ? [] : [clamp(num(q, 0.5))])]);
+    if (b.ty === 'sack') return o.l.length ? { ...o, l: o.l.slice(0, 1) } : null;
     o.lk = typeof b.lk === 'string' && (b.lk === 'box' || SHOP[b.lk]) ? b.lk : 'box';
-    return o.l.length ? o : null;
+    return o;
   }
   if (!GOODS[b.k]) return null;
   if (b.ty === 'bale' || b.ty === 'heap') o.ty = b.ty;
   o.k = b.k;
   o.n = clamp(b.n | 0, 1, b.ty === 'heap' ? HEAP : 20);
   o.q = clamp(num(b.q, 0.5));
+  if (b.ty === 'bale' && b.w) {
+    o.w = 1;
+    o.wt = num(b.wt);
+  }
   return o;
 }
 const stuff = (b) => (b.l ? b.l : [['goods', b.k, b.n, b.q ?? 0.5]]);
@@ -48,9 +55,21 @@ const partName = ([t, k]) =>
         : t === 'inv'
           ? PARTS[k]?.n.toLowerCase()
           : 'narzędzia';
-export const loadKind = (b) => (b.ty === 'bale' ? 'balot' : b.ty === 'pal' ? 'paleta' : b.ty === 'heap' ? 'hałda' : 'big bag');
+export const loadKind = (b) =>
+  b.ty === 'bale'
+    ? b.w
+      ? 'balot w folii'
+      : 'balot'
+    : b.ty === 'pal'
+      ? 'paleta'
+      : b.ty === 'heap'
+        ? 'hałda'
+        : b.ty === 'sack'
+          ? 'worek'
+          : 'big bag';
 export const loadName = (b) => {
   const l = stuff(b);
+  if (!l.length) return 'pusta paleta';
   return `${loadKind(b)}: ${partName(l[0])} ${l[0][2]}${l.length > 1 ? ' i inne' : ''}`;
 };
 
@@ -201,7 +220,7 @@ export class Loads {
   }
   // zajęte miejsca: balot to pół miejsca, bo baloty układa się w dwie warstwy
   used(i) {
-    return this.s.bags.reduce((s, b) => s + (b.on === 'v' + i ? (b.ty === 'bale' ? 0.5 : 1) : 0), 0);
+    return this.s.bags.reduce((s, b) => s + (b.on === 'v' + i ? sizeOf(b) : 0), 0);
   }
   addLoad(o, x, z) {
     const f = this.farmAt(x, z);
@@ -213,6 +232,17 @@ export class Loads {
   dropLoad(b) {
     const i = this.s.bags.indexOf(b);
     if (i >= 0) this.s.bags.splice(i, 1);
+  }
+  // po wyjęciu czegoś: pusty worek, balot i big bag znikają, a paleta zostaje
+  trimLoad(b) {
+    if (b.ty === 'pal') this.relook(b);
+    else if (b.l ? !b.l.length : b.n <= 0) this.dropLoad(b);
+    this.settle();
+  }
+  // czy na tym, czym podnoszę, jest jeszcze miejsce
+  roomOn(on, b) {
+    const v = on[0] === 'v' && this.veh(+on.slice(1));
+    return v && VEH[v.t].cap > 0 ? this.used(v.i) + sizeOf(b) <= VEH[v.t].cap : !this.loadOn(on);
   }
   lifter(pl) {
     // czym gracz może teraz podnieść ładunek: [gdzie trafi, czy wszystko]
@@ -226,20 +256,22 @@ export class Loads {
     return v ? [v.x, v.z] : [b.x, b.z];
   }
   c_bag(pl, i) {
-    const b = this.bag(i),
+    const b = this.onTop(this.bag(i)),
       L = this.lifter(pl);
-    if (!b || !L || b.ty === 'heap' || (!L[1] && b.ty !== 'bale') || this.loadOn(L[0])) return;
+    if (!b || !L || b.ty === 'heap' || (!L[1] && b.ty !== 'bale' && b.ty !== 'sack') || !this.roomOn(L[0], b)) return;
     if (b.on && !(b.on[0] === 'v' && VEH[this.veh(+b.on.slice(1))?.t]?.cap > 1)) return;
     const [x, z] = this.where(b);
     if (Math.hypot(x - pl.x, z - pl.z) > 4.5) return;
     b.on = L[0];
+    delete b.y;
+    this.settle();
     this.tx('g');
   }
   c_lift(pl, n) {
     // paleta ze statku na widły albo taczkę
     const p = this.s.pal.find((q) => q.i === n),
       L = this.lifter(pl);
-    if (!p || !L || !L[1] || this.loadOn(L[0]) || p.t[0] === 'A' || p.t[0] === 'V') return;
+    if (!p || !L || !L[1] || !this.roomOn(L[0], { ty: 'pal', l: [] }) || p.t[0] === 'A' || p.t[0] === 'V') return;
     const l = (p.t === 'box' ? p.l : [[p.t, p.n]])
       .map(([id, q]) => {
         const [t, k] = id.split(':');
@@ -254,17 +286,46 @@ export class Loads {
   c_bagdown(pl, i, x, z) {
     const b = this.bag(i);
     if (!b || !b.on || Math.hypot(x - pl.x, z - pl.z) > 4) return;
+    const from = b.on,
+      up = this.stackAt(b, x, z, from[0] === 'p' || VEH[this.veh(+from.slice(1))?.t]?.push);
+    if (!up && b.ty !== 'sack') {
+      // stos pełny albo coś już tu leży: stawiam tuż obok
+      const at = this.clearSpot(x, z);
+      if (!at) return this.say('to', pl.id, 'Tu nie ma już miejsca. Odstaw obok.');
+      [x, z] = at;
+    }
     b.on = null;
     const ok = this.isLand(FL(x), FL(z));
     b.x = ok ? x : pl.x;
     b.z = ok ? z : pl.z;
+    delete b.y;
+    if (up) [b.x, b.z, b.y] = up;
+    else if (b.ty === 'sack') {
+      const [X, y, Z] = this.pileSpot(b.x, b.z, b);
+      if (this.isLand(FL(X), FL(Z))) [b.x, b.y, b.z] = [X, y, Z];
+      this.say('sack', b.i, +(pl.x + Math.sin(pl.r) * 0.5).toFixed(2), 0.9, +(pl.z + Math.cos(pl.r) * 0.5).toFixed(2));
+    }
     this.tx('g');
+  }
+  clearSpot(x, z) {
+    const free = (a, c) =>
+      this.isLand(FL(a), FL(c)) &&
+      !this.s.bags.some((q) => !q.on && q.ty !== 'heap' && q.ty !== 'sack' && Math.hypot(q.x - a, q.z - c) < 0.72);
+    if (free(x, z)) return [x, z];
+    for (const r of [0.9, 1.3])
+      for (let j = 0; j < 8; j++) {
+        const a = x + Math.sin(j * 0.785) * r,
+          c = z + Math.cos(j * 0.785) * r;
+        if (free(a, c) && this.free(a, c, 0.3, 3)) return [a, c];
+      }
+    return null;
   }
   c_bagon(pl, i, t) {
     const b = this.bag(i),
       v = this.veh(t);
-    if (!b || !b.on || !v || v.bk || !(VEH[v.t].cap > 0) || this.used(t) + (b.ty === 'bale' ? 0.5 : 1) > VEH[v.t].cap) return;
+    if (!b || !b.on || !v || v.bk || !(VEH[v.t].cap > 0) || this.used(t) + sizeOf(b) > VEH[v.t].cap) return;
     b.on = 'v' + t;
+    delete b.y;
     this.tx('g');
   }
   // ile gracz jeszcze udźwignie
@@ -293,34 +354,10 @@ export class Loads {
       } else b.n -= q;
     }
     if (!got) return this.say('to', pl.id, 'Więcej nie udźwigniesz. Podstaw taczkę albo odłóż coś.');
-    if (b.l ? !b.l.length : b.n <= 0) this.dropLoad(b);
+    delete b.w; // rozcięta folia już nie chroni
+    this.trimLoad(b);
     this.tx('g', 's');
     this.say('pop', x, 1.3, z, say);
-  }
-  c_pack(pl, l) {
-    // z torby na paletę, którą można potem podnieść
-    if (!Array.isArray(l) || pl.x > 250) return;
-    const o = [];
-    let room = PALLET;
-    for (const e of l.slice(0, 40)) {
-      if (!Array.isArray(e) || !SIZE[e[0]]) continue;
-      const [t, k] = e;
-      if (typeof k !== 'string' || !Object.hasOwn(this.s[t], k)) continue;
-      const q = Math.min(FL(num(e[2])), this.s[t][k], Math.floor(room / SIZE[t] + 1e-6));
-      if (q < 1) continue;
-      o.push([t, k, q, ...(t === 'goods' ? [this.s.gq[k] ?? 0.5] : [])]);
-      inc(this.s[t], k, -q);
-      room -= q * SIZE[t];
-    }
-    if (!o.length) return;
-    o.sort((a, b) => b[2] - a[2]);
-    const [t, k] = o[0];
-    let x = pl.x + Math.sin(pl.r) * 1.1,
-      z = pl.z + Math.cos(pl.r) * 1.1;
-    if (!this.free(x, z, 0.35, 0)) [x, z] = [pl.x + Math.cos(pl.r), pl.z - Math.sin(pl.r)];
-    if (!this.isLand(FL(x), FL(z))) [x, z] = [pl.x, pl.z];
-    this.addLoad({ ty: 'pal', l: o, lk: t === 'mat' ? 'M:' + k : t === 'inv' && SHOP['C:' + k] ? 'C:' + k : 'box' }, x, z);
-    this.say('fx', x, 0.3, z, 8, '#d3a06c', 1.3, 0.1);
   }
   c_bagin(pl, i, x, z) {
     // cały ładunek prosto do skrzyni albo magazynu
@@ -347,7 +384,7 @@ export class Loads {
       } else b.n -= q;
     }
     if (!n) return this.say('to', pl.id, B.only ? 'Silos przyjmuje tylko plony.' : `${B.n}: brak miejsca.`);
-    if (b.l ? !b.l.length : b.n <= 0) this.dropLoad(b);
+    this.trimLoad(b);
     if (B.b) this.tx('b');
     else this.tc(x, z);
     this.tx('g', 's');
@@ -368,6 +405,7 @@ export class Loads {
     if (q === undefined) delete this.s.gq[b.k];
     else this.s.gq[b.k] = q;
     b.n -= n;
+    delete b.w;
     if (b.n <= 0) {
       if (v) v.bk = null;
       else this.dropLoad(b);
@@ -415,7 +453,8 @@ export class Loads {
         v += w;
         n++;
         if (b.l) b.l = b.l.filter((e) => e[0] !== 'goods');
-        if (!b.l || !b.l.length) this.dropLoad(b);
+        else b.n = 0;
+        this.trimLoad(b);
       }
       if (!v) return this.say('to', pl.id, 'Skup nie przyjmuje materiałów ani części.');
     }
@@ -583,9 +622,15 @@ export class Loads {
         x = v.x - Math.sin(r) * 1.5,
         z = v.z - Math.cos(r) * 1.5,
         ok = this.isLand(FL(x), FL(z));
-      this.addLoad({ ty: 'bale', k: 'hay', n: BALE, q: 0.55 }, ok ? x : v.x, ok ? z : v.z);
+      const b = this.addLoad({ ty: 'bale', k: 'hay', n: BALE, q: 0.55 }, ok ? x : v.x, ok ? z : v.z);
       inc(this.st, 'bale');
-      this.say('pop', x, 1.2, z, 'balot siana');
+      if (this.s.mat.film > 0) {
+        // prasa sama owija, dopóki masz folię w torbie
+        inc(this.s.mat, 'film', -1);
+        this.film(b);
+        this.tx('s');
+      }
+      this.say('pop', x, 1.2, z, b.w ? 'balot w folii' : 'balot siana');
     }
     this.tx('v');
   }
@@ -611,7 +656,7 @@ export class Loads {
       if (q.on && (q.on[0] === 'p' || !(VEH[this.veh(+q.on.slice(1))?.t]?.cap > 1))) continue;
       if (!fn(q)) continue;
       const g = q.on ? this.BG?.get(q.i)?.position : q,
-        d = g ? Math.hypot(g.x - x, g.z - z) - (q.on ? 0.5 : 0) : 99;
+        d = g ? Math.hypot(g.x - x, g.z - z) - (q.on ? 0.5 : 0) - (q.y || 0) * 0.2 : 99;
       if (d < bd) {
         bd = d;
         b = q;
@@ -631,12 +676,18 @@ export class Loads {
   scanLoad(b, x, z, o = {}) {
     const s = loadKind(b),
       A = { x, z, once: 1 },
-      dn = { ...A, label: 'Odłóż', sub: s, time: 0.5, cmd: ['bagdown', b.i, x, z] },
+      dn = {
+        ...A,
+        label: this.stackAt(b, x, z, !!o.hand) ? 'Na stos' : 'Odłóż',
+        sub: s,
+        time: 0.5,
+        cmd: ['bagdown', b.i, x, z],
+      },
       on = b.on;
     if (this.atSale(o.sale || 4.5) && this.loadValue(b)) return [{ ...A, label: 'Sprzedaj', sub: s, time: 1.2, cmd: ['sellbags', on] }, dn];
     const t = this.nearVeh(x, z, 2.3, (u) => VEH[u.t].cap > 0 && 'v' + u.i !== on && !u.pu);
     if (t) {
-      const full = !!t.bk || this.used(t.i) + (b.ty === 'bale' ? 0.5 : 1) > VEH[t.t].cap;
+      const full = !!t.bk || this.used(t.i) + sizeOf(b) > VEH[t.t].cap;
       return [
         {
           ...A,
@@ -711,8 +762,11 @@ export class Loads {
       z = m.z + fz * d,
       off = { x, z, label: 'Puść taczkę', time: 0, cmd: ['unpush'], once: 1 };
     if (b) {
-      const l = this.scanLoad(b, x, z, { hop: !w });
-      if (w && l[0].label === 'Odłóż') l[1] = off;
+      // na taczkę wejdą cztery worki
+      const more = w && b.ty === 'sack' && this.nearLoad(x, z, 1.4, (e) => e.ty === 'sack' && this.roomOn('v' + w.i, e));
+      if (more) return [{ x: more.x, z: more.z, label: 'Na taczkę', sub: loadName(more), time: 0.7, cmd: ['bag', more.i], once: 1 }, off];
+      const l = this.scanLoad(b, x, z, { hop: !w, hand: 1 });
+      if (w && (l[0].label === 'Odłóż' || l[0].label === 'Na stos')) l[1] = off;
       return l;
     }
     const q = this.nearLoad(x, z, 1.4, (e) => e.ty !== 'heap');
@@ -728,17 +782,49 @@ export class Loads {
       if (!g || (b.on && b.on[0] === 'p') || Math.abs(g.x - px) > 2.5 || Math.abs(g.z - pz) > 2.5) continue;
       if (b.on && !(VEH[this.veh(+b.on.slice(1))?.t]?.cap > 0)) continue;
       const l = stuff(b),
-        tk = { label: b.l ? 'Weź z palety' : 'Weź', sub: loadName(b), time: 0.8, cmd: ['bagtake', b.i] };
+        bad = this.spoils(b) ? ', psuje się' : '',
+        kl = l.length === 1 && l[0][0] === 'goods' && l[0][3] !== undefined ? `, kl. ${qClass(l[0][3]) + 1}` : '',
+        tk = { label: 'Weź', sub: loadName(b) + kl + bad, time: 0.8, cmd: ['bagtake', b.i] },
+        up = b.on ? 0.35 : (b.y || 0) * 0.15;
       if (b.ty === 'bale')
         c(
           g.x,
           g.z,
-          b.on ? 0.35 : 0.05,
-          { label: b.on ? 'Zdejmij' : 'Weź balot', sub: 'na ręce', time: 1, cmd: ['bag', b.i], once: 1 },
+          0.05 + up,
+          {
+            label: b.on ? 'Zdejmij' : 'Weź balot',
+            sub: b.w ? (b.k === 'sil' ? 'kiszonka' : 'kisi się') : 'na ręce' + bad,
+            time: 1,
+            cmd: ['bag', b.i],
+            once: 1,
+          },
           0.5,
-          tk,
+          !b.w && b.k === 'hay' && this.v.mat.film > 0 ? { label: 'Owiń', sub: 'folią', time: 2.5, cmd: ['wrap', b.i], once: 1 } : tk,
         );
-      else if (l.length) c(g.x, g.z, b.on ? 0.3 : 0, tk, 0.45);
+      else if (b.ty === 'pal')
+        c(
+          g.x,
+          g.z,
+          0.05 + up,
+          {
+            label: 'Paleta',
+            sub: l.length ? loadName(b).slice(8) + bad : 'pusta',
+            time: 0,
+            run: () => this.app.open('box', { l: b.i }),
+            once: 1,
+          },
+          0.45,
+          l.length ? { ...tk, sub: 'ile udźwigniesz' } : { label: 'Zabierz', sub: 'pustą paletę', time: 0.5, cmd: ['palup', b.i], once: 1 },
+        );
+      else if (b.ty === 'sack')
+        c(g.x, g.z, 0.1 + up, { ...tk, sub: loadName(b).slice(7) + (bad || kl) }, 0.35, {
+          label: 'Na ręce',
+          sub: 'worek',
+          time: 0.5,
+          cmd: ['bag', b.i],
+          once: 1,
+        });
+      else if (l.length) c(g.x, g.z, up, tk, 0.45);
     }
   }
   /* ================= wygląd ================= */
@@ -748,7 +834,16 @@ export class Loads {
     for (const b of this.s.bags) {
       bs.add(b.i);
       let m = this.BG.get(b.i);
-      const lk = b.ty === 'pal' ? b.lk + (b.l.length ? Math.min(8, b.l[0][2]) : 0) : 0;
+      const lk =
+        b.ty === 'pal'
+          ? b.l.length
+            ? b.lk + Math.min(8, b.l[0][2])
+            : 'pusta'
+          : b.ty === 'sack'
+            ? b.l[0][0] + b.l[0][1]
+            : b.w
+              ? 'folia' + b.k
+              : 0;
       if (m && m.lk !== lk) {
         this.root.remove(m);
         m = null;
@@ -756,20 +851,34 @@ export class Loads {
       if (!m) {
         m =
           b.ty === 'bale'
-            ? bale()
+            ? bale(b.w && (b.k === 'sil' ? '#4f6f4a' : '#f2f5f4'))
             : b.ty === 'heap'
               ? heap(GOODS[b.k].c || '#7d5237')
               : b.ty === 'pal'
-                ? cargo({ t: b.lk, n: b.l.length ? b.l[0][2] : 1 })
-                : bigbag(b.k);
+                ? b.l.length
+                  ? cargo({ t: b.lk, n: b.l[0][2] })
+                  : model('pallet', false)
+                : b.ty === 'sack'
+                  ? sackG(this.app.label3?.(b.l[0][0], b.l[0][1]))
+                  : bigbag(b.k);
         m.lk = lk;
         this.root.add(m);
         this.BG.set(b.i, m);
+        const f = this.flyQ?.get(b.i);
+        if (f) {
+          m.fly = f;
+          this.flyQ.delete(b.i);
+        }
       }
       if (!b.on) {
         const o = this.mvN ? this.dOff(b.x, b.z) : [0, 0];
-        m.position.set(b.x + o[0], 0, b.z + o[1]);
+        m.yy = m.yy === undefined || m.yy < (b.y || 0) ? b.y || 0 : lerp(m.yy, b.y || 0, 0.25); // spada, gdy zabraknie podparcia
+        m.position.set(b.x + o[0], m.yy, b.z + o[1]);
         m.rotation.set(0, (b.i % 7) * 0.2, 0);
+        if (b.ty === 'sack') {
+          m.rotation.set(((b.i % 5) - 2) * 0.05, (b.i % 11) * 0.57, ((b.i % 3) - 1) * 0.07);
+          if (m.fly) this.flySack(m, b, o);
+        }
         if (b.ty === 'heap') {
           const k = 0.45 + 0.75 * Math.cbrt(b.n / HEAP);
           m.scale.set(k, k * 0.9, k);
@@ -788,7 +897,10 @@ export class Loads {
           // najpierw pełne miejsca, baloty po dwa jeden na drugim
           const s = (sl[b.on] ||= { n: 0, half: -1 });
           let i, up;
-          if (b.ty === 'bale' && s.half >= 0) {
+          if (b.ty === 'sack') {
+            i = s.k = (s.k ?? -1) + 1;
+            p = [((i % 3) - 1) * 0.42, 0.5 + (s.n ? 0.8 : 0) + FL(i / 12) * 0.28, (FL(i / 3) % 4) * 0.48 - 0.72, 0.85];
+          } else if (b.ty === 'bale' && s.half >= 0) {
             i = s.half;
             up = 0.62;
             s.half = -1;
@@ -797,7 +909,11 @@ export class Loads {
             up = 0;
             if (b.ty === 'bale') s.half = i;
           }
-          p = [i % 2 ? 0.33 : -0.33, 0.5 + up, i > 1 ? -0.5 : 0.5, 0.74];
+          p ||= [i % 2 ? 0.33 : -0.33, 0.5 + up, i > 1 ? -0.5 : 0.5, 0.74];
+        } else if (b.ty === 'sack') {
+          const s = (sl[b.on] ||= { n: 0 }),
+            i = s.n++;
+          p = [i % 2 ? 0.02 : -0.02, S.bed + FL(i / 2) * 0.24, (S.bz || 0) + (i % 2 ? 0.2 : -0.2), 0.8];
         } else p = [0, S.bed, S.bz || 0, S.push ? 0.62 : 0.8];
         m.scale.setScalar(p[3]);
         m.position.set(
@@ -821,5 +937,34 @@ export class Loads {
         this.root.remove(m);
         this.BG.delete(i);
       }
+  }
+  // wyrzucony worek: leci łukiem, odbija się dwa razy i kładzie
+  sackSeen(i, x, y, z) {
+    const m = this.BG?.get(i);
+    if (m) m.fly = { t: this.t, x, y, z };
+    else (this.flyQ ||= new Map()).set(i, { t: this.t, x, y, z });
+  }
+  flySack(m, b, o) {
+    const f = m.fly,
+      T = 0.5,
+      e = this.t - f.t,
+      y1 = b.y || 0;
+    if (e > 1.15) {
+      m.fly = null;
+      return;
+    }
+    const k = Math.min(1, e / T),
+      far = Math.min(1, e / 0.8);
+    m.position.x = lerp(f.x, b.x + o[0], far);
+    m.position.z = lerp(f.z, b.z + o[1], far);
+    const hop = e < T ? 0 : e < 0.85 ? 0.17 * Math.sin(((e - T) / 0.35) * Math.PI) : 0.05 * Math.sin(((e - 0.85) / 0.3) * Math.PI);
+    m.position.y = e < T ? lerp(f.y, y1, k * k) + 0.35 * Math.sin(k * Math.PI) : y1 + hop;
+    const w = (1 - Math.min(1, e / 0.95)) ** 2;
+    m.rotation.x += w * 5;
+    m.rotation.z += w * 2.2;
+    if (!f.hit && e > T) {
+      f.hit = 1;
+      this.app.fx.burst(b.x, y1 + 0.06, b.z, 5, '#d8c39a', 0.9, 0.09);
+    }
   }
 }

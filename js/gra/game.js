@@ -19,6 +19,7 @@ import { Pasture } from './pastwisko.js';
 import { Loads } from './ladunki.js';
 import { Silos } from './silos.js';
 import { Bumps } from './zderzenia.js';
+import { Sacks } from './worki.js';
 import { VEH, BOX } from '../grafika/vehicles.js';
 import { flushFauna } from '../grafika/fauna.js';
 import { plant, tintable, MP } from '../genetyka/plants.js';
@@ -904,6 +905,7 @@ export class Game extends World {
       this.simRide(dt);
       this.simVeh();
       this.simCarts(dt);
+      this.simLoads(dt);
       this.hT = (this.hT || 0) + dt;
       if (this.hT >= 0.5) {
         this.simPens(this.hT);
@@ -1024,6 +1026,7 @@ for (const part of [
   Loads,
   Silos,
   Bumps,
+  Sacks,
 ]) {
   const { constructor: _, ...d } = Object.getOwnPropertyDescriptors(part.prototype);
   Object.defineProperties(Game.prototype, d);

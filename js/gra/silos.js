@@ -109,6 +109,15 @@ export class Silos {
         z = v.z - c * d - s * o,
         ok = this.isLand(FL(x), FL(z));
       b.on = null;
+      delete b.y;
+      if (b.ty === 'sack') {
+        const [X, y, Z] = this.pileSpot(v.x - s * (1.9 + R() * 0.5) + c * (R() - 0.5), v.z - c * (1.9 + R() * 0.5) - s * (R() - 0.5), b);
+        if (this.isLand(FL(X), FL(Z))) {
+          [b.x, b.y, b.z] = [X, y, Z];
+          this.say('sack', b.i, +(v.x - s).toFixed(2), 0.9, +(v.z - c).toFixed(2));
+          return;
+        }
+      }
       b.x = ok ? x : v.x + c * (1.3 + j * 0.3);
       b.z = ok ? z : v.z - s * (1.3 + j * 0.3);
     });

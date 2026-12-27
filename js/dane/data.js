@@ -208,6 +208,7 @@ export const GOODS = {
   milk: { n: 'mleko', v: 24, c: '#e8f3fa' },
   wool: { n: 'wełna', v: 32, c: '#fffdf6' },
   dung: { n: 'obornik', v: 2, c: '#6b4630' },
+  sil: { n: 'kiszonka', v: 5, c: '#8a8f3a' },
 };
 // pasze: z czego się robi (po 3 sztuki), dla kogo, ile wychodzi; działają jak mieszanka swoich składników
 export const PASZE = {
@@ -251,7 +252,7 @@ Object.assign(GOODS, {
   pk: { n: 'musli dla koni', v: 4, c: '#e07a2e' },
   pw: { n: 'sianokiszonka', v: 3, c: '#7fa648' },
 });
-export const raw = (k) => (PASZE[k] && PASZE[k].a) || [k];
+export const raw = (k) => (k === 'sil' ? ['hay', 'cabbage'] : (PASZE[k] && PASZE[k].a) || [k]); // kiszonka działa jak siano z kapustą
 export const rawMix = (m) => {
   const o = {};
   for (const k in m || {}) {
@@ -260,13 +261,30 @@ export const rawMix = (m) => {
   }
   return o;
 };
-export const likes = (kind, k) => KINDS[kind].like.includes(k) || !!(PASZE[k] && PASZE[k].who && PASZE[k].who.includes(kind));
+export const likes = (kind, k) =>
+  KINDS[kind].like.includes(k) ||
+  (k === 'sil' && KINDS[kind].big && KINDS[kind].like.includes('hay')) ||
+  !!(PASZE[k] && PASZE[k].who && PASZE[k].who.includes(kind));
 export const worth = (k) => (k.endsWith('*') ? GOODS[k.slice(0, -1)].v * 2 : GOODS[k].v);
 export const goodName = (k) => (k.endsWith('*') ? GOODS[k.slice(0, -1)].n + ', przetwór' : GOODS[k].n);
 export const MATS = {
   wood: { n: 'drewno', N: 'Drewno', d: 'Belki i deski na budynki. Zetniesz je też sam.', pack: 12, price: 40 },
   stone: { n: 'kamień', N: 'Kamień', d: 'Na fundamenty. W kamieniołomie jest go pod dostatkiem.', pack: 10, price: 42 },
   glass: { n: 'szkło', N: 'Szkło', d: 'Tafle do szklarni. Tylko ze statku.', pack: 8, price: 60 },
+  pallet: {
+    n: 'palety',
+    N: 'Palety',
+    d: 'Każda mieści 60 sztuk i pasuje na widły. Kładziesz je z torby. Zrobisz je też w warsztacie.',
+    pack: 6,
+    price: 36,
+  },
+  film: {
+    n: 'folia',
+    N: 'Folia do balotów',
+    d: 'Jedna na balot. Owinięty nie psuje się na dworze, a po dobie jest w nim kiszonka.',
+    pack: 10,
+    price: 50,
+  },
 };
 
 // sp: szybkość, big: na linie, reszta na ręce, like: przysmaki, stub: upór
@@ -468,7 +486,7 @@ export const KG = {
   dog: 21,
   cat: 4,
 };
-export const FEED = ['hay', 'wheat', 'corn', 'cabbage', 'beet', 'carrot', 'tomato', 'apple', 'pd', 'pb', 'pk', 'pw'];
+export const FEED = ['hay', 'sil', 'wheat', 'corn', 'cabbage', 'beet', 'carrot', 'tomato', 'apple', 'pd', 'pb', 'pk', 'pw'];
 
 // etapy: materiały na fundament, szkielet, ściany i dach; work: ile razy trzeba popracować na etap
 export const STAGES = ['fundament', 'szkielet', 'ściany', 'dach'];

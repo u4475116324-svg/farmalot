@@ -23,7 +23,7 @@ import { slot, unbox, homePart, MAXSLOT, slotKey } from './gra/dock.js';
 import { slug, lobby } from './siec/room-p2p.js';
 
 const UI = { n: 0 }; // ile razy zmieniło się coś na przyciskach i paskach
-const VER = '0.21.3',
+const VER = '0.22.0',
   $ = (id) => document.getElementById(id),
   cv = $('c'),
   // zmiana napisu albo widoczności każe telefonowi malować przycisk od nowa, więc ruszam stronę tylko wtedy, gdy coś się naprawdę zmienia
@@ -52,6 +52,7 @@ r.shadowMap.autoUpdate = false;
 r.toneMapping = THREE.NeutralToneMapping;
 
 /* ---------- miniatury do sklepu i torby, rysowane przy pierwszym otwarciu ---------- */
+const LAB3 = new Map();
 const ICON = {},
   ic = { s: new THREE.Scene(), c: new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 80), k: document.createElement('canvas') };
 {
@@ -256,6 +257,33 @@ const app = {
   focus() {},
   relabel() {
     relabelT = 1;
+  },
+  // obrazek towaru na worku: materiał robiony raz na rodzaj
+  label3(t, k) {
+    const id = picOf(t, k);
+    if (LAB3.has(id)) return LAB3.get(id);
+    const c = document.createElement('canvas'),
+      x = c.getContext('2d'),
+      T = new THREE.CanvasTexture(c),
+      m = new THREE.MeshLambertMaterial({ map: T, transparent: true });
+    c.width = c.height = 96;
+    T.colorSpace = THREE.SRGBColorSpace;
+    LAB3.set(id, m);
+    const i = new Image();
+    i.onload = () => {
+      x.beginPath();
+      x.arc(48, 48, 46, 0, 7);
+      x.fillStyle = '#e6ece8';
+      x.fill();
+      x.clip();
+      x.drawImage(i, -14, -14, 124, 124);
+      T.needsUpdate = true;
+    };
+    setTimeout(() => {
+      icons([id]);
+      i.src = ICON[id] || '';
+    }, 0);
+    return m;
   },
   open(n, at) {
     if (n === 'box') boxCell = at;
@@ -1779,7 +1807,7 @@ $('seGo').onclick = () => {
 function craft() {
   const pa = Object.entries(PASZE).filter((q) => q[1].a),
     l = Object.entries(TOOLS).filter((q) => q[1].craft);
-  icons([...l.map((q) => 'T:' + q[0]), ...pa.map((q) => 'F:' + q[0])]);
+  icons(['M:pallet', ...l.map((q) => 'T:' + q[0]), ...pa.map((q) => 'F:' + q[0])]);
   $('crL').replaceChildren(
     el('h3', '', 'Pasze'),
     ...pa.map(([k, f]) => {
@@ -1797,6 +1825,22 @@ function craft() {
         b,
       );
     }),
+    el('h3', '', 'Palety'),
+    (() => {
+      const b = el('button', 'one1', 'Zrób 2');
+      b.disabled = (W.v.mat.wood || 0) < 3;
+      b.onclick = () => {
+        W.send('mkpal');
+        setTimeout(craft, W.auth ? 0 : 350);
+      };
+      return row(
+        pic('M:pallet'),
+        `Palety${W.v.mat.pallet ? `, masz ${W.v.mat.pallet}` : ''}`,
+        'Każda mieści 60 sztuk i pasuje na widły. Puste układają się w stos.',
+        el('em', '', `drewno ${W.v.mat.wood || 0} z 3`),
+        b,
+      );
+    })(),
     el('h3', '', 'Narzędzia'),
     ...l.map(([k, t]) => {
       const b = el('button', 'one1', W.v.tools[k] ? 'Masz' : 'Zrób'),
@@ -1911,13 +1955,9 @@ function bags() {
     b.onclick = () => app.open('box', box.at);
     L.append(b);
   }
-  const over = W.me.G.position.x < XB ? W.surplus() : [];
-  if (over.length) {
-    const b = el('button', 'one1 wide', 'Odłóż zapasy na paletę');
-    b.onclick = () => {
-      openSheet(null);
-      W.send('pack', over);
-    };
+  if (W.me.G.position.x < XB) {
+    const b = el('button', 'one1 wide', 'Zapakuj do worka albo na paletę');
+    b.onclick = () => app.open('box', { pack: 1 });
     L.append(b);
   }
   const plain = { ...S, seeds: Object.fromEntries(Object.entries(S.seeds).filter(([k]) => seedClass(k) < 0)) };
@@ -2018,9 +2058,28 @@ function shipBulk(b) {
   if (g.children.length) e.append(g);
   return e;
 }
+// kładzie paletę przed graczem i od razu otwiera jej okno
+function putPallet() {
+  const had = new Set(W.s.bags.map((b) => b.i));
+  W.send('pallet');
+  let n = 0;
+  const t = setInterval(() => {
+    const m = W.me.G.position,
+      b = W.s.bags.find((q) => !had.has(q.i) && q.ty === 'pal' && !q.on && Math.hypot(q.x - m.x, q.z - m.z) < 3);
+    if (b && openN === 'box') app.open('box', { l: b.i });
+    if (b || ++n > 25 || openN !== 'box') clearInterval(t);
+  }, 80);
+}
 function boxUi(force) {
-  const B = boxCell && W.boxAt(...boxCell),
-    T = B && (B.p.st || {});
+  const ref = boxCell && !Array.isArray(boxCell) ? boxCell : null,
+    B = ref
+      ? ref.pack
+        ? { pack: 1, n: 'Zapakuj do worka', T: {}, cap: 0 }
+        : ref.l
+          ? W.palBox(ref.l)
+          : W.cartBox(ref.v)
+      : boxCell && W.boxAt(...boxCell),
+    T = B && (B.T || B.p.st || {});
   if (!B) return openSheet(null);
   const key = JSON.stringify([T, W.s.blk, boxN, KINDS4.map((t) => W.v[t])]);
   if (key === boxKey && !force) return;
@@ -2028,7 +2087,13 @@ function boxUi(force) {
   $('bxH').textContent = B.n;
   const L = $('bxL'),
     at = L.scrollTop,
-    move = (l, back) => l.length && W.send('stow', ...boxCell, l, back ? 1 : 0),
+    move = (l, back) => {
+      if (!l.length) return;
+      if (B.pack) W.send('sack', l[0][0], l[0][1], Math.min(l[0][2], l[0][0] === 'seeds' ? 200 : 20));
+      else if (B.pal) W.send('palmv', ref.l, l, back ? 1 : 0);
+      else if (B.cart) W.send('cartmv', ref.v, l, back ? 1 : 0);
+      else W.send('stow', ...boxCell, l, back ? 1 : 0);
+    },
     tap = (back) => (t, k, n) => move([[t, k, boxN === 'all' ? n : Math.min(n, boxN)]], back),
     seg = el('div', 'opts three'),
     fast = el('div', 'opts'),
@@ -2053,11 +2118,25 @@ function boxUi(force) {
     seg.append(e);
   }
   const fit = (l) => (B.only ? l.filter((e) => e[0] === 'goods' && B.only(e[1])) : l);
-  if (!B.silo) btn2('Dołóż do swoich', 'to, co już tu leży', fit(W.matching(T)));
-  btn2(B.silo ? 'Wsyp plony' : 'Odłóż zapasy', 'zostaw podręczne', fit(W.surplus()));
-  if (Object.keys(W.needs()).length) btn2('Weź na budowę', 'brakujące materiały', W.forSite(T), 1);
-  btn2('Weź wszystko', 'ile udźwigniesz', W.all(T), 1);
-  const cap = el('p', 'mut', `Zajęte ${bulk(T)} z ${B.cap}. Dotknij rzeczy, żeby ją przełożyć.`),
+  if (!B.silo && !B.pack) btn2('Dołóż do swoich', 'to, co już tu leży', fit(W.matching(T)));
+  if (!B.pack) btn2(B.silo ? 'Wsyp plony' : 'Odłóż zapasy', 'zostaw podręczne', fit(W.surplus()));
+  if (!B.pack && Object.keys(W.needs()).length) btn2('Weź na budowę', 'brakujące materiały', W.forSite(T), 1);
+  if (!B.pack) btn2('Weź wszystko', 'ile udźwigniesz', W.all(T), 1);
+  if (B.pack) {
+    const n = W.v.mat.pallet || 0,
+      e = el('button', '', 'Połóż paletę');
+    e.append(el('small', '', n ? `masz ${n}, mieści 60` : 'kup przy tablicy'));
+    e.disabled = !n;
+    e.onclick = putPallet;
+    fast.append(e);
+  }
+  const cap = el(
+      'p',
+      'mut',
+      B.pack
+        ? 'Dotknij rzeczy: do 20 sztuk wyląduje w worku przed tobą.'
+        : `Zajęte ${bulk(T)} z ${B.cap}. Dotknij rzeczy, żeby ją przełożyć.`,
+    ),
     up = el('section', 'half'),
     dn = el('section', 'half');
   up.append(el('h2', '', 'W środku'));
@@ -2065,7 +2144,7 @@ function boxUi(force) {
   dn.append(el('h2', '', 'W torbie'), weight());
   const mine = B.only ? { goods: Object.fromEntries(Object.entries(W.v.goods).filter(([k]) => B.only(k))), gq: W.v.gq } : W.v;
   if (!tiles(dn, mine, KINDS4, tap(0))) dn.append(el('p', 'mut', 'Pusto. Narzędzia zawsze zostają przy tobie.'));
-  L.replaceChildren(...(B.silo ? [shipBulk(B.b)] : []), fast, seg, cap, up, dn);
+  L.replaceChildren(...(B.silo ? [shipBulk(B.b)] : []), fast, seg, cap, ...(B.pack ? [] : [up]), dn);
   L.scrollTop = at;
 }
 

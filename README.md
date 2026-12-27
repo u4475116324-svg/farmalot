@@ -57,7 +57,10 @@ Pokój działa, dopóki gospodarz ma grę otwartą i na wierzchu. Gospodarzem na
 - **Ładowarka** ma widły i łyżkę, zmieniasz je małym przyciskiem. Widły podnoszą baloty, palety i big bagi: na przyczepę, do magazynu, do koryta albo na ziemię. Łyżka sama zbiera obornik i hałdy, w które wjedziesz, a potem wysypuje je na ziemię, na wózek, do skrzyni albo rozrzuca obornik po grządkach.
 - **Wywrotka:** przyczepa z wysokimi burtami na 200 sztuk jednego plonu luzem. Zasypiesz ją z kombajnu, łyżką albo z torby, a wysypiesz do silosa, na hałdę albo w Skupie.
 - **Silos** stawiasz przy nabrzeżu. Mieści 2000 plonów. W jego oknie wzywasz statek, który zabiera ładunek rękawem prosto do ładowni i płaci o 20% więcej niż Skup.
-- **Palety:** skrzynie i materiały ze statku można podnieść razem z paletą. W torbie jest też przycisk, który odkłada zapasy na nową paletę.
+- **Palety:** skrzynie i materiały ze statku można podnieść razem z paletą. Puste palety kupisz przy tablicy albo zrobisz w warsztacie z drewna. Połóż paletę z torby i wybierz w jej oknie, co ma na niej leżeć (do 60 sztuk). Puste i pełne palety, baloty i big bagi układa się widłami w stosy.
+- **Worki:** w torbie wybierz **Zapakuj do worka** i dotknij rzeczy. Do 20 sztuk ląduje w worku z obrazkiem, a worki układają się w stertę. Cztery wejdą na taczkę, szesnaście na przyczepę.
+- **Psucie się:** towar leżący na dworze traci jakość, a potem znika. Pomidory wytrzymują około doby, zboże i siano kilka dób, drewno bardzo długo, a kamień i szkło się nie psują. Worek i big bag chronią trochę, hałda wcale. Pod dachem (wiata, magazyn, każdy budynek) nic się nie psuje. Torba, skrzynia, taczka i przyczepka do quada też są bezpieczne.
+- **Kiszonka:** z folią w torbie prasa sama owija baloty, zwykły balot owiniesz też ręcznie. Owinięty nie psuje się na dworze, a po dobie ma w środku kiszonkę: lepszą karmę dla krów, koni, kóz, owiec i alpak.
 - **Rękami** podniesiesz balot i wskoczysz z nim na przyczepę.
 
 ## Badanie zwierząt

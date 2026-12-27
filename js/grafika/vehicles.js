@@ -554,10 +554,19 @@ export function vehicle(t) {
   return G;
 }
 // balot siana: walec na boku
-export const bale = () =>
+export const bale = (film) =>
   part(
     (g) => {
       g.st.push(new THREE.Matrix4().makeRotationZ(Math.PI / 2).setPosition(0.42, 0.42, 0));
+      if (film) {
+        // owinięty folią
+        g.cyl(0, 0, 0, 0.42, 0.42, 0.84, film, 14);
+        g.cyl(0, 0.2, 0, 0.428, 0.428, 0.05, '#dfe6e4', 14);
+        g.cyl(0, 0.52, 0, 0.428, 0.428, 0.05, '#dfe6e4', 14);
+        g.cyl(0, -0.012, 0, 0.3, 0.3, 0.865, film, 12);
+        g.pop();
+        return;
+      }
       g.cyl(0, 0, 0, 0.42, 0.42, 0.84, '#d9b84e', 12);
       for (const y of [0.18, 0.42, 0.66]) g.cyl(0, y - 0.03, 0, 0.435, 0.435, 0.06, '#f3ead0', 12);
       g.cyl(0, -0.015, 0, 0.27, 0.27, 0.87, '#c49f3c', 10);
@@ -568,6 +577,29 @@ export const bale = () =>
     0,
     0,
   );
+// worek z obrazkiem towaru na wierzchu; tex: obrazek z app.label3
+const LAB = new THREE.PlaneGeometry(0.36, 0.36).rotateX(-Math.PI / 2);
+export const sackG = (tex) => {
+  const G = part(
+    (g) => {
+      g.box(0, 0, 0, 0.6, 0.29, 0.42, '#dcc59a', { ch: 0.11 });
+      g.box(0, 0.05, 0, 0.64, 0.17, 0.36, '#d2b888', { ch: 0.08 });
+      g.box(0.34, 0.09, 0, 0.1, 0.12, 0.2, '#c9ac78', { ch: 0.03 });
+      g.box(0.3, 0.08, 0, 0.04, 0.15, 0.24, '#8a5b3b', { ch: 0.01 });
+    },
+    0,
+    0,
+    0,
+  );
+  const o = new THREE.Group();
+  o.add(G);
+  if (tex) {
+    const m = new THREE.Mesh(LAB, tex);
+    m.position.set(-0.03, 0.297, 0);
+    o.add(m);
+  }
+  return o;
+};
 // hałda luzem: niski stożek, kolor zależy od towaru
 export const heap = (c) => {
   const o = new THREE.Group(),

@@ -159,7 +159,7 @@ export const Farm = {
   bagData(live) {
     return this.s.bags.map((b) => {
       const o = { i: b.i, x: +b.x.toFixed(2), z: +b.z.toFixed(2) };
-      for (const k of ['k', 'n', 'q', 'ty', 'l', 'lk']) if (b[k] !== undefined) o[k] = b[k];
+      for (const k of ['k', 'n', 'q', 'ty', 'l', 'lk', 'y', 'w', 'wt']) if (b[k] !== undefined) o[k] = b[k];
       if (b.on && (live || b.on[0] === 'v')) o.on = b.on;
       if (b.f) o.f = b.f;
       return o;
@@ -1476,19 +1476,26 @@ export const Farm = {
       const S = VEH[v.t],
         n = v.st ? bulk(v.st) : 0;
       if (S.push) {
+        c(g.x, g.z, 0.2, { label: 'Weź taczkę', sub: n ? `leży ${n}` : `udźwig +${S.hold}`, time: 0, cmd: ['push', v.i], once: 1 }, 0.5, {
+          label: 'Otwórz',
+          sub: 'wybierz rzeczy',
+          time: 0,
+          run: () => this.app.open('box', { v: v.i }),
+          once: 1,
+        });
+        continue;
+      }
+      if (v.t === 'cart') {
+        const [a, b] = this.cartActs(v);
         c(
           g.x,
           g.z,
-          0.2,
-          { label: 'Weź taczkę', sub: n ? `leży ${n}` : `udźwig +${S.hold}`, time: 0, cmd: ['push', v.i], once: 1 },
+          0,
+          { label: 'Otwórz', sub: 'wybierz rzeczy', time: 0, run: () => this.app.open('box', { v: v.i }), once: 1 },
           0.5,
-          this.cartActs(v)[0],
+          b || a,
         );
-        continue;
-      }
-      const ca = v.t === 'cart' ? this.cartActs(v) : [];
-      if (ca.length) c(g.x, g.z, 0, ca[0], 0.5, ca[1]);
-      else if (S.bulk && !this.used(v.i)) {
+      } else if (S.bulk && !this.used(v.i)) {
         const k = this.tipKind(v);
         c(
           g.x,
