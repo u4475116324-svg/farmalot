@@ -13,6 +13,7 @@ import { Net } from './siec/net.js';
 import { show as beast } from './grafika/fauna.js';
 import { look, TIER, TIERC } from './genetyka/genes.js';
 import { pomiar } from './okna/pomiar.js';
+import { SOFT, browser, gpuName } from './grafika/karta.js';
 import { zwierze } from './okna/zwierze.js';
 import { stado } from './okna/stado.js';
 import { budynek } from './okna/budynek.js';
@@ -33,7 +34,7 @@ import { _t, DOT, LOC, EN, setLang, page } from './jezyk/t.js';
 page(); // napisy z index.html
 
 const UI = { n: 0 }; // ile razy zmieniło się coś na przyciskach i paskach
-const VER = '0.33.2',
+const VER = '0.33.3',
   $ = (id) => document.getElementById(id),
   cv = $('c'),
   // zmiana napisu albo widoczności każe telefonowi malować przycisk od nowa, więc ruszam stronę tylko wtedy, gdy coś się naprawdę zmienia
@@ -50,9 +51,22 @@ const VER = '0.33.2',
     if (x !== undefined) e.textContent = x;
     return e;
   };
+// poziom jakości z poprzedniej gry; gdy karta graficzna zaczęła albo przestała pracować, zaczynam od nowa
+const LVKEY = 'farmalot-jakosc',
+  kept = (() => {
+    try {
+      const q = JSON.parse(localStorage.getItem(LVKEY));
+      if (!q || q.s !== +SOFT) return null;
+      return Date.now() - q.t > 432e5 && !SOFT ? Math.max(0, q.l - 1) : q.l; // po pół dnia próbuję o poziom lepiej
+    } catch (e) {
+      return null;
+    }
+  })();
+let slowGpu = false; // gra zeszła na poziom, na który komputer z działającą kartą nie schodzi
 let r;
 try {
-  r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
+  // wygładzanie płótna podwaja koszt obrazu, a poziomy 1-3 mają własne; zostaje tylko dla poziomu 4
+  r = new THREE.WebGLRenderer({ canvas: cv, antialias: kept === 3, powerPreference: 'high-performance' });
 } catch (e) {
   $('load').textContent = _t('Ta przeglądarka nie włączyła grafiki 3D (WebGL). Otwórz stronę w Chrome albo w aplikacji na telefonie.');
   throw e;
@@ -1774,6 +1788,7 @@ function arrows() {
 /* ---------- okna ---------- */
 const LOW = ['insp', 'flock', 'box', 'bags', 'bud']; // przy tych oknach komunikat jest na dole, żeby nie zasłaniał treści
 const SHEETS = [
+  'karta',
   'insp',
   'box',
   'klucz',
@@ -3157,7 +3172,7 @@ $('gfx').onclick = () => {
     lv = TOUCH ? 1 : 0;
     rest = 2;
     try {
-      localStorage.removeItem('kepa-lv');
+      localStorage.removeItem(LVKEY);
     } catch (e) {
       /* nic */
     }
@@ -3170,8 +3185,11 @@ $('fps').onclick = () => {
   if (!meter) $('mtr').textContent = '';
 };
 // ostrość i efekty: gra sama schodzi niżej, gdy telefon nie wyrabia, ale wyżej wraca tylko na życzenie
-const LVN = [_t('najładniejsza'), _t('ładna'), _t('średnia'), _t('szybka'), _t('najszybsza')],
-  lvText = () => ($('lvB').textContent = _t`Jakość: ${LVN[lv]} (${lv + 1} z 5)`);
+const LVN = [_t('najładniejsza'), _t('ładna'), _t('średnia'), _t('szybka'), _t('bardzo szybka'), _t('oszczędna'), _t('najszybsza')],
+  lvText = () => {
+    $('lvB').textContent = _t`Jakość: ${LVN[lv]} (${lv + 1} z ${LV.length})`;
+    show('gpB', SOFT || slowGpu);
+  };
 try {
   grass.mode = localStorage.getItem('farmalot-trawa') === '0' ? 0 : 1;
 } catch (e) {
@@ -3189,12 +3207,8 @@ $('grB').onclick = () => {
   }
 };
 $('lvB').onclick = () => {
-  lv = (lv + 4) % 5;
-  try {
-    localStorage.setItem('kepa-lv', lv);
-  } catch (e) {
-    /* nic */
-  }
+  lv = (lv + LV.length - 1) % LV.length;
+  keepLv();
   rest = 2;
   setDpr();
   lvText();
@@ -3286,28 +3300,38 @@ if (window.claude && window.claude.hot && window.claude.hot.snapshot)
     return { id };
   });
 
-/* ---------- jakość: pięć poziomów, telefon sam schodzi niżej, gdy brakuje klatek ---------- */
+/* ---------- jakość: siedem poziomów, gra sama schodzi niżej, gdy brakuje klatek ---------- */
+// low: cień z jednej próbki, lite: bez światła latarni; dwa ostatnie poziomy są dla komputerów bez działającej karty graficznej
 const LV = [
     { d: 1.8, sh: 2048, se: 2, ms: 4, post: 1 },
     { d: 1.5, sh: 1536, se: 2, ms: 4, post: 1 },
     { d: 1.25, sh: 1024, se: 2, ms: 2, post: 1 },
     { d: 1.25, sh: 1024, se: 3, post: 0 },
-    { d: 1, sh: 1024, se: 4, post: 0 },
+    { d: 1, sh: 1024, se: 4, post: 0, low: 1 },
+    { d: 0.75, sh: 1024, se: 6, post: 0, low: 1, lite: 1 },
+    { d: 0.5, sh: 1024, se: 8, post: 0, low: 1, lite: 1 },
   ],
   TOUCH = matchMedia('(pointer:coarse)').matches;
-let lv = TOUCH ? 1 : 0,
+let lv = kept ?? (SOFT ? 5 : TOUCH ? 1 : 0),
   Q = LV[lv],
   frame = 0,
   meter = false,
   fps = 60;
-try {
-  const q = JSON.parse(localStorage.getItem('kepa-lv'));
-  if (q !== null) lv = clamp(q | 0, 0, 4);
-} catch (e) {
-  /* brak */
+function keepLv() {
+  try {
+    localStorage.setItem(LVKEY, JSON.stringify({ l: lv, s: +SOFT, t: Date.now() }));
+  } catch (e) {
+    /* nic */
+  }
 }
 function setDpr() {
   Q = LV[lv];
+  const ty = Q.low ? THREE.BasicShadowMap : THREE.PCFShadowMap;
+  if (r.shadowMap.type !== ty) {
+    r.shadowMap.type = ty;
+    scene.traverse((q) => q.material && [].concat(q.material).forEach((m) => (m.needsUpdate = true)));
+  }
+  for (const l of lamps) l.visible = !Q.lite;
   dpr = Math.min(cfg.hq ? Q.d : 1.5, devicePixelRatio || 1);
   if (Q.ms) post.samples(Q.ms);
   if (sun.shadow.mapSize.x !== Q.sh) {
@@ -3469,7 +3493,7 @@ const PT = pomiar({
       per: RY.per,
       text: `${cfg.hq ? 'grafika ulepszona, poziom ' + (lv + 1) : 'grafika prosta'}, obraz ${r.domElement.width}×${r.domElement.height}`,
       world: `Zwierząt ${W.s.ani.length}, kratek ${W.C.size}, budynków ${W.s.bld.length}, wysp ${W.land.length}, graczy ${W.O.size + 1}, godzina ${W.ck.text}, pokój ${net.live ? 'tak' : 'nie'}`,
-      phone: `Karta ${e ? c.getParameter(e.UNMASKED_RENDERER_WEBGL) : 'nieznana'}, rdzeni ${navigator.hardwareConcurrency || '?'}, ${navigator.userAgent}`,
+      phone: `${SOFT ? 'BEZ KARTY GRAFICZNEJ, maluje procesor. ' : ''}WebGPU: ${gpuName()}, powiększenie ${devicePixelRatio}. Karta ${e ? c.getParameter(e.UNMASKED_RENDERER_WEBGL) : 'nieznana'}, rdzeni ${navigator.hardwareConcurrency || '?'}, ${navigator.userAgent}`,
     };
   },
 });
@@ -3512,14 +3536,14 @@ function loop(t) {
     const ms = (win / cnt) * 1000;
     fps = Math.round(1000 / ms);
     if (rest > 0) rest--;
-    else if (cfg.hq && ms > 22 && lv < 4) {
-      lv++;
+    else if (cfg.hq && ms > 22 && lv < LV.length - 1) {
+      lv = Math.min(LV.length - 1, lv + (ms > 60 ? 3 : ms > 38 ? 2 : 1)); // im gorzej, tym większy krok
       setDpr();
       rest = 1;
-      try {
-        localStorage.setItem('kepa-lv', lv);
-      } catch (e) {
-        /* nic */
+      keepLv();
+      if (lv >= 4 && !TOUCH && !slowGpu) {
+        slowGpu = true; // komputer z działającą kartą nie schodzi tak nisko
+        gpuTip(false);
       }
     }
     win = cnt = 0;
@@ -3528,6 +3552,43 @@ function loop(t) {
 }
 setDpr();
 if (OWN) for (const n of ['myI', 'ceGo']) show(n, false);
+/* ---------- podpowiedź, gdy przeglądarka maluje grę procesorem zamiast kartą graficzną ---------- */
+function gpuTip(ask) {
+  if (!ask) {
+    try {
+      if (Date.now() - +(localStorage.getItem('farmalot-karta') || 0) < 6048e5) return; // raz na tydzień wystarczy
+    } catch (e) {
+      /* nic */
+    }
+    if (openN) return;
+    try {
+      localStorage.setItem('farmalot-karta', String(Date.now()));
+    } catch (e) {
+      /* nic */
+    }
+  }
+  const p = browser();
+  $('kgH').textContent = SOFT ? _t('Karta graficzna nie pracuje') : _t('Gra chodzi wolno');
+  $('kgT').textContent = SOFT
+    ? _t('Przeglądarka nie używa karty graficznej i cały obraz maluje procesor. Dlatego gra tnie, nawet na dobrym komputerze.')
+    : _t(
+        'Gra idzie wolno nawet przy słabszym obrazie. Najczęściej znaczy to, że przeglądarka nie używa karty graficznej i obraz maluje procesor.',
+      );
+  $('kg1').textContent = p
+    ? _t`Wpisz w pasku adresu ${p}://settings/system, włącz akcelerację graficzną (sprzętową) i uruchom przeglądarkę ponownie.`
+    : _t('W ustawieniach przeglądarki włącz akcelerację sprzętową i uruchom ją ponownie.');
+  $('kg3').textContent = p
+    ? _t`Sprawdź na stronie ${p}://gpu: przy WebGL powinno być „Hardware accelerated”.`
+    : _t('Wejdź do gry jeszcze raz. Obraz powinien być ostrzejszy i płynny.');
+  show('kgC', !!p);
+  openSheet('karta');
+}
+$('gpB').onclick = () => gpuTip(true);
+$('kgC').onclick = () =>
+  navigator.clipboard.writeText(browser() + '://settings/system').then(
+    () => app.toast(_t('Skopiowane. Wklej w pasku adresu.')),
+    () => app.toast(_t('Nie udało się skopiować. Przepisz adres ręcznie.')),
+  );
 // zapis na życzenie: od razu na dysk i dodatkowo jako kopia, do której można wrócić
 let saved = '';
 async function saveNow() {
@@ -3634,11 +3695,13 @@ async function boot() {
         setHour(true);
       },
     };
-  else
+  else {
+    if (SOFT) setTimeout(() => gpuTip(false), 4000);
     requestAnimationFrame((t) => {
       lt = t;
       requestAnimationFrame(loop);
     });
+  }
 }
 /* ---------- nowa wersja na stronie: przeglądarka trzyma stare pliki do 10 minut, więc pytam o numer z pominięciem pamięci ---------- */
 let told = '';

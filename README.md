@@ -26,6 +26,7 @@ Pokój działa, dopóki gospodarz ma grę otwartą i na wierzchu. Gospodarzem na
 - Goście pojawiają się w porcie.
 - Każdy może mieć do pięciu osobnych wysp: menu, **Moje wyspy**.
 - Gra sama robi kopie zapasowe wyspy: menu, **Zapis i kopie**. Można do nich wrócić jednym przyciskiem. Możesz też zapisać grę sam: **Zapisz grę teraz** w menu albo Ctrl+S. Trzy ostatnie ręczne zapisy nie znikają i są na górze listy.
+- **Gdy gra tnie na komputerze:** najczęściej przeglądarka nie używa karty graficznej. Gra sama to rozpoznaje, schodzi na lżejszy obraz (jest siedem poziomów) i pokazuje, co włączyć. Okno wraca z menu: **Ustawienia → Gra tnie?**.
 
 ### Jak to jest połączone
 

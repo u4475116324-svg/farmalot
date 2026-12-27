@@ -1,22 +1,34 @@
 // Test wydajności na telefonie: gra sama przechodzi etapy, w każdym wyłączam inną jej część i zapisuję każdą klatkę.
 // Etap, w którym przycinki znikają, wskazuje winnego. Wynik można zapisać do pliku.
 import { _t, DOT } from '../jezyk/t.js';
-const SEC = 8,
+import { askGpu } from '../grafika/karta.js';
+const SEC = 7,
   WARM = 1.2; // pierwsza chwila etapu to przełączanie, nie liczę jej
 // w: chodzi, st: liczy świat, dr: rysuje, sh: odświeża cienie, post: rozmycie, res: rozdzielczość, ui: przyciski na ekranie
-const FULL = { w: 1, st: 1, dr: 1, sh: 1, post: 1, res: 1, ui: 1, gr: 1 };
+const FULL = { w: 1, st: 1, dr: 1, sh: 1, post: 1, res: 1, ui: 1, gr: 1, ani: 1 };
 const PH = [
   [_t('Zwykła gra, stoi'), { w: 0 }],
   [_t('Zwykła gra, chodzi'), {}],
   [_t('Bez cieni'), { sh: 0 }, 1],
   [_t('Bez rozmycia'), { post: 0 }, 2],
   [_t('Bez gęstej trawy'), { gr: 0 }],
+  [_t('Bez zwierząt'), { ani: 0 }],
   [_t('Połowa rozdzielczości'), { res: 0.5 }],
   [_t('Bez przycisków'), { ui: 0 }],
   [_t('Tylko świat, bez rysowania'), { dr: 0 }],
   [_t('Tylko rysowanie, świat stoi'), { st: 0, w: 0 }],
   [_t('Pusta pętla, bez gry'), { st: 0, dr: 0, w: 0, ui: 0 }],
 ];
+// gdy tnie każda klatka, przeglądarka zgłasza je wszystkie: zostawiam zdarzenia gry i 40 najdłuższych
+const notes = (l) => {
+  const slow = new Set(
+    l
+      .filter((n) => /^long/.test(n[1]))
+      .sort((a, b) => parseInt(b[1].split(' ')[1]) - parseInt(a[1].split(' ')[1]))
+      .slice(0, 40),
+  );
+  return l.filter((n) => !/^long/.test(n[1]) || slow.has(n)).sort((a, b) => a[0] - b[0]);
+};
 const f1 = (v) => v.toFixed(1).replace('.', DOT);
 
 export function pomiar({ $, el, r, step, draw, res, world, open, toast, info, plan, OV }) {
@@ -77,6 +89,7 @@ export function pomiar({ $, el, r, step, draw, res, world, open, toast, info, pl
     },
     start() {
       if (P.on) return;
+      askGpu();
       open(null);
       const W = world();
       if (W.build) W.setBuild(false);
@@ -159,6 +172,7 @@ export function pomiar({ $, el, r, step, draw, res, world, open, toast, info, pl
     OV.sh = o.sh;
     OV.gr = o.gr;
     OV.post = o.post;
+    if (world().herd) world().herd.off = !o.ani;
     res(o.res);
     document.body.classList.toggle('noui', !o.ui);
   }
@@ -230,7 +244,7 @@ export function pomiar({ $, el, r, step, draw, res, world, open, toast, info, pl
       ...out.map((o) => `${o.n}: ${o.own}, ${f1(o.gap)}`),
       '',
       'ZDARZENIA (sekunda; co)',
-      ...L.notes.sort((a, b) => a[0] - b[0]).map((n) => `${T(n[0])}; ${n[1]}`),
+      ...notes(L.notes).map((n) => `${T(n[0])}; ${n[1]}`),
       '',
       'WOŁANIA EKRANU (ms: ile razy)',
       Object.entries(
@@ -244,7 +258,9 @@ export function pomiar({ $, el, r, step, draw, res, world, open, toast, info, pl
         .join(' '),
       '',
       'KLATKI (etap;sekunda;odstęp;opóźnienie;świat;rysowanie;karta;flagi;rysowań) flagi: 1 i 2 kratki, 4 uprawy, 8 cienie, 16 nowy program, 32 zmiana na przyciskach',
-      ...L.F.map((q) => [q.p + 1, T(q.t), ...[q.iv, q.lag, q.st, q.dr, q.gpu].map((v) => v.toFixed(1)), q.f, q.c].join(';')),
+      ...L.F.filter((q) => q.p < 2) // reszta etapów jest w podsumowaniu, a plik ma się dać wkleić
+        .slice(0, 400)
+        .map((q) => [q.p + 1, T(q.t), ...[q.iv, q.lag, q.st, q.dr, q.gpu].map((v) => v.toFixed(1)), q.f, q.c].join(';')),
     ].join('\n');
     L = null;
     const best = out.slice(2).filter((o) => o.late < base.late * 0.35),

@@ -154,7 +154,7 @@ export class Herd {
       const m = b.I;
       if (!m) continue;
       m.count = b.n;
-      m.visible = b.n > 0;
+      m.visible = b.n > 0 && !this.off;
       if (b.n && !b.fur) m.instanceMatrix.needsUpdate = true;
       if (b.ch) {
         b.ch = 0;

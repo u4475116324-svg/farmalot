@@ -18,7 +18,7 @@ const uF = { value: new THREE.Vector4(0, 0, 40, 1) },
   uP = { value: Array.from({ length: PUSH }, () => new THREE.Vector4(0, 0, 0, 0)) };
 export const push = uP.value;
 const MAX = 9000,
-  COUNT = [9000, 7500, 5500, 3200, 0]; // kępek na każdym poziomie jakości
+  COUNT = [9000, 7500, 5500, 3200, 0, 0, 0]; // kępek na każdym poziomie jakości
 
 const h = (MASK / 2).toFixed(1),
   m = MASK.toFixed(1);
