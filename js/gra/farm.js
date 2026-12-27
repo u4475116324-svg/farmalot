@@ -190,6 +190,18 @@ export const Farm = {
     a.dq = lerp(a.dq ?? 0.5, q, w);
   },
   // koryto albo żłób pamięta, co w nim jest: fm porcje każdej karmy, fq średnia jakość, f razem
+  // żłób budynku leży osobno w b.kr; b.f to podpis właściciela wyspy, a kiedyś to samo pole trzymało też karmę
+  // ile trwa oczekiwanie na młode; drób mnoży się wolniej, niż wynikałoby z samej tabeli
+  brood: (D) => D.br * (D.big ? 2 : 3),
+  crib(b) {
+    if (typeof b.f === 'number') {
+      if (!(b.kr && b.kr.f > 0) && b.f > 0) b.kr = { f: b.f, ...(b.fm ? { fm: b.fm } : {}), ...(b.fq !== undefined ? { fq: b.fq } : {}) };
+      delete b.f;
+      delete b.fm;
+      delete b.fq;
+    }
+    return (b.kr ||= { f: 0 });
+  },
   pourFeed(p, g, n, cap, pl) {
     const was = diet(rawMix(p.fm), p.fq).mix.map((m) => m.t);
     const add = Math.min(cap - (p.f || 0), n * (g === 'hay' ? 2 : 4)),
@@ -456,7 +468,7 @@ export const Farm = {
     if (P.b && ['green', 'dom', 'workshop', 'store', 'lab'].includes(P.b.t)) return null;
     if (!l.length) return [`${nm}, ${P.n} m²`, P.b && P.b.t === 'arena' ? 'tu szkolisz konie' : 'pusta'];
     const F = [...P.cells].map((k) => this.C.get(k)).filter(Boolean),
-      f = F.filter((p) => p.t === 'trough').reduce((s, p) => s + (p.f || 0), P.b ? P.b.f || 0 : 0),
+      f = F.filter((p) => p.t === 'trough').reduce((s, p) => s + (p.f || 0), P.b ? this.crib(P.b).f || 0 : 0),
       w = !!(P.b && HOMES[P.b.t]) || F.some((p) => p.t === 'poidlo' && p.f > 0),
       pr = l.reduce((m, a) => Math.max(m, a.br ? a.br / KINDS[a.k].br : 0), 0),
       gr = this.pairs(l),
@@ -546,8 +558,8 @@ export const Farm = {
       if (P) {
         if (P.b && HOMES[P.b.t]) {
           a.n2 = 1;
-          if (a.n1 < 0.65 && P.b.f > 0) {
-            this.bite(a, P.b, D.big ? 1 : 0.25);
+          if (a.n1 < 0.65 && this.crib(P.b).f > 0) {
+            this.bite(a, P.b.kr, D.big ? 1 : 0.25);
             a.n1 = clamp(a.n1 + 0.4);
           }
         }
@@ -639,8 +651,16 @@ export const Farm = {
         }
         const L = look(a.k, a.d),
           E = diet(a.di, a.dq);
-        a.br = (a.br || 0) + dt * (0.35 + 0.65 * this.cond(a)) * (0.7 + 0.6 * E.score) * L.fert * BIRTH[CK.s];
-        if (a.br < D.br) continue;
+        // im ciaśniej w budynku, tym rzadziej młode
+        a.br =
+          (a.br || 0) +
+          dt *
+            (1 - 0.55 * clamp(this.weigh(l) / this.room(P))) *
+            (0.35 + 0.65 * this.cond(a)) *
+            (0.7 + 0.6 * E.score) *
+            L.fert *
+            BIRTH[CK.s];
+        if (a.br < this.brood(D)) continue;
         a.br = 0;
         const tw = clamp((L.fert - 0.9) * 0.5 + E.score * 0.22, 0.03, 0.5),
           n = R() < tw ? (D.big ? 2 : R() < 0.4 ? 3 : 2) : 1;
@@ -710,7 +730,7 @@ export const Farm = {
       n = Math.min(5, this.s.goods[g] || 0);
     if (!b || !HOMES[b.t] || b.s < 4 || n < 1 || !FEED.includes(g)) return;
     inc(this.s.goods, g, -n);
-    this.pourFeed(b, g, n, 60, pl);
+    this.pourFeed(this.crib(b), g, n, 60, pl);
     inc(this.st, 'feed');
     this.tx('b', 's');
   },

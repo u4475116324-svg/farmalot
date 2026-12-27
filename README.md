@@ -63,6 +63,7 @@ Pokój działa, dopóki gospodarz ma grę otwartą i na wierzchu. Gospodarzem na
 - **Dziki początek:** nowa wyspa to las, skały, port, tablica i Skup. W skrzyniach dostajesz narzędzia, plan domu i studni, 20 płotków z furtką, koryto i poidło, a w klatkach czekają dwie kury i kogut. Dom i studnię stawiasz sam, gdzie chcesz.
 - **Drzewa:** ścięte drzewo wali się w stronę od ciebie, sypią się liście i gałązki, a pień rąbiesz siekierą albo tniesz piłą na kawałki.
 - **Ścieżki:** w trybie budowania wybierz nawierzchnię, naciśnij „Odtąd”, przejdź dalej i naciśnij „Dotąd”. „Obróć” zmienia szerokość od 1 do 3 kratek. Plan układasz z materiału w torbie albo z palety obok. Po ścieżce idzie się i jeździ szybciej.
+- **Ziemia:** pierwsza działka kosztuje 10 monet, następne coraz więcej (logarytmicznie). Rodzaj okazuje się dopiero po zakupie, najczęściej to łąka albo las.
 - **Stawianie:** na telefonie przesuwasz budynek palcem po ekranie i stawiasz przyciskiem. Na komputerze wskazujesz kursorem, lewy przycisk myszy stawia, R obraca, prawy kończy.
 - **Auto:** z właściwym narzędziem (sierp, koszyk, widły, kosa, kilof, siekiera) pojawia się przycisk „Auto”. Włączony zbiera ze wszystkich kratek dookoła gracza, także w ruchu. Klawisz C na komputerze.
 - **Prześwit:** gdy gracz stoi za budynkiem, ściany i dach znikają w kręgu wokół niego.
@@ -89,7 +90,7 @@ Dotknij zwierzęcia, a potem belki z lupą u góry, albo wybierz je z listy **St
 - **Torba** (koszyk u góry) mieści 40 sztuk. Pełna nie przyjmie więcej, a przeładowana cię spowalnia. **Taczka** obok ciebie dodaje 40, a **przyczepka do quada** 120. Gdy odejdziesz, zostaje na nich to, co tam położysz (także łyżką), i nadmiar ponad twój udźwig. Przycisk „Weź do torby” zabiera rzeczy z powrotem. Każda dodatkowa osoba na tej samej wyspie zwiększa limit o połowę. Dziesięć nasion liczy się jak jedna sztuka, narzędzia nic nie ważą.
 - **Skrzynia** (120 sztuk) jest przy tablicy zamówień. Dotknięcie rzeczy przekłada ją w drugą stronę: po 1, po 10 albo całość.
 - **Magazyn** to pusta hala, bez okna z zapasami. Towar leży w niej w workach, na paletach i w balotach. „Ułóż worek” pakuje zapas z torby i stawia go na stosie. Stosy mają tu 6, 8 albo 10 worków, zależnie od poziomu, a na dworze 5. Zapasy ze starszych wersji same zamieniają się w worki.
-- **Worki** można przepychać nogami i maszyną. Niepełne worki z tym samym towarem, które się stykają, łączą się w jeden. Worek odkładany z rąk trafia na równy stos.
+- **Worki** można przepychać nogami i maszyną. Niepełne worki z tym samym towarem, które się stykają, łączą się w jeden. Na kratce mieści się jeden stos, bierze się z góry. Z workiem w rękach palec albo kursor wybiera kratkę, na dalszą się rzuca. Worek zepchnięty z kratki sam się wyrównuje.
 - **Drabina** (warsztat: 6 drewna, albo ze statku): nosisz ją w rękach i stawiasz przed sobą. Skokiem wchodzi się tylko na wysokość jednego worka.
 - **Dołóż do swoich** odkłada to, co już leży w środku. **Odłóż zapasy** zostawia przy tobie kilka smakołyków, 12 nasion i materiały na zaczętą budowę. **Weź na budowę** daje dokładnie to, czego brakuje.
 - **Taśma** wrzuca plony prosto do skrzyni.

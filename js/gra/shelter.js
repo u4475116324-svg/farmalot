@@ -205,7 +205,7 @@ export const Shelter = {
       bed = k.h >= 18.8 + late * 0.8 || k.h < 6 + late * 0.35;
     a.zz = 0;
     if (a.sk0 > this.t) return bed ? this.doze(a, b && at === b) : null;
-    const hungry = b && b.f > 0 && a.n1 < (a.hg ? 0.72 : 0.42);
+    const hungry = b && this.crib(b).f > 0 && a.n1 < (a.hg ? 0.72 : 0.42);
     a.hg = hungry ? 1 : 0;
     const wet = D.g === 'kury' && a.k !== 'duck' && this.wx.rain > 0.3; // kury chowają się przed deszczem
     const want = bed || (k.winter && k.snow > 0.3) || hungry || wet || (b && b.cl);

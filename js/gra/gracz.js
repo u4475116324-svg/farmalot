@@ -814,7 +814,7 @@ export class Player {
     cur = null;
     const hb = this.bAt(m.x, m.z);
     if (!P && hb && hb.s >= 4 && { coop: 1, barn: 1, stable: 1 }[hb.t]) {
-      const f = hb.f || 0,
+      const f = this.crib(hb).f || 0,
         q = this.feedKind(),
         e = { x: m.x + fx * 0.7, z: m.z + fz * 0.7 },
         gt = { label: hb.cl ? 'Otwórz' : 'Zamknij', sub: 'wrota', time: 0.5, cmd: ['doors', hb.i], once: 1 };
@@ -850,8 +850,8 @@ export class Player {
       );
     }
     const e = P ? null : this.edge();
-    if (e && this.s.coins >= e.L.price && (!B || bs > 0.2)) {
-      B = { x: e.sx, z: e.sz, label: 'Kup wyspę', sub: String(e.L.price), time: 0, cmd: ['buy', e.L.id], once: 1 };
+    if (e && this.s.coins >= this.landPrice() && (!B || bs > 0.2)) {
+      B = { x: e.sx, z: e.sz, label: 'Kup ziemię', sub: `nieznaną, za ${this.landPrice()}`, time: 0, cmd: ['buy', e.L.id], once: 1 };
       B2 = null;
     }
     if (led && !B2) B2 = treat(led);
@@ -1029,7 +1029,9 @@ export class Player {
       }
     for (const e of this.s.items)
       add(xz(e.x, e.z), e.x, e.z, 0.15, 24, e.k === 'dung' ? 'Obornik ' + (e.n || 1) : GOODS[e.k]?.N || GOODS[e.k]?.n || 'Jajko');
-    for (const b of this.s.bags) if (!b.on) add(xz(b.x, b.z), b.x, b.z, 0.4, 28, loadName(b)[0].toUpperCase() + loadName(b).slice(1));
+    for (const b of this.s.bags)
+      if (!b.on && (b.ty !== 'sack' || this.onTop(b) === b))
+        add(xz(b.x, b.z), b.x, b.z, 0.4, 28, loadName(b)[0].toUpperCase() + loadName(b).slice(1));
     for (const v of this.s.veh)
       if (!v.dr) {
         const g = this.VV.get(v.i)?.G.position;

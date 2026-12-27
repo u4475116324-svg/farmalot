@@ -77,7 +77,7 @@ Przed takim wydaniem sprawdź:
 
 ## Zapis
 
-Wyspy zapisuje i czyta tylko `js/gra/schowek.js`. Pilnuje też listy gotowych budynków (`mend`, `forget`): świadome wczytanie innego stanu musi wołać `forget`, inaczej strażnik dostawi budynki ze starego. `guardHouses` w zapis.js sprawdza listę także w trakcie gry i wpisuje do dziennika chwilę i ostatnie polecenia, gdy budynek zniknie. Nie używaj `localStorage` do wysp nigdzie indziej.
+Wyspy zapisuje i czyta tylko `js/gra/schowek.js`. `f` w każdym obiekcie świata to podpis właściciela wyspy i obiekty z podpisem nie trafiają do zapisu gospodarza, więc nie wolno tam trzymać niczego innego (karma w budynku leży w `b.kr`, patrz `crib`). Pilnuje też listy gotowych budynków (`mend`, `forget`): świadome wczytanie innego stanu musi wołać `forget`, inaczej strażnik dostawi budynki ze starego. `guardHouses` w zapis.js sprawdza listę także w trakcie gry i wpisuje do dziennika chwilę i ostatnie polecenia, gdy budynek zniknie. Nie używaj `localStorage` do wysp nigdzie indziej.
 
 - Zapisuje wyłącznie karta, w której wyspę otwarto ostatnio. Stara karta pokazuje komunikat i nic nie nadpisuje.
 - Każdy zapis ma numer `rev` i drugą kopię (`…-kopia`). Przy wczytaniu wygrywa wyższy numer, a przegrany stan trafia do kopii.

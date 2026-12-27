@@ -77,7 +77,8 @@ export class Saving {
     const l = this.s.bld;
     // budynek z podpisem gracza, którego tu nie ma, nie zapisałby się: na własnej ziemi oddaję go wyspie
     for (const b of l)
-      if (b.f && !this.docks.has(b.f)) {
+      if (typeof b.f === 'number') this.crib(b);
+      else if (b.f && !this.docks.has(b.f)) {
         SCH.note(`budynek ${b.t} ${b.x},${b.z} miał obcy podpis ${String(b.f).slice(0, 6)} (${why})`);
         delete b.f;
       }

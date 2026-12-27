@@ -27,19 +27,20 @@ export class Stores {
   // przycisk w magazynie: pakuje zapas z torby do worka i od razu układa go na stosie
   scanStore(b, m, x, z) {
     const e = this.nextSack(),
-      A = { x, z, once: 0, time: 0.6, act: 1 },
+      [X, Z] = this.cellAt({ ty: 'sack', bag: 1 }),
+      A = { x: X, z: Z, once: 0, time: 0.6, act: 1 },
       box = { label: 'Budynek', sub: `poziom ${b.lv || 1}`, time: 0, run: () => this.app.open('bud', b.i), once: 1 };
     if (!e) return null;
-    const u = this.roomy(e, b.f || null, x, z, 2.2),
-      row = u ? 1 : this.rowSpot({ ty: 'sack', l: [e], f: b.f }, x, z, this.look, this.gy),
+    const row = this.rowSpot({ ty: 'sack', l: [e], f: b.f }, X, Z, this.look, this.gy),
+      no = this.rowNo,
       s = this.nearLoad(x, z, 1.5, (q) => q.ty === 'sack' && (q.y || 0) <= this.gy + 1.4);
     return [
       {
         ...A,
         label: 'Ułóż worek',
         sub: `${nazwa(e)} ${e[2]}`,
-        cmd: ['putsack', e[0], e[1], e[2], x, z],
-        miss: row ? null : 'Tu nie ma miejsca na worek. Stań przy niższym stosie albo podstaw drabinę.',
+        cmd: ['putsack', e[0], e[1], e[2], X, Z],
+        miss: row ? null : no,
       },
       s && !(bulk(this.v) >= this.bagMax())
         ? { label: 'Weź', sub: `${nazwa(s.l[0])} ${s.l[0][2]}`, time: 0.6, cmd: ['bagtake', this.onTop(s).i], once: 1 }
@@ -54,7 +55,9 @@ export class Stores {
       f = this.farmAt(x, z) || null,
       e = [t, k, q, ...(c === undefined ? [] : [c])];
     // najpierw dosypuje do niepełnego worka obok
-    const u = this.roomy(e, f, x, z, 2.2);
+    const u = this.cellSacks(FL(x), FL(z)).find(
+      (w) => w.l[0][0] === t && w.l[0][1] === k && w.l[0][2] < sackCap(w.l[0]) && (w.f || null) === f,
+    );
     if (u) {
       const p = u.l[0];
       q = Math.min(q, sackCap(p) - p[2]);
@@ -63,7 +66,7 @@ export class Stores {
       this.say('pop', u.x, (u.y || 0) + 1, u.z, `${nazwa(p)} ${p[2]} z ${sackCap(p)}`);
     } else {
       const b = { i: this.s.nid, ty: 'sack', l: [e], on: 'p' + pl.id, x, z, ...(f ? { f } : {}) };
-      if (!this.rowSpot(b, x, z, pl.r, pl.y)) return this.say('to', pl.id, 'Tu nie ma już miejsca na worek.');
+      if (!this.rowSpot(b, x, z, pl.r, pl.y)) return this.say('to', pl.id, this.rowNo || 'Tu nie ma już miejsca na worek.');
       this.s.nid++;
       this.s.bags.push(b);
       this.stackSack(b, x, z, pl.r, pl.y);
@@ -122,16 +125,17 @@ export class Stores {
       }
     }
   }
-  // wolne miejsca na stosy w magazynie, od tylnej ściany; przód zostaje pusty, żeby dało się wejść
+  // wolne kratki w magazynie, od tylnej ściany; rząd przy drzwiach zostaje pusty, żeby dało się wejść
   storeSpots(b) {
     const D = BL.DEF.store,
       l = [],
       h = this.highAt(...BL.centre(b));
-    for (let v = -D.d / 2 + 0.55; v < D.d / 2 - 1.4; v += 0.54)
-      for (let u = -D.w / 2 + 0.65; u < D.w / 2 - 0.5; u += 0.72) {
-        const [x, z] = BL.toWorld(b, u, v);
-        if (!this.s.bags.some((q) => !q.on && Math.hypot(q.x - x, q.z - z) < 0.5) && this.free(x, z, 0.2, 3))
-          l.push({ x: +x.toFixed(2), z: +z.toFixed(2), o: (b.r || 0) % 2 ? 2 : 1, n: 0, h });
+    for (let v = -D.d / 2 + 0.5; v < D.d / 2 - 1; v++)
+      for (let u = -D.w / 2 + 0.5; u < D.w / 2; u++) {
+        const [x, z] = BL.toWorld(b, u, v),
+          X = FL(x) + 0.5,
+          Z = FL(z) + 0.5;
+        if (!this.cellSacks(FL(X), FL(Z)).length && this.emptyAt(X, Z)) l.push({ x: X, z: Z, o: this.layDir(X, Z, 0), n: 0, h });
       }
     return l;
   }
@@ -146,8 +150,8 @@ export class Stores {
         Z = b.z + o[1],
         y = b.y || 0;
       if (!s) V.at.set(b.i, (s = { x: X, y, z: Z }));
-      // u gościa przesuwany worek jedzie płynnie, a nie skokami
-      const k = !this.auth && Math.hypot(X - s.x, Z - s.z) < 1.2 ? 0.25 : 1;
+      // przesuwany i wyrównywany worek jedzie płynnie, a nie skokami
+      const k = Math.hypot(X - s.x, Z - s.z) > 2.5 ? 1 : this.auth && b.sh > this.t - 0.1 ? 0.6 : 0.2;
       s.x = lerp(s.x, X, k);
       s.z = lerp(s.z, Z, k);
       s.y = s.y < y ? y : lerp(s.y, y, 0.25); // spada, gdy zabraknie podparcia

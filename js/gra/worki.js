@@ -303,10 +303,10 @@ export class Sacks {
   }
   // rzut workiem: ląduje, stacza się z innych albo zostaje na wierzchu
   toss1(o, x0, y0, z0, x, z) {
-    const u = this.aimSack(o.l[0], x, z),
+    const u = this.aimSack(o, x, z, Math.atan2(x - x0, z - z0)),
       [a, y, b] = u ? [u[0], u[2], u[1]] : this.pileSpot(x + (R() - 0.5) * 0.35, z + (R() - 0.5) * 0.35),
       ok = this.isLand(FL(a), FL(b)),
-      l = this.addLoad({ ...o, y }, ok ? a : x0, ok ? b : z0);
+      l = this.addLoad({ ...o, y, ...(u ? { o: u[3] } : {}) }, ok ? a : x0, ok ? b : z0);
     l.tf = this.t + 0.7; // w locie jeszcze się nie łączy
     this.say('sack', l.i, +x0.toFixed(2), y0, +z0.toFixed(2));
     return l;

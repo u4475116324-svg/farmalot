@@ -6,7 +6,7 @@ import { odRazu } from '../testowe/klucz.js';
 import { upNeed, lvl } from './poziomy.js';
 import { clamp } from '../grafika/engine.js';
 import { PARTS, SHOP } from '../dane/parts.js';
-import { TOOLS, CROPS, GOODS, MATS, KINDS, BUILDS, STAGES, LANDS, worth } from '../dane/data.js';
+import { TOOLS, CROPS, GOODS, MATS, KINDS, BUILDS, STAGES, LANDS, LANDW, worth } from '../dane/data.js';
 import * as BL from '../grafika/buildings.js';
 import { VEH } from '../grafika/vehicles.js';
 import { plant, plain, crossPlant, seedKey, quality, qClass, qPrice } from '../genetyka/plants.js';
@@ -104,7 +104,7 @@ export class Commands {
         this.vs *= a[1];
         this.va = 0;
       }
-    } else if (t === 'rise') this.rise(a[0]);
+    } else if (t === 'rise') this.rise(a[0], a[1]);
     else if (t === 'cert') {
       if (a[0] === this.myId) (A.certs ||= {})[a[1]] = a[2];
     } else if (t === 'dno') {
@@ -122,7 +122,7 @@ export class Commands {
   }
   c_till(pl, x, z) {
     if (!this.okCell(x, z, 'plot')) return;
-    this.C.set(key(x, z), { t: 'plot', r: 0, q: SOIL[this.isLand(x, z)] || 0.5, w: 0, g: 0, b: this.t });
+    this.C.set(key(x, z), { t: 'plot', r: 0, q: SOIL[this.landType(this.isLand(x, z))] || 0.5, w: 0, g: 0, b: this.t });
     inc(this.st, 'till');
     this.tc(x, z);
     this.tx('s');
@@ -646,15 +646,33 @@ export class Commands {
   c_buy(pl, id) {
     const L = LANDS.find((q) => q.id === id);
     if (!L || this.s.own.includes(id) || !this.canBuy(L)) return;
-    if (this.s.coins < L.price) {
-      this.say('to', pl.id, `Brakuje ${L.price - this.s.coins} monet do: ${L.name.split(':')[0]}.`);
+    const c = this.landPrice();
+    if (this.s.coins < c) {
+      this.say('to', pl.id, `Nowa ziemia kosztuje ${c}. Brakuje ${c - this.s.coins} monet.`);
       return;
     }
-    this.s.coins -= L.price;
+    this.s.coins -= c;
+    (this.s.lt ||= {})[id] = this.drawLand();
     this.s.own.push(id);
     this.saveT = 99;
     this.tx('s');
-    this.say('rise', id);
+    this.say('rise', id, this.s.lt[id]);
+  }
+  // pierwsza działka za grosze, każda następna droższa, ale coraz wolniej (logarytm)
+  landPrice() {
+    return 10 + Math.round((300 * Math.log(1 + this.s.own.length)) / 5) * 5;
+  }
+  // rodzaj ziemi okazuje się dopiero po zakupie; najczęściej łąka albo las, a to, co już masz, trafia się rzadziej
+  drawLand() {
+    const own = this.s.own.map((q) => this.landType(q)),
+      l = Object.entries(LANDW).map(([t, w]) => [t, w * 0.6 ** own.filter((q) => q === t).length]);
+    let k = R() * l.reduce((s, e) => s + e[1], 0);
+    for (const [t, w] of l) if ((k -= w) <= 0) return t;
+    return 'meadow';
+  }
+  // starsze zapisy nie mają wylosowanych rodzajów: tam rodzaj wynika z miejsca
+  landType(id) {
+    return (this.s.lt && this.s.lt[id]) || id;
   }
   c_order(pl, list) {
     if (!this.canOrder || !Array.isArray(list)) return;

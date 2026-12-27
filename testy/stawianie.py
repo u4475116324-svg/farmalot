@@ -27,5 +27,12 @@ with sync_playwright() as p:
             q("(()=>{W.setBuild(1);W.sel='C:fence';st(3)})()")
             for x in (600,640,680): g.mouse.move(x,300); q("st(3)"); g.mouse.down(); g.mouse.up(); q("st(3)")
             print(' trzy płoty',q(S)); g.mouse.down(button='right'); g.mouse.up(button='right'); print(' prawy kończy',q("!!W.build"))
+        # worek w rękach: palec przesuwa kratkę, kamera stoi; mysz wskazuje i odkłada
+        q("(()=>{N0();const b=W.addLoad({ty:'sack',l:[['goods','wheat',20,.6]]},5,5);b.on='p'+W.myId;at(.5,.4,0);__k.goal().zoom=1.4;st(30);__k.draw()})()"); A="W.act.label+' '+W.act.x+','+W.act.z"; print(' worek start',q(A))
+        if touch:
+            yaw=q("__k.goal().yaw"); drag(300,250,250,330); q("st(3)"); print('  palec',q(A),'kamera bez zmian',yaw==q("__k.goal().yaw")); g.screenshot(path='obrazy/swW.png'); g.touchscreen.tap(140,330); q("st(3)"); print('  stuknięcie',q(A)); g.locator('#main').dispatch_event('pointerdown',{'pointerId':1}); g.locator('#main').dispatch_event('pointerup',{'pointerId':1}); q("st(14)")
+        else:
+            g.mouse.move(640,420); q("st(3)"); print('  kursor',q(A)); g.mouse.move(560,470); q("st(3)"); print('  kursor',q(A)); g.mouse.down(); g.mouse.up(); q("st(14)")
+        print('  leży',q("JSON.stringify(W.s.bags.map(b=>[b.x,b.z,b.on]))"))
         c.close()
     b.close()

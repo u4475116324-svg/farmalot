@@ -1,0 +1,9 @@
+# karma w budynku i podpis właściciela to osobne pola: kurnik z karmą zapisuje się, a karma znika tylko z jedzenia; tempo rozmnażania
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
+    g=b.new_page(viewport={'width':393,'height':760}); g.route('**/fonts.g*/**',lambda r:r.abort()); g.on('pageerror',lambda e:print('ERR',str(e)[:500])); g.add_init_script('window.__manual=1;window.__stara=1'); g.goto('http://localhost:8099/index.html',wait_until='load'); g.wait_for_function('window.__k'); g.evaluate(open('pomoc/g0.js').read()+';0')
+    H=open('ladunki.py').read(); H=H[H.index('g.evaluate("""')+14:]; H=H[:H.index('""")')]; g.evaluate(H)
+    print(g.evaluate("""(()=>{const o=[];N0();G.bld('coop',-2,-2);W.walls();for(let i=0;i<20;i++)G.ani('hen',-1+i%4*.6,-1+(i>>2)*.4,{n1:.5,n2:1,sx:i<17?'f':'m',y:2,T:.8});W.s.goods={wheat:15};at(0,3,3.14);st(6);W.findPens();const B=W.s.bld[0];for(let i=0;i<3;i++)W.send('feedb',B.i,'wheat');const l=['porcji '+W.crib(B).f.toFixed(1)];let t=0;for(const T of [5,30,120,300,600,1200]){for(;t<T;t+=.05)__k.step(.05);l.push(T+'s: '+W.crib(B).f.toFixed(1)+' kur '+W.s.ani.length+' najedzenie '+(W.s.ani.reduce((s,a)=>s+a.n1,0)/W.s.ani.length).toFixed(2))}return l.join(' | ')})()"""))
+    print('zapis z karmą:',g.evaluate("""(()=>{W.save();const n=W.s.bld.length,f=W.s.bld[0].kr.f;__k.load('gra');const X=__k.W;const o=[n+' -> '+X.s.bld.length,f===X.s.bld[0].kr.f];X.s.bld[0].f=12;X.s.bld[0].kr={f:0};X.s.bld[0].fm={wheat:12};X.save();for(let i=0;i<10;i++)__k.step(.05);X.save();o.push(JSON.stringify([X.s.bld[0].f,X.s.bld[0].kr]));__k.load('gra');o.push('po starym polu '+__k.W.s.bld.length,document.getElementById('toast').textContent);return o.join(' ; ')})()"""))
+    b.close()

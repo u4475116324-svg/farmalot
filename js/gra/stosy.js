@@ -1,7 +1,8 @@
 // Worki na ziemi: dają się przepychać, niepełne worki z tym samym towarem łączą się w jeden,
 // a worek odkładany z rąk trafia na równy stos (b.o: 1 albo 2, czyli kierunek ułożenia).
 // Metody trafiają do klasy Game (patrz game.js).
-import { BOX } from '../grafika/vehicles.js';
+import { BOX, sackG } from '../grafika/vehicles.js';
+import * as BL from '../grafika/buildings.js';
 import { clamp } from '../grafika/engine.js';
 import { FL, R, inc } from './wspolne.js';
 import { lvl, perk } from './poziomy.js';
@@ -13,9 +14,8 @@ import { PARTS } from '../dane/parts.js';
 const HIGH = 5, // tyle worków w jednym równym stosie; w magazynie więcej
   REACH = 1.25; // na taką wysokość sięga się z miejsca, w którym się stoi
 export const LAD = 2.1, // wysokość drabiny
-  LADW = 0.31;
-const LONG = 0.7, // odstępy między równymi stosami: wzdłuż worka i w poprzek
-  WIDE = 0.52,
+  LADW = 0.44; // łapie z całej szerokości kratki
+const THROW = 5.5, // tak daleko da się rzucić worek
   near = (a, b, r) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2 < r * r;
 export const sackCap = (e) => FL(SACK / (SIZE[e[0]] || 1) + 1e-6);
 export const nazwa = ([t, k]) =>
@@ -72,62 +72,77 @@ export class Piles {
     const b = this.bAt(x, z);
     return b && b.s >= 4 && b.t === 'store' ? perk('store', lvl(b)) : HIGH;
   }
-  // gdzie trafi worek odkładany w x, z: [x, z, wysokość, kierunek, który w stosie]; g: jak wysoko stoi ten, kto odkłada
+  // worki leżące w kratce, od dołu
+  cellSacks(cx, cz, me) {
+    return this.s.bags
+      .filter((q) => !q.on && q.ty === 'sack' && q !== me && FL(q.x) === cx && FL(q.z) === cz)
+      .sort((p, q) => (p.y || 0) - (q.y || 0));
+  }
+  // jeden stos na kratkę. Zwraca [x, z, wysokość, kierunek, który w stosie, ile się mieści] albo null, a powód w this.rowNo.
+  // g: jak wysoko stoi ten, kto odkłada
   rowSpot(b, x, z, r, g = 0) {
-    const f = b.f || null,
-      e = b.l && b.l[0],
-      // stos z tym samym towarem ma pierwszeństwo przed bliższym z innym
-      far = (q) => Math.hypot(q.x - x, q.z - z) - (e && q.l[0] && q.l[0][1] === e[1] ? 0.7 : 0),
-      base = this.s.bags
-        .filter((q) => q !== b && !q.on && q.ty === 'sack' && !(q.y > 0.01) && (q.f || null) === f && near(q, { x, z }, 1.15))
-        .sort((p, q) => far(p) - far(q));
-    for (const u of base) {
-      const c = this.column(u),
-        t = c[c.length - 1],
-        y = (t.y || 0) + tall(t);
-      const H = this.highAt(u.x, u.z);
-      if (c.length < H && y < H * 0.3 - 0.2 && y <= g + REACH) return [u.x, u.z, +y.toFixed(2), u.o || this.lies(u), c.length + 1];
+    const cx = FL(x),
+      cz = FL(z),
+      X = cx + 0.5,
+      Z = cz + 0.5,
+      l = this.cellSacks(cx, cz, b);
+    this.rowNo = null;
+    if (!l.length) {
+      if (this.emptyAt(X, Z, b)) return [X, Z, 0, this.layDir(X, Z, r), 1, this.highAt(X, Z)];
+      this.rowNo = 'Ta kratka jest zajęta. Wybierz inną.';
+      return null;
     }
-    // wszystkie stosy obok są pełne: nowy staje równo przy najbliższym
-    for (const u of base) {
-      const o = u.o || this.lies(u),
-        l = [];
-      for (const [i, j] of [
-        [1, 0],
-        [-1, 0],
-        [0, 1],
-        [0, -1],
-      ]) {
-        const X = u.x + i * (o === 1 ? LONG : WIDE),
-          Z = u.z + j * (o === 1 ? WIDE : LONG);
-        if (this.emptyAt(X, Z, b)) l.push([X, Z, 0, o, 1]);
-      }
-      l.sort((p, q) => Math.hypot(p[0] - x, p[1] - z) - Math.hypot(q[0] - x, q[1] - z));
-      if (l.length) return l[0];
-    }
-    if (!base.length && this.emptyAt(x, z, b)) return [x, z, 0, Math.round((r || 0) / 1.5708) % 2 ? 2 : 1, 1];
+    const t = l[l.length - 1],
+      y = +((t.y || 0) + tall(t)).toFixed(2),
+      H = this.highAt(X, Z);
+    if (l.some((q) => (q.f || null) !== (b.f || null))) this.rowNo = 'To worki z innej wyspy.';
+    else if (l.length >= H || y > H * 0.3 - 0.2) this.rowNo = `Ten stos jest pełny: ${H} worków.`;
+    else if (y > g + REACH) this.rowNo = 'Za wysoko. Podstaw drabinę albo wybierz niższy stos.';
+    else return [X, Z, y, l[0].o || this.layDir(X, Z, r), l.length + 1, H];
     return null;
   }
-  // w którą stronę mniej więcej leży luźny worek
-  lies(b) {
-    return Math.abs(Math.cos((b.i % 11) * 0.57)) > 0.7 ? 1 : 2;
+  // kierunek worka: przy ścianie wzdłuż niej, w innym miejscu tak, jak patrzy gracz
+  layDir(X, Z, r) {
+    const b = this.bAt(X, Z);
+    if (b && b.s >= 4) {
+      const [w, d] = BL.size(b.t, b.r);
+      if (X - b.x < 1 || b.x + w - X < 1) return 2;
+      if (Z - b.z < 1 || b.z + d - Z < 1) return 1;
+    }
+    return Math.round((r || 0) / 1.5708) % 2 ? 2 : 1;
+  }
+  // najbliższa kratka, w której worek się zmieści
+  nearCell(b, x, z, r, g, far = 2) {
+    const l = [];
+    for (let i = -far; i <= far; i++) for (let j = -far; j <= far; j++) l.push([FL(x) + i + 0.5, FL(z) + j + 0.5]);
+    l.sort((p, q) => Math.hypot(p[0] - x, p[1] - z) - Math.hypot(q[0] - x, q[1] - z));
+    for (const [X, Z] of l) {
+      const s = this.farmAt(X, Z) === this.farmAt(x, z) && this.rowSpot(b, X, Z, r, g);
+      if (s) return s;
+    }
+    return null;
   }
   emptyAt(x, z, me) {
     return (
       this.isLand(FL(x), FL(z)) &&
       this.free(x, z, 0.2, 3) &&
-      !this.s.bags.some((q) => q !== me && !q.on && q.ty !== 'heap' && near(q, { x, z }, q.ty === 'sack' ? 0.46 : 0.68))
+      !this.s.bags.some((q) => q !== me && !q.on && q.ty !== 'heap' && near(q, { x, z }, q.ty === 'sack' ? 0.5 : 0.72)) &&
+      !this.s.veh.some((v) => {
+        const [hw, hl] = BOX[v.t],
+          c = Math.cos(v.r),
+          s = Math.sin(v.r),
+          dx = x - v.x,
+          dz = z - v.z;
+        return Math.abs(dx * c - dz * s) < hw + 0.3 && Math.abs(dx * s + dz * c) < hl + 0.3;
+      })
     );
   }
-  // odkłada worek z rąk; false: nie ma tu miejsca na równe ułożenie
+  // odkłada worek na kratkę; false: nie ma tu miejsca
   stackSack(b, x, z, r, g) {
     const s = this.rowSpot(b, x, z, r, g);
     if (!s) return false;
-    if (s[2] > 0) {
-      const u = this.s.bags.find((q) => !q.on && q.ty === 'sack' && !(q.y > 0.01) && Math.hypot(q.x - s[0], q.z - s[1]) < 0.01);
-      // luźne worki pod spodem też się wyrównują
-      if (u) for (const q of this.column(u)) Object.assign(q, { x: u.x, z: u.z, o: s[3] });
-    }
+    // luźne worki pod spodem też się wyrównują
+    for (const q of this.cellSacks(FL(x), FL(z), b)) Object.assign(q, { x: s[0], z: s[1], o: s[3] });
     b.on = null;
     [b.x, b.z] = s;
     b.o = s[3];
@@ -136,23 +151,136 @@ export class Piles {
     this.tx('g');
     return true;
   }
+  /* ---------- wybór kratki palcem albo kursorem ---------- */
+  // co teraz odkładam: ładunek z rąk albo zapas z torby w magazynie
+  cellLoad() {
+    if (this.build || this.drv() || this.pushed() || this.me.G.position.x > 250) return null;
+    return this.loadOn('p' + this.myId) || (this.act && this.act.cmd && this.act.cmd[0] === 'putsack' ? { ty: 'sack', bag: 1 } : null);
+  }
+  pointCell(x, z) {
+    const m = this.me.G.position;
+    this.cpt = [x, z, m.x, m.z];
+  }
+  dragCell(dx, dz) {
+    const [x, z] = this.cpt || this.cellAt(this.cellLoad());
+    this.pointCell(x + dx, z + dz);
+  }
+  // środek wybranej kratki; bez wyboru ta przed graczem
+  cellAt(b) {
+    const m = this.me.G.position,
+      R = b && b.ty === 'sack' && !b.bag ? THROW : 2.3,
+      own = (x, z) => FL(x) === FL(m.x) && FL(z) === FL(m.z) && this.gy < 0.2;
+    if (this.cpt && !this.cpt[4] && Math.hypot(this.cpt[2] - m.x, this.cpt[3] - m.z) > 0.7) this.cpt = null; // gracz odszedł, wybór przepada
+    let [x, z] = this.cpt || [0, 0];
+    if (this.cpt) {
+      const d = Math.hypot(x - m.x, z - m.z);
+      if (d > R) {
+        x = m.x + ((x - m.x) / d) * R;
+        z = m.z + ((z - m.z) / d) * R;
+        if (!this.cpt[4]) [this.cpt[0], this.cpt[1]] = [x, z];
+      }
+    }
+    if (!this.cpt || own(x, z)) {
+      const a = this.cpt && Math.hypot(x - m.x, z - m.z) > 0.15 ? Math.atan2(x - m.x, z - m.z) : this.look;
+      for (const d of [1.05, 1.25, 1.45]) {
+        x = m.x + Math.sin(a) * d;
+        z = m.z + Math.cos(a) * d;
+        if (!own(x, z)) break;
+      }
+    }
+    return [FL(x) + 0.5, FL(z) + 0.5];
+  }
+  // półprzezroczysty worek pokazuje, gdzie wyląduje ten z rąk
+  showCell() {
+    const b = this.cellLoad(),
+      a = this.act;
+    if (!b || b.ty !== 'sack' || !a || a.x === undefined) {
+      if (this.cgh) this.cgh.visible = false;
+      return;
+    }
+    if (!this.cgh) {
+      this.cgh = sackG();
+      this.cgh.traverse((m) => {
+        m.castShadow = m.receiveShadow = false;
+        m.renderOrder = 3;
+      });
+      this.root.add(this.cgh);
+    }
+    const s = this.rowSpot(b, a.x, a.z, this.look, this.gy),
+      l = s ? null : this.cellSacks(FL(a.x), FL(a.z), b),
+      t = l && l[l.length - 1],
+      y = s ? s[2] : t ? (t.y || 0) + tall(t) : 0;
+    this.cgh.visible = true;
+    this.cgh.traverse((m) => m.isMesh && (m.material = s ? this.okM : this.noM));
+    this.cgh.position.set(FL(a.x) + 0.5, y + 0.02, FL(a.z) + 0.5);
+    this.cgh.rotation.y = ((s ? s[3] : (t && t.o) || 1) - 1) * 1.5708;
+    this.mark.position.y = Math.max(this.mark.position.y, y + 0.04);
+  }
+  /* ---------- wyrównywanie: worek zepchnięty z kratki sam na nią wraca ---------- */
+  gridSacks(l) {
+    const who = [this.me.G.position];
+    for (const { G } of this.O.values()) who.push(G.position);
+    let n = 0;
+    for (const b of l) {
+      if (b.y > 0.01 || b.tf > this.t || b.sh > this.t - 0.7) continue;
+      const cx = FL(b.x),
+        cz = FL(b.z);
+      if (b.o && Math.abs(b.x - cx - 0.5) < 0.02 && Math.abs(b.z - cz - 0.5) < 0.02) continue;
+      if (who.some((p) => (p.x - b.x) ** 2 + (p.z - b.z) ** 2 < 0.7)) continue;
+      const up = l.filter((q) => q !== b && q.y > 0.01 && near(q, b, 0.3)),
+        ok = (x, z) =>
+          this.farmAt(x, z) === (b.f || null) &&
+          !l.some((q) => q !== b && !up.includes(q) && FL(q.x) === FL(x) && FL(q.z) === FL(z) && (q.o || !(q.y > 0.01))) &&
+          !who.some((p) => FL(p.x) === FL(x) && FL(p.z) === FL(z)) &&
+          this.emptyAt2(x, z);
+      const c = [];
+      for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) c.push([cx + i + 0.5, cz + j + 0.5]);
+      c.sort((p, q) => Math.hypot(p[0] - b.x, p[1] - b.z) - Math.hypot(q[0] - b.x, q[1] - b.z));
+      const s = c.find((q) => ok(...q));
+      if (!s) continue;
+      const o = b.o || this.layDir(...s, this.lies(b) === 2 ? 1.5708 : 0);
+      for (const q of [b, ...up]) Object.assign(q, { x: s[0], z: s[1], o });
+      if (++n > 5) break;
+    }
+    if (n) {
+      this.settle();
+      this.tx('g');
+    }
+  }
+  // jak emptyAt, ale bez patrzenia na luźne worki dookoła, bo one też zaraz się wyrównają
+  emptyAt2(x, z) {
+    return (
+      this.isLand(FL(x), FL(z)) &&
+      this.free(x, z, 0.2, 3) &&
+      !this.s.bags.some((q) => !q.on && q.ty !== 'heap' && q.ty !== 'sack' && near(q, { x, z }, 0.72))
+    );
+  }
+  // w którą stronę mniej więcej leży luźny worek
+  lies(b) {
+    return Math.abs(Math.cos((b.i % 11) * 0.57)) > 0.7 ? 1 : 2;
+  }
   /* ---------- co klatkę: przepychanie i łączenie ---------- */
   simSacks(dt) {
     const l = [];
     for (const b of this.s.bags) if (b.ty === 'sack' && !b.on) l.push(b);
     const car = this.loadOn('p' + this.myId);
-    this.hs = !!car && car.ty === 'sack';
+    const hs = !!car && car.ty === 'sack';
+    if (hs && !this.hs && (this.hintS = (this.hintS || 0) + 1) < 3) this.app.toast(this.app.cellHint());
+    this.hs = hs;
     if (!l.length) return;
     if ((this.shT = (this.shT || 0) - dt) <= 0) {
       this.shT = 0.25;
       // równy stos i wysoka sterta stoją twardo, reszta się przesuwa
       for (const b of l) b.hi = 0;
       for (const b of l) if ((b.y || 0) > (b.o ? 0.2 : 0.85)) for (const q of l) if (near(q, b, 0.3)) q.hi = 1;
-      if (this.auth) this.joinSacks(l);
+      if (this.auth) {
+        this.joinSacks(l);
+        this.gridSacks(l);
+      }
     }
     const m = this.me.G.position;
     if (!this.drv() && this.jy < 0.12)
-      for (const b of l) if (!b.hi && !(b.y > 0.3) && near(b, m, 0.56) && !(this.hs && b.o)) this.shv = this.t; // pchanie spowalnia krok
+      for (const b of l) if (!b.hi && !(b.y > 0.3) && near(b, m, 0.62) && !(this.hs && b.o)) this.shv = this.t; // pchanie spowalnia krok
     if (!this.auth) return;
     let ch = 0;
     const who = [[this.myId, m.x, m.z, this.jy]];
@@ -167,8 +295,8 @@ export class Piles {
         const dx = b.x - x,
           dz = b.z - z,
           d = Math.hypot(dx, dz);
-        if (d >= 0.52) continue;
-        const k = d > 0.02 ? (0.52 - d) / d : 0;
+        if (d >= 0.58) continue;
+        const k = d > 0.02 ? (0.58 - d) / d : 0;
         ch |= this.shove(b, k ? dx * k : 0.05, k ? dz * k : 0.05, 0, l, 0);
       }
     }
@@ -185,8 +313,8 @@ export class Piles {
         if (Math.abs(dx) > 4 || Math.abs(dz) > 4) continue;
         const u = dx * c - dz * s,
           w = dx * s + dz * c,
-          pu = hw + 0.28 - Math.abs(u),
-          pw = hl + 0.28 - Math.abs(w);
+          pu = hw + 0.36 - Math.abs(u),
+          pw = hl + 0.36 - Math.abs(w);
         if (pu <= 0 || pw <= 0) continue;
         const a = pu < pw ? Math.sign(u || 1) * pu : 0,
           e = pu < pw ? 0 : Math.sign(w || 1) * pw;
@@ -222,13 +350,14 @@ export class Piles {
         }
       b.x = x;
       b.z = z;
+      b.sh = this.t;
       if (deep < 4)
         for (const q of l) {
-          if (q === b || q.y > 0.01 || q.hi || !near(q, b, 0.46)) continue;
+          if (q === b || q.y > 0.01 || q.hi || !near(q, b, 0.66)) continue;
           const ex = q.x - b.x,
             ez = q.z - b.z,
             d = Math.hypot(ex, ez) || 0.01;
-          this.shove(q, (ex / d) * (0.47 - d), (ez / d) * (0.47 - d), who, l, deep + 1);
+          this.shove(q, (ex / d) * (0.67 - d), (ez / d) * (0.67 - d), who, l, deep + 1);
         }
       return 1;
     }
@@ -242,7 +371,7 @@ export class Piles {
       for (const a of l) {
         const p = a.l[0];
         if (a === b || !p || a.tf > this.t || p[0] !== e[0] || p[1] !== e[1] || p[2] >= sackCap(p)) continue;
-        if ((a.f || null) !== (b.f || null) || !near(a, b, 0.62)) continue;
+        if ((a.f || null) !== (b.f || null) || !near(a, b, 0.72) || FL(a.x) !== FL(b.x) || FL(a.z) !== FL(b.z)) continue;
         // zostaje ten niżej, a przy równych ten pełniejszy
         const low = (a.y || 0) - (b.y || 0) || e[2] - p[2];
         if (low <= 0) this.fuse(a, b);
@@ -275,28 +404,18 @@ export class Piles {
     out(this.s, this.saleAt[0] - 3, this.saleAt[1] - 3);
     for (const D of this.docks.values()) out(D.s, D.sale[0] - 3, D.sale[1] - 3);
   }
-  // stawia drabinę przed graczem tak, żeby dało się na nią od razu wejść
-  putLadder(b, pl) {
-    const a = ((Math.round(pl.r / 0.7854) % 8) + 8) % 8,
-      s = Math.sin(a * 0.7854),
-      c = Math.cos(a * 0.7854);
-    for (const d of [1.15, 1, 0.85, 0.7, 0.55]) {
-      const x = pl.x + s * d,
-        z = pl.z + c * d,
-        bad = (q) => {
-          if (q === b || q.on || q.ty === 'heap') return false;
-          const dx = q.x - x,
-            dz = q.z - z;
-          return Math.abs(dx * c - dz * s) < 0.5 && dx * s + dz * c > -0.85 && dx * s + dz * c < 0.55 + (q.ty === 'sack' ? 0.24 : 0.4);
-        };
-      if (!this.isLand(FL(x), FL(z)) || !this.free(x + s * 0.3, z + c * 0.3, 0.22, 3) || !this.free(x, z, 0.22, 3) || this.s.bags.some(bad))
-        continue;
-      Object.assign(b, { on: null, x, z, a });
-      delete b.y;
-      this.tx('g');
-      return true;
-    }
-    return false;
+  // stawia drabinę na kratce x, z, szczeblami w stronę gracza
+  putLadder(b, pl, x, z) {
+    const X = FL(x) + 0.5,
+      Z = FL(z) + 0.5,
+      dx = X - pl.x,
+      dz = Z - pl.z,
+      a = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 2 : 6) : dz > 0 ? 0 : 4;
+    if (!this.emptyAt(X, Z, b)) return false;
+    Object.assign(b, { on: null, x: X, z: Z, a });
+    delete b.y;
+    this.tx('g');
+    return true;
   }
   // wysokość szczebla pod punktem x, z; m: zapas dookoła. null: to nie jest drabina
   ladAt(b, x, z, m, back = m) {
@@ -325,7 +444,7 @@ export class Piles {
         continue;
       }
       const h = (b.y || 0) + this.tallOf(b),
-        r = b.ty === 'sack' ? 0.5 : 0.62;
+        r = b.ty === 'sack' ? 0.6 : 0.62;
       if (h > g && h <= y + 0.09 && h <= (this.g0 || 0) + 0.37 && dx * dx + dz * dz < r * r) {
         g = h;
         lad = 0;
@@ -357,12 +476,15 @@ export class Piles {
     }
     // luźne worki człowiek przepycha, więc go nie zatrzymują
     if (!who && b.ty === 'sack' && !b.hi && !(this.hs && b.o)) return false;
-    if (d >= ((b.ty === 'sack' && !who ? 0.26 : 0.38) + r) ** 2) return false;
+    if (d >= ((b.ty === 'sack' && !who ? 0.32 : 0.38) + r) ** 2) return false;
     return !(!who && y > 0 && (b.y || 0) + tall(b) <= Math.min(y + 0.09, (this.g0 || 0) + 0.37));
   }
-  // gdzie rzucić worek: na niepełny z tym samym towarem, jeśli leży obok
-  aimSack(e, x, z) {
-    const u = this.roomy(e, this.farmAt(x, z) || null, x, z, 1.5);
-    return u && (u.y || 0) < 1.3 ? [u.x + (R() - 0.5) * 0.1, u.z + (R() - 0.5) * 0.1, +((this.onTop(u).y || 0) + 0.3).toFixed(2)] : null;
+  // gdzie wyrzucić worek z torby: na niepełny z tym samym towarem obok, a gdy go nie ma, na najbliższą wolną kratkę
+  aimSack(o, x, z, r) {
+    const e = o.l[0],
+      f = this.farmAt(x, z) || null,
+      u = this.roomy(e, f, x, z, 1.5);
+    if (u && this.onTop(u) === u && (u.y || 0) < 1.3) return [u.x, u.z, +((u.y || 0) + 0.3).toFixed(2), u.o || 1];
+    return this.nearCell({ ...o, f }, x, z, r, 0);
   }
 }

@@ -80,7 +80,7 @@ export class Quests {
         () => this.ck.text,
         () => null,
       ],
-      ['Kup drugą wyspę: podejdź do brzegu przy przerywanej linii', () => S.own.length >= 1, () => '', null],
+      ['Dokup ziemię: podejdź do brzegu przy przerywanej linii. Pierwsza kosztuje tylko 10 monet', () => S.own.length >= 1, () => '', null],
       ['Oswój dzikie zwierzę przysmakiem i załóż mu linę', () => (s.tame || 0) >= 1 && (s.rope || 0) >= 1, () => '', null],
       [
         'Kup koryto, postaw je w zagrodzie i nasyp karmy',
@@ -176,7 +176,8 @@ export class Quests {
       build('coop', 'Kup plan kurnika i zbuduj go'),
     );
   }
-  rise(id) {
+  rise(id, type) {
+    if (type) (this.s.lt ||= {})[id] = type;
     // nowa wyspa wynurza się z morza
     const L = LANDS.find((q) => q.id === id);
     this.rz ||= new Set();
@@ -190,7 +191,7 @@ export class Quests {
     this.own.delete(kk);
     this.layGround(); // nowa ziemia na razie osobno, połączy się po wynurzeniu
     this.app.relabel();
-    this.app.toast('Wyspa wynurza się z morza!');
+    this.app.toast('Nowa ziemia wynurza się z morza. Zaraz się okaże, co to jest!');
     const wait = this.s.ani.splice(n0),
       cells = [...this.C].filter(([k]) => !C0.has(k));
     for (const [k] of cells) this.C.delete(k);
@@ -234,6 +235,7 @@ export class Quests {
         this.layGround();
         this.dirty = true;
         this.walls();
+        this.app.toast(`${LANDS.find((q) => q.id === this.landType(id))?.name || 'Nowa ziemia'}.`);
       }
     });
   }

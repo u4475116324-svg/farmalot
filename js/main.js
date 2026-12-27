@@ -27,7 +27,7 @@ import { slot, unbox, homePart, MAXSLOT, slotKey } from './gra/dock.js';
 import { slug, lobby } from './siec/room-p2p.js';
 
 const UI = { n: 0 }; // ile razy zmieniło się coś na przyciskach i paskach
-const VER = '0.27.0',
+const VER = '0.28.0',
   $ = (id) => document.getElementById(id),
   cv = $('c'),
   // zmiana napisu albo widoczności każe telefonowi malować przycisk od nowa, więc ruszam stronę tylko wtedy, gdy coś się naprawdę zmienia
@@ -245,6 +245,10 @@ const app = {
     return H;
   },
   world: () => W,
+  cellHint: () =>
+    matchMedia('(pointer: fine)').matches
+      ? 'Kursor wskazuje kratkę, lewy przycisk myszy odkłada worek albo nim rzuca.'
+      : 'Przesuń palcem po ekranie, żeby wybrać kratkę. Bez wyboru worek trafia przed ciebie.',
   buildHint: () =>
     matchMedia('(pointer: fine)').matches
       ? 'Kursor wskazuje miejsce, lewy przycisk myszy stawia, R obraca, prawy kończy.'
@@ -1001,6 +1005,8 @@ function drive(dt) {
     W.vz = vz;
     if (tg && S.id !== null) W.aimBy(S.x * c + S.y * s, -S.x * s + S.y * c, dt);
     else if (tg && mouse) aimAt(...mouse);
+    else if (mouse && !W.build && W.cellLoad()) pointAt(...mouse);
+    else if (!mouse && W.cpt && W.cpt[4]) W.cpt = null;
   } else if (m > 0.14) {
     if (!follow) {
       follow = true;
@@ -1024,12 +1030,17 @@ const ground = (x, y) => {
 };
 const pointAt = (x, y) => {
   const q = ground(x, y);
-  if (q) W.point(...q);
+  if (!q) return;
+  if (W.build) W.point(...q);
+  else {
+    W.pointCell(...q);
+    W.cpt[4] = !!mouse; // kursor myszy prowadzi kratkę cały czas, wybór palcem przepada, gdy odejdziesz
+  }
 };
 const slideBy = (x, y, dx, dy) => {
   const a = ground(x - dx, y - dy),
     b = ground(x, y);
-  if (a && b) W.dragPut(b[0] - a[0], b[1] - a[1]);
+  if (a && b) W[W.build ? 'dragPut' : 'dragCell'](b[0] - a[0], b[1] - a[1]);
 };
 let moved = 0,
   pinch = 0,
@@ -1054,7 +1065,7 @@ cv.addEventListener('pointermove', (e) => {
   if (e.pointerType === 'mouse') mouse = [e.clientX, e.clientY];
   if (e.pointerId === S.id) return stickMove(e);
   const o = P.get(e.pointerId);
-  if (e.pointerType === 'mouse' && W.isGame && W.build && !(o && moved > 9)) pointAt(e.clientX, e.clientY);
+  if (e.pointerType === 'mouse' && W.isGame && (W.build || W.cellLoad()) && !(o && moved > 9)) pointAt(e.clientX, e.clientY);
   if (!o) return;
   const dx = e.clientX - o[0],
     dy = e.clientY - o[1];
@@ -1062,7 +1073,7 @@ cv.addEventListener('pointermove', (e) => {
   o[1] = e.clientY;
   moved += Math.abs(dx) + Math.abs(dy);
   if (P.size === 1) {
-    if (W.isGame && W.build && e.pointerType !== 'mouse') {
+    if (W.isGame && e.pointerType !== 'mouse' && (W.build || W.cellLoad())) {
       if (moved > 6) slideBy(e.clientX, e.clientY, dx, dy);
       return;
     }
@@ -1157,6 +1168,15 @@ function tap(x, y) {
     // palec tylko wskazuje miejsce, stawia przycisk; kliknięcie myszą stawia od razu
     pointAt(x, y);
     if (mouse && W.sel) W.place(...W.aim());
+    return;
+  }
+  if (W.isGame && !W.tg && W.cellLoad()) {
+    // niesiesz ładunek: palec wybiera kratkę, kliknięcie myszą od razu odkłada albo rzuca
+    pointAt(x, y);
+    if (mouse) {
+      press();
+      release();
+    }
     return;
   }
   if (W.isGame && W.tg) {

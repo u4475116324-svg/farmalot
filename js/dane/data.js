@@ -611,13 +611,15 @@ export const BUILDS = {
 };
 
 export const LANDS = [
-  { id: 'meadow', x: 0, z: N, name: 'Łąka: dzikie owce i krowy', price: 280 },
-  { id: 'forest', x: -N, z: 0, name: 'Las: drewno, świnie i kury', price: 340 },
-  { id: 'quarry', x: 0, z: -N, name: 'Kamieniołom: kamień i kozy', price: 420 },
-  { id: 'orchard', x: -N, z: N, name: 'Sad z pasieką i kaczkami', price: 600, need: ['meadow', 'forest'] },
-  { id: 'hala', x: -N, z: -N, name: 'Hala: dzikie alpaki i owce', price: 900, need: ['quarry', 'forest'] },
-  { id: 'marsh', x: -2 * N, z: 0, name: 'Mokradła: żyzna ziemia, kaczki i świnie', price: 1300, need: ['forest'] },
-  { id: 'steppe', x: -2 * N, z: N, name: 'Step: dzikie konie i kucyki', price: 1900, need: ['orchard', 'marsh'] },
-  { id: 'dunes', x: -2 * N, z: -N, name: 'Wydmy: palmy, kozy i krowy', price: 2600, need: ['hala', 'marsh'] },
+  { id: 'meadow', x: 0, z: N, name: 'Łąka: dzikie owce i krowy' },
+  { id: 'forest', x: -N, z: 0, name: 'Las: drewno, świnie i kury' },
+  { id: 'quarry', x: 0, z: -N, name: 'Kamieniołom: kamień i kozy' },
+  { id: 'orchard', x: -N, z: N, name: 'Sad z pasieką i kaczkami', need: ['meadow', 'forest'] },
+  { id: 'hala', x: -N, z: -N, name: 'Hala: dzikie alpaki i owce', need: ['quarry', 'forest'] },
+  { id: 'marsh', x: -2 * N, z: 0, name: 'Mokradła: żyzna ziemia, kaczki i świnie', need: ['forest'] },
+  { id: 'steppe', x: -2 * N, z: N, name: 'Step: dzikie konie i kucyki', need: ['orchard', 'marsh'] },
+  { id: 'dunes', x: -2 * N, z: -N, name: 'Wydmy: palmy, kozy i krowy', need: ['hala', 'marsh'] },
 ];
+// szansa na rodzaj kupowanej ziemi
+export const LANDW = { meadow: 32, forest: 30, quarry: 14, orchard: 8, hala: 6, marsh: 6, steppe: 2, dunes: 2 };
 export const COLORS = ['#c13560', '#f2b92c', '#3f8f8f', '#7c62c9', '#e07a2e', '#4b93b8'];

@@ -143,6 +143,7 @@ export class Game extends World {
       r = rng(77 + L.x * 3 + L.z),
       nt = [];
     this.own.set(key(L.x / N, L.z / N), L.id);
+    const bio = this.landType(L.id);
     const l = this.block(L.x, L.z, N, N, rise ? 0 : 1);
     const st = (x0, z0, x1, z1) => this.R0.push([L.x + x0, L.z + z0, L.x + x1, L.z + z1, 0]),
       busy = new Set(),
@@ -230,7 +231,7 @@ export class Game extends World {
         ani('hen', -8, 8.4, T);
         ani('hen2', 4.5, 8.5, { T: 0.35, wild: 0, esc: 1 });
       }
-    } else if (L.id === 'meadow') {
+    } else if (bio === 'meadow') {
       area(-13, 3, -4, 12);
       area(6, 6, 11, 11);
       this.setGround(L, G, 'meadow', { tufts: 620 });
@@ -258,7 +259,7 @@ export class Game extends World {
         ['sheep', 2, 2],
       ])
         ani(q, x, z);
-    } else if (L.id === 'forest') {
+    } else if (bio === 'forest') {
       area(-4, -4, 4, 4);
       this.setGround(L, G, 'forest', { tufts: 320 });
       spread(
@@ -283,7 +284,7 @@ export class Game extends World {
         ['hen2', 3, -1],
       ])
         ani(q, x, z);
-    } else if (L.id === 'quarry') {
+    } else if (bio === 'quarry') {
       this.setGround(L, G, 'rocky', { tufts: 150 });
       for (const [x, y, z, w, h, d] of [
         [-9, 0, -10, 11, 2, 9],
@@ -312,7 +313,7 @@ export class Game extends World {
         [6, 5],
       ])
         ani('goat', x, z);
-    } else if (L.id === 'hala') {
+    } else if (bio === 'hala') {
       this.setGround(L, G, 'rocky', { tufts: 380 });
       for (const [x, y, z, w, h, d] of [
         [-10, 0, -10, 9, 1.2, 9],
@@ -336,7 +337,7 @@ export class Game extends World {
         ['sheep', 8, 6],
       ])
         ani(q, x, z);
-    } else if (L.id === 'marsh') {
+    } else if (bio === 'marsh') {
       area(-12, -12, -3, -4);
       area(3, 4, 13, 12);
       this.setGround(L, G, 'swamp', { tufts: 520 });
@@ -355,7 +356,7 @@ export class Game extends World {
         ['pig', 8, -4],
       ])
         ani(q, x, z);
-    } else if (L.id === 'steppe') {
+    } else if (bio === 'steppe') {
       this.setGround(L, G, 'steppe', { tufts: 820 });
       spread(
         10,
@@ -372,7 +373,7 @@ export class Game extends World {
         ['pony', 8, -4],
       ])
         ani(q, x, z);
-    } else if (L.id === 'dunes') {
+    } else if (bio === 'dunes') {
       area(-5, -5, 5, 5);
       this.setGround(L, G, 'sand', { tufts: 90 });
       K.pond(k, 0, 0, 7, 6);
@@ -1063,6 +1064,7 @@ export class Game extends World {
       this.mark.material.color.set(this.sel1 || (this.trk && this.act.ai === this.trk) ? '#ffd64a' : '#ffffff');
       this.mark.scale.setScalar(1.05 + Math.sin(t * 6) * 0.05);
     } else if (!this.build) this.mark.scale.setScalar(1);
+    this.showCell();
     const tk = this.trkAt(),
       g = tk
         ? (this.trkV ||= new THREE.Vector3()).set(tk.x, KINDS[this.ani(this.trk).k].big ? 1.5 : 0.75, tk.z)

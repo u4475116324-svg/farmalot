@@ -325,13 +325,16 @@ export class Loads {
   }
   c_bagdown(pl, i, x, z) {
     const b = this.bag(i);
-    if (!b || !b.on || Math.hypot(x - pl.x, z - pl.z) > 4) return;
+    if (!b || !b.on || Math.hypot(x - pl.x, z - pl.z) > (b.ty === 'sack' ? 6.6 : 4)) return;
     if (b.ty === 'lad') {
-      if (!this.putLadder(b, pl)) this.say('to', pl.id, 'Drabina się tu nie zmieści. Cofnij się albo stań obok.');
+      if (!this.putLadder(b, pl, x, z)) this.say('to', pl.id, 'Drabina się tu nie zmieści. Cofnij się albo stań obok.');
       return;
     }
-    if (b.ty === 'sack' && this.stackSack(b, x, z, pl.r, pl.y)) {
-      b.tf = this.t + 0.3;
+    if (b.ty === 'sack') {
+      if (!this.stackSack(b, x, z, pl.r, pl.y)) return this.say('to', pl.id, this.rowNo || 'Tu worek się nie zmieści.');
+      b.tf = this.t + 0.7;
+      // rzucony leci łukiem, odłożony tylko opada z rąk
+      this.say('sack', b.i, +(pl.x + Math.sin(pl.r) * 0.5).toFixed(2), +(pl.y + 0.8).toFixed(2), +(pl.z + Math.cos(pl.r) * 0.5).toFixed(2));
       return;
     }
     const from = b.on,
@@ -485,7 +488,7 @@ export class Loads {
         if (p && Math.hypot(X + 0.5 - x, Z + 0.5 - z) < r) return { p, x: X, z: Z, cap: 40 };
       }
     const b = this.s.bld.find((q) => q.s >= 4 && { coop: 1, barn: 1, stable: 1 }[q.t] && BL.inside(q, x, z, 0.7));
-    return b ? { p: b, b, cap: 60 } : null;
+    return b ? { p: this.crib(b), b, cap: 60 } : null;
   }
   loadValue(b) {
     return stuff(b).reduce((s, [t, k, n, q]) => s + (t === 'goods' ? n * this.price(k, q ?? 0.5) : 0), 0);
@@ -736,12 +739,15 @@ export class Loads {
     const s = loadKind(b),
       A = { x, z, once: 1 },
       row = b.ty === 'sack' ? this.rowSpot(b, x, z, this.look, this.gy) : null,
+      no = b.ty === 'sack' && !row ? this.rowNo : null,
+      far = b.ty === 'sack' && o.hand && Math.hypot(x - this.me.G.position.x, z - this.me.G.position.z) > 1.95,
       dn = {
         ...A,
-        label: (row ? row[4] > 1 : this.stackAt(b, x, z, !!o.hand)) ? 'Na stos' : 'Odłóż',
-        sub: row && row[4] > 1 ? `worek ${row[4]} z ${this.highAt(row[0], row[1])}` : s,
+        label: far ? 'Rzuć' : (row ? row[4] > 1 : this.stackAt(b, x, z, !!o.hand)) ? 'Na stos' : 'Odłóż',
+        sub: row && row[4] > 1 ? `worek ${row[4]} z ${row[5]}` : s,
         time: 0.5,
         cmd: ['bagdown', b.i, x, z],
+        ...(no ? { miss: no } : {}),
       },
       on = b.on;
     if (b.ty === 'lad' && o.hand) return [{ ...dn, label: 'Postaw', sub: 'drabina' }, null];
@@ -822,9 +828,7 @@ export class Loads {
     const w = this.pushed(),
       b = this.loadOn(w ? 'v' + w.i : 'p' + this.myId);
     if (!w && !b) return null;
-    const d = w ? 1.75 : 1,
-      x = m.x + fx * d,
-      z = m.z + fz * d,
+    const [x, z] = w ? [m.x + fx * 1.75, m.z + fz * 1.75] : this.cellAt(b),
       off = { x, z, label: 'Puść taczkę', time: 0, cmd: ['unpush'], once: 1 };
     if (b) {
       // na taczkę wejdą cztery worki
@@ -832,6 +836,11 @@ export class Loads {
       if (more) return [{ x: more.x, z: more.z, label: 'Na taczkę', sub: loadName(more), time: 0.7, cmd: ['bag', more.i], once: 1 }, off];
       const l = this.scanLoad(b, x, z, { hop: !w, hand: 1 });
       if (w && (l[0].label === 'Odłóż' || l[0].label === 'Na stos')) l[1] = off;
+      if (!w && b.ty === 'sack' && !l[1] && l[0].label !== 'Rzuć') {
+        // rzut przed siebie bez wybierania kratki
+        const t = this.nearCell(b, m.x + fx * 3.5, m.z + fz * 3.5, this.look, this.gy, 1);
+        if (t) l[1] = { x: t[0], z: t[1], label: 'Rzuć', sub: 'przed siebie', time: 0.35, cmd: ['bagdown', b.i, t[0], t[1]], once: 1 };
+      }
       return l;
     }
     const q = this.nearLoad(x, z, 1.4, (e) => e.ty !== 'heap');
@@ -856,7 +865,12 @@ export class Loads {
         if (this.gy < 0.3) c(g.x, g.z, 0.3, { label: 'Weź drabinę', sub: 'na ręce', time: 0.6, cmd: ['bag', b.i], once: 1 }, 0.4);
         continue;
       }
-      if (!b.on && b.y > this.gy + 1.4) continue; // za wysoko
+      if (b.ty === 'sack' && !b.on && this.onTop(b) !== b) continue; // ze stosu bierze się zawsze z góry
+      if (!b.on && b.y > this.gy + 1.4) {
+        if (b.ty === 'sack')
+          c(g.x, g.z, 0.05, { label: 'Weź', sub: 'za wysoko', time: 0.8, miss: 'Worek z góry jest za wysoko. Podstaw drabinę.' }, 0.35);
+        continue;
+      }
       if (b.ty === 'bale')
         c(
           g.x,
@@ -963,15 +977,7 @@ export class Loads {
         m.yy = m.yy === undefined || m.yy < (b.y || 0) ? b.y || 0 : lerp(m.yy, b.y || 0, 0.25); // spada, gdy zabraknie podparcia
         const X = b.x + o[0],
           Z = b.z + o[1];
-        // u gościa przesuwany worek jedzie płynnie, a nie skokami
-        if (!this.auth && b.ty === 'sack' && m.px !== undefined && Math.hypot(X - m.px, Z - m.pz) < 1.2) {
-          m.px = lerp(m.px, X, 0.25);
-          m.pz = lerp(m.pz, Z, 0.25);
-        } else {
-          m.px = X;
-          m.pz = Z;
-        }
-        m.position.set(m.px, m.yy, m.pz);
+        m.position.set(X, m.yy, Z);
         m.rotation.set(0, b.ty === 'lad' ? (b.a || 0) * 0.7854 : (b.i % 7) * 0.2, 0);
         if (b.ty === 'sack') {
           if (b.o) m.rotation.set(0, (b.o - 1) * 1.5708 + ((b.i % 5) - 2) * 0.025, 0);
@@ -1001,7 +1007,7 @@ export class Loads {
           let i, up;
           if (b.ty === 'sack') {
             i = s.k = (s.k ?? -1) + 1;
-            p = [((i % 3) - 1) * 0.42, 0.5 + (s.n ? 0.8 : 0) + FL(i / 12) * 0.28, (FL(i / 3) % 4) * 0.48 - 0.72, 0.85];
+            p = [((i % 3) - 1) * 0.42, 0.5 + (s.n ? 0.8 : 0) + FL(i / 12) * 0.28, (FL(i / 3) % 4) * 0.48 - 0.72, 0.62];
           } else if (b.ty === 'bale' && s.half >= 0) {
             i = s.half;
             up = 0.62;
@@ -1015,7 +1021,7 @@ export class Loads {
         } else if (b.ty === 'sack') {
           const s = (sl[b.on] ||= { n: 0 }),
             i = s.n++;
-          p = [i % 2 ? 0.02 : -0.02, S.bed + FL(i / 2) * 0.24, (S.bz || 0) + (i % 2 ? 0.2 : -0.2), 0.8];
+          p = [i % 2 ? 0.02 : -0.02, S.bed + FL(i / 2) * 0.24, (S.bz || 0) + (i % 2 ? 0.2 : -0.2), 0.6];
         } else p = [0, S.bed, S.bz || 0, S.push ? 0.62 : 0.8];
         m.scale.setScalar(p[3]);
         m.position.set(
@@ -1029,7 +1035,7 @@ export class Loads {
           g = id === this.myId ? this.me.G : this.O.get(id)?.G;
         if (!g) continue;
         const r = g.rotation.y;
-        m.scale.setScalar(0.72);
+        m.scale.setScalar(b.ty === 'sack' ? 0.62 : 0.72);
         m.position.set(g.position.x + Math.sin(r) * 0.52, g.position.y + 0.62, g.position.z + Math.cos(r) * 0.52);
         m.rotation.set(0, r, 0);
         if (b.ty === 'lad') {
