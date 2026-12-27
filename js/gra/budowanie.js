@@ -201,7 +201,7 @@ export class Building {
       this.mark.visible = true;
       this.mark.position.set(x + 0.5, 0.06, z + 0.5);
       this.pathView(x, z);
-      this.okPut = !!this.pA || this.pathOk(x, z, k);
+      this.okPut = !!this.pA || this.pathOk(x, z, k) || this.netAt(x, z, k);
       return;
     }
     this.pA = null;

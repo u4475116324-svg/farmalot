@@ -1070,6 +1070,7 @@ export class Game extends World {
     }
     this.act = this.job ? this.job.d : sc[0];
     this.act2 = this.job ? null : sc[1];
+    this.act3 = this.job ? null : sc[2] || null;
     if (!this.job) this.many = !this.build && !this.me.sit && sc[0] ? this.around().length : 0;
     if (this.act && this.act.x !== undefined) {
       this.mark.visible = true;

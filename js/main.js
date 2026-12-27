@@ -29,7 +29,7 @@ import { slot, unbox, homePart, MAXSLOT, slotKey } from './gra/dock.js';
 import { slug, lobby } from './siec/room-p2p.js';
 
 const UI = { n: 0 }; // ile razy zmieniło się coś na przyciskach i paskach
-const VER = '0.31.0',
+const VER = '0.31.1',
   $ = (id) => document.getElementById(id),
   cv = $('c'),
   // zmiana napisu albo widoczności każe telefonowi malować przycisk od nowa, więc ruszam stronę tylko wtedy, gdy coś się naprawdę zmienia
@@ -1265,7 +1265,7 @@ const second = () => {
     if (W.build && W.pA) {
       W.pA = null;
       app.toast('Początek skasowany.');
-    } else if (W.build && W.tc0 && W.sel && NETB[W.sel.slice(2)]) W.send('netoff', W.sel.slice(2), ...W.tc0);
+    } else if (digNet()) W.send('netoff', digNet(), ...W.tc0);
     else if (W.build && W.tc0) {
       const p = W.at(...W.tc0);
       if (p && (p.t.startsWith('t_') || p.t === 'rock' || p.t === 'stump'))
@@ -1273,6 +1273,12 @@ const second = () => {
       else W.send('take', ...W.tc0);
     }
   };
+// co wykopie „Zabierz”: wybrany kabel albo rura, a gdy na kratce nic nie stoi, to, co leży pod nią
+const digNet = () => {
+  if (!W.build || !W.tc0) return null;
+  const t = W.sel && W.sel[0] === 'Q' && W.sel.slice(2);
+  return NETB[t] ? (W.netAt(...W.tc0, t) ? t : null) : W.at(...W.tc0) ? null : W.netAt(...W.tc0);
+};
 let rep = 0;
 const btn = (e, fn, off, again) => {
   const end = () => {
@@ -1302,6 +1308,7 @@ const btn = (e, fn, off, again) => {
 };
 btn($('main'), press, release, () => W.isGame && W.build && W.sel && W.sel[0] === 'C');
 btn($('a1'), second);
+btn($('a4'), () => W.isGame && !W.build && W.act3 && W.begin(W.act3));
 btn($('a2'), grab, null, () => W.build);
 btn($('a3'), build);
 btn($('jp'), () => W.isGame && W.jump());
@@ -1375,6 +1382,7 @@ addEventListener('keydown', (e) => {
     e.preventDefault();
     press();
   } else if (k === 'f') second();
+  else if (k === 'g' && W.isGame && !W.build && W.act3) W.begin(W.act3);
   else if (k === 'b') build();
   else if (k === 'q') wave();
   else if (k === 'z') zoomNext();
@@ -1492,6 +1500,8 @@ function hud() {
   }
   show('a1', b ? !NETB[W.sel?.slice(2)] : !!b2);
   show('a2', b);
+  if (b) txt('a2t', W.pA ? 'Anuluj' : digNet() ? 'Wykop' : 'Zabierz');
+  $('a2').classList.toggle('dig', b && !W.pA && !!digNet());
   show('au', !b && !!W.auK && W.autoFree());
   if (last.au !== W.auto) {
     last.au = W.auto;
@@ -1513,6 +1523,9 @@ function hud() {
   }
   txt('a1t', b ? 'Obróć' : b2 ? b2.label : '');
   txt('a1s', b ? '' : (b2 && b2.sub) || '');
+  const b3 = !b && !(a && (a.seed || a.feed)) ? W.act3 : null;
+  show('a4', !!b3);
+  if (b3) txt('a4t', b3.label);
   {
     const q = !!(W.drv() || W.mount());
     if (last.sd !== q) {
@@ -1593,7 +1606,7 @@ function hud() {
       $('kitN').textContent = st.length
         ? W.sel && W.sel[0] === 'Q'
           ? NETB[W.sel.slice(2)]
-            ? SHOP['C:' + W.sel.slice(2)].n + ': wskaż początek i koniec, „Zabierz” wykopuje'
+            ? SHOP['C:' + W.sel.slice(2)].n + ': wskaż początek i koniec. Na położonej: „Wykop”'
             : 'Plan: ' +
               SHOP['C:' + W.sel.slice(2)].n.toLowerCase() +
               (W.rot % 4 === 3 ? ', cały plac od rogu do rogu' : `, szerokość ${(W.rot % 4) + 1}`)

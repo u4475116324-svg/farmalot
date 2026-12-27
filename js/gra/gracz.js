@@ -484,14 +484,15 @@ export class Player {
     let cur = null,
       B = null,
       bs = 1.5,
-      B2 = null;
+      B2 = null,
+      B3 = null; // trzecia czynność, na razie tylko przy zwierzętach
     const car = this.drv();
     if (car) return this.scanDrive(car);
     for (const [k, v] of this.pend) if (v < t) this.pend.delete(k);
     const same = t < this.didT ? this.didC : 0,
       near = (this.cands ||= []);
     near.length = 0;
-    const c = (x, z, bias, a, r = 0, sec) => {
+    const c = (x, z, bias, a, r = 0, sec, third) => {
       if (a.key && this.pend.has(a.key)) return;
       if (Math.hypot(x - nx, z - nz) - r < 1.45) near.push(cur || xz(x, z), x, z, a);
       // zaczęta robota ma pierwszeństwo: przy zbieraniu zwierzęta nie wchodzą w drogę
@@ -502,6 +503,7 @@ export class Player {
         bs = d;
         B = { x, z, ...a };
         B2 = sec ? { x, z, ...sec } : null;
+        B3 = third ? { x, z, ...third } : null;
       }
     };
     const h = this.held(),
@@ -719,51 +721,45 @@ export class Player {
         else c(g.x, g.z, -0.4, fr, 0.2, ride || tr);
         continue;
       }
-      // przywiązane do słupka: odwiązać można zawsze, także gdy jest co doić albo czyścić
-      const un = a.rope && { label: 'Odwiąż', time: 0.8, cmd: ['free', a.i], once: 1, ...ex };
-      if (!a.wild && this.adult(a) && (a.mk ?? 25) <= 0 && ((D.milk && a.sx !== 'm') || D.wool)) {
-        c(
-          g.x,
-          g.z,
-          0.3,
-          this.mk(D.milk ? 'milk' : 'shear', D.milk ? 'Wydój' : 'Ostrzyż', [D.milk ? 'milk' : 'shear', a.i], ex),
-          0.35,
-          un || tr,
-        );
-        continue;
-      }
-      if (!a.wild && S.tools.brush && a.n3 < 0.6) {
-        c(g.x, g.z, 0.25, this.mk('brush', 'Wyczyść', ['brush', a.i], { ...ex, once: 1 }), 0.35, un || ride || tr);
-        continue;
-      }
-      if (un) {
-        c(g.x, g.z, 0.1, un, 0.3, tr);
-        continue;
-      }
-      if (a.T < 0.25)
-        c(
-          g.x,
-          g.z,
-          0.1,
-          tr || {
-            label: 'Oswój',
-            sub: 'brak przysmaku',
-            miss: `Ufa ci za mało. Poczęstuj: ${D.like
-              .slice(0, 3)
-              .map((q) => GOODS[q].n)
-              .join(', ')}.`,
-            time: 1,
-          },
-          tr ? 1.2 : 0.4,
-        );
-      else {
-        const rp = this.mk('rope', 'Załóż linę', ['rope', a.i], {
-          ...ex,
-          once: 1,
-          ...(S.tools.rope && this.ropes() < 1 ? { miss: 'Wszystkie liny są zajęte. Zamów kolejną.', sub: 'brak wolnej liny' } : {}),
-        });
-        c(g.x, g.z, tk && tk.label === 'Przypnij' ? 0.5 : 0.05, ride || tk || rp, 0.35, ride ? tk || rp : tk ? rp : tr);
-      }
+      // wszystko, co da się teraz zrobić, od najpilniejszego: trzy pierwsze dostają przyciski. Lina ma tu zawsze swoje miejsce
+      const mk0 =
+          !a.wild && this.adult(a) && (a.mk ?? 25) <= 0 && ((D.milk && a.sx !== 'm') || D.wool)
+            ? this.mk(D.milk ? 'milk' : 'shear', D.milk ? 'Wydój' : 'Ostrzyż', [D.milk ? 'milk' : 'shear', a.i], ex)
+            : null,
+        un = a.rope && { label: 'Odwiąż', time: 0.8, cmd: ['free', a.i], once: 1, ...ex },
+        shy = a.T < 0.25,
+        rp =
+          !un &&
+          !shy &&
+          this.mk('rope', 'Załóż linę', ['rope', a.i], {
+            ...ex,
+            once: 1,
+            ...(S.tools.rope && this.ropes() < 1 ? { miss: 'Wszystkie liny są zajęte. Zamów kolejną.', sub: 'brak wolnej liny' } : {}),
+          }),
+        pin = !un && tk && tk.label === 'Przypnij',
+        l = [
+          pin && tk,
+          mk0 && !mk0.miss && mk0,
+          !a.wild && S.tools.brush && a.n3 < 0.6 && this.mk('brush', 'Wyczyść', ['brush', a.i], { ...ex, once: 1 }),
+          un,
+          !un && !shy && ride,
+          rp,
+          !un && !shy && !pin && tk,
+          tr,
+          !un &&
+            shy &&
+            !tr && {
+              label: 'Oswój',
+              sub: 'brak przysmaku',
+              miss: `Ufa ci za mało. Poczęstuj: ${D.like
+                .slice(0, 3)
+                .map((q) => GOODS[q].n)
+                .join(', ')}.`,
+              time: 1,
+            },
+          mk0 && mk0.miss && mk0,
+        ].filter(Boolean);
+      c(g.x, g.z, pin ? 0.5 : l[0] === mk0 ? 0.3 : 0.1, l[0], shy && l[0] === tr ? 1.2 : 0.35, l[1], l[2]);
     }
     cur = null;
     let urg = null;
@@ -869,7 +865,7 @@ export class Player {
     const e = P ? null : this.edge();
     if (e && this.s.coins >= this.landPrice() && (!B || bs > 0.2)) {
       B = { x: e.sx, z: e.sz, label: 'Kup ziemię', sub: `nieznaną, za ${this.landPrice()}`, time: 0, cmd: ['buy', e.L.id], once: 1 };
-      B2 = null;
+      B2 = B3 = null;
     }
     if (led && !B2) B2 = treat(led);
     if (led && !B && !P) B = { x: m.x, z: m.z, label: 'Puść linę', time: 0.5, cmd: ['free', led.i], once: 1 };
@@ -903,7 +899,7 @@ export class Player {
       this.sel1 = null;
       return this.scan();
     }
-    return [B, B2];
+    return [B, B2, B3];
   }
   // cel wybrany dotknięciem: trzyma się go, dopóki gracz nie ruszy gałką
   pickNow(m) {

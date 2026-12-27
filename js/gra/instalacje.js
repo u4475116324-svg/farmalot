@@ -84,6 +84,11 @@ export class Grid {
         'Zraszacze potrzebują teraz wody z rur. Masz w torbie pompę, rury i kable: postaw pompę przy studni albo stawie i połącz.';
     }
   }
+  // czy pod tą kratką leży kabel albo rura; bez t: co leży, najpierw rura
+  netAt(x, z, t) {
+    const b = this.NT.get(key(x, z)) || 0;
+    return t ? !!(b & NETB[t]) : b & 2 ? 'rura' : b & 1 ? 'kabel' : null;
+  }
   netOk(x, z, t) {
     const L = this.isLand(x, z);
     return !!L && L[0] !== 'x' && !((this.NT.get(key(x, z)) || 0) & NETB[t]);
@@ -142,6 +147,7 @@ export class Grid {
     }
     inc(this.s.inv, t, go.size);
     this.netChanged();
+    this.say('to', pl.id, `Wykopane i w torbie: ${PARTS[t].n.toLowerCase()} ${go.size}.`);
   }
   /* ---------- liczenie sieci ---------- */
   // skąd pompa bierze wodę: najbliższa studnia albo staw; morze jest słone

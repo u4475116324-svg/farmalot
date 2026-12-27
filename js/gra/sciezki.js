@@ -178,10 +178,8 @@ export class Paths {
   pathPick(x, z) {
     const t = this.sel.slice(2);
     if (!this.pA) {
-      if (!this.pathOk(x, z, t))
-        return this.app.toast(
-          NETB[t] ? 'To już tu leży albo tu się nie da. Wskaż inną kratkę.' : 'Tu nie zaczniesz ścieżki. Wybierz wolną kratkę.',
-        );
+      if (!this.pathOk(x, z, t) && !this.netAt(x, z, t))
+        return this.app.toast(NETB[t] ? 'Tu się nie da. Wskaż inną kratkę.' : 'Tu nie zaczniesz ścieżki. Wybierz wolną kratkę.');
       this.pA = [x, z];
       this.app.toast('Początek zaznaczony. Wskaż koniec i naciśnij „Dotąd”.');
       return;
