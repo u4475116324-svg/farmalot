@@ -1482,7 +1482,7 @@ export const Farm = {
           0.2,
           { label: 'Weź taczkę', sub: n ? `leży ${n}` : `udźwig +${S.hold}`, time: 0, cmd: ['push', v.i], once: 1 },
           0.5,
-          this.cartAct(v),
+          this.cartActs(v)[0],
         );
         continue;
       }
