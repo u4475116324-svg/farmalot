@@ -143,13 +143,13 @@ export class Grid {
     }
     return go;
   }
-  // co wykopie przycisk w budowaniu: [kabel albo rura, x, z]. Palec nie musi trafić co do kratki
+  // co wykopie przycisk w budowaniu: [kabel albo rura, x, z]. Palec nie musi trafić co do kratki, kursor i układanie rur tak
   digAt() {
     if (!this.build || !this.tc0 || this.pA) return null;
     const t = this.sel && this.sel[0] === 'Q' ? this.sel.slice(2) : '',
       [x, z] = this.tc0;
     if (t && !NETB[t]) return null;
-    for (const [i, j] of [[0, 0], ...N4]) {
+    for (const [i, j] of t || this.byMouse ? [[0, 0]] : [[0, 0], ...N4]) {
       const X = x + i,
         Z = z + j,
         p = this.at(X, Z);
@@ -158,7 +158,7 @@ export class Grid {
         if (!i && !j) return null;
         continue;
       }
-      const w = t ? (this.netAt(X, Z, t) ? t : null) : this.netAt(X, Z);
+      const w = t && this.netAt(X, Z, t) ? t : this.netAt(X, Z); // to, co mam w ręku, ma pierwszeństwo
       if (w) return [w, X, Z];
     }
     return null;

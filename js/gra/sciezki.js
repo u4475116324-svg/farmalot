@@ -178,12 +178,15 @@ export class Paths {
   pathPick(x, z) {
     const t = this.sel.slice(2);
     if (!this.pA) {
-      if (!this.pathOk(x, z, t) && !this.netAt(x, z, t))
+      // na położonej rurze albo kablu: wykopuję; nowy odcinek zaczyna się obok i sam się łączy
+      if (NETB[t] && this.netAt(x, z, t)) return this.t < (this.laidT || 0) ? undefined : this.send('netoff', t, x, z);
+      if (!this.pathOk(x, z, t))
         return this.app.toast(NETB[t] ? 'Tu się nie da. Wskaż inną kratkę.' : 'Tu nie zaczniesz ścieżki. Wybierz wolną kratkę.');
       this.pA = [x, z];
       this.app.toast('Początek zaznaczony. Wskaż koniec i naciśnij „Dotąd”.');
       return;
     }
+    this.laidT = this.t + 0.7; // podwójne kliknięcie nie wykopie tego, co właśnie ułożone
     if (NETB[t]) this.send('net', t, ...this.pA, x, z);
     else this.send('path', t, ...this.pA, x, z, (this.rot % 4) + 1);
     this.pA = null;

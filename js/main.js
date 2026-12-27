@@ -29,7 +29,7 @@ import { slot, unbox, homePart, MAXSLOT, slotKey } from './gra/dock.js';
 import { slug, lobby } from './siec/room-p2p.js';
 
 const UI = { n: 0 }; // ile razy zmieniło się coś na przyciskach i paskach
-const VER = '0.31.2',
+const VER = '0.31.3',
   $ = (id) => document.getElementById(id),
   cv = $('c'),
   // zmiana napisu albo widoczności każe telefonowi malować przycisk od nowa, więc ruszam stronę tylko wtedy, gdy coś się naprawdę zmienia
@@ -254,7 +254,7 @@ const app = {
       : 'Przesuń palcem po ekranie, żeby wybrać kratkę. Bez wyboru worek trafia przed ciebie.',
   buildHint: () =>
     matchMedia('(pointer: fine)').matches
-      ? 'Kursor wskazuje miejsce, lewy przycisk myszy stawia, R obraca, prawy kończy.'
+      ? 'Kursor wskazuje miejsce, lewy przycisk myszy stawia, R obraca, prawy kończy. Rurę i kabel prawy wykopuje.'
       : 'Przesuwaj palcem po ekranie, a potem naciśnij przycisk stawiania. Dwa palce obracają widok.',
   name: () => who.n || 'Gracz',
   color: () => who.c,
@@ -1060,8 +1060,14 @@ let moved = 0,
   ang = 0;
 cv.addEventListener('pointerdown', (e) => {
   if (e.pointerType === 'mouse') mouse = [e.clientX, e.clientY];
+  W.byMouse = e.pointerType === 'mouse';
   if (e.button === 2 && W.isGame && W.tg) return (W.tg = null);
-  if (e.button === 2 && W.isGame && W.build) return build();
+  if (e.button === 2 && W.isGame && W.build) {
+    // liczy się miejsce kliknięcia, a nie to sprzed klatki
+    pointAt(e.clientX, e.clientY);
+    W.tc0 = W.aim();
+    return W.pA || W.digAt() ? grab() : build();
+  }
   cv.setPointerCapture(e.pointerId);
   cv.focus({ preventScroll: true });
   if (W.isGame && W.build && e.pointerType !== 'mouse') {
@@ -1076,6 +1082,7 @@ cv.addEventListener('pointerdown', (e) => {
 });
 cv.addEventListener('pointermove', (e) => {
   if (e.pointerType === 'mouse') mouse = [e.clientX, e.clientY];
+  W.byMouse = e.pointerType === 'mouse';
   if (e.pointerId === S.id) return stickMove(e);
   const o = P.get(e.pointerId);
   if (e.pointerType === 'mouse' && W.isGame && (W.build || W.cellLoad()) && !(o && moved > 9)) pointAt(e.clientX, e.clientY);
@@ -1455,7 +1462,8 @@ function hud() {
     const n = (st.find((q) => q[0] === W.sel) || [0, 0])[1],
       P = W.sel && W.sel[0] === 'P',
       Q = W.sel && W.sel[0] === 'Q';
-    txt('mt', Q ? (W.pA ? 'Dotąd' : 'Odtąd') : P ? 'Wytycz' : 'Postaw');
+    const dg = Q && (W.digAt() || [])[0] === W.sel.slice(2);
+    txt('mt', dg ? 'Wykop' : Q ? (W.pA ? 'Dotąd' : 'Odtąd') : P ? 'Wytycz' : 'Postaw');
     txt(
       'ms',
       W.over && W.okPut && !Q
@@ -1463,9 +1471,11 @@ function hud() {
         : Q
           ? W.pA
             ? `kratek ${W.pvN}, masz ${n}`
-            : NETB[W.sel.slice(2)]
-              ? 'masz ' + n
-              : 'ścieżki'
+            : dg
+              ? 'odcinek'
+              : NETB[W.sel.slice(2)]
+                ? 'masz ' + n
+                : 'ścieżki'
           : n
             ? P
               ? 'plac'
@@ -1598,18 +1608,28 @@ function hud() {
         }),
       );
       L.scrollLeft = sx;
-      $('kitN').textContent = st.length
-        ? W.sel && W.sel[0] === 'Q'
-          ? NETB[W.sel.slice(2)]
-            ? SHOP['C:' + W.sel.slice(2)].n + ': wskaż początek i koniec. Na położonej: „Wykop”'
-            : 'Plan: ' +
-              SHOP['C:' + W.sel.slice(2)].n.toLowerCase() +
-              (W.rot % 4 === 3 ? ', cały plac od rogu do rogu' : `, szerokość ${(W.rot % 4) + 1}`)
-          : SHOP[W.sel]
-            ? SHOP[W.sel].n
-            : ''
-        : 'Nie masz czego postawić. Zamów plan budynku albo płot przy tablicy.';
     }
+    // opis nad listą zmienia się od razu, gdy kursor albo palec wejdzie na leżącą rurę
+    const nm = W.sel && W.sel[0] === 'Q' ? SHOP['C:' + W.sel.slice(2)].n : '',
+      dn = W.digAt(),
+      same = dn && W.sel === 'Q:' + dn[0],
+      what = dn && PARTS[dn[0]].n.toLowerCase();
+    txt(
+      'kitN',
+      dn
+        ? W.byMouse
+          ? `${same ? 'Kliknij' : 'Prawy przycisk myszy'}: wykopie żółty odcinek (${what})`
+          : `„Wykop” zabierze żółty odcinek (${what})`
+        : !st.length
+          ? 'Nie masz czego postawić. Zamów plan budynku albo płot przy tablicy.'
+          : nm && NETB[W.sel.slice(2)]
+            ? nm + (W.pA ? ': wskaż koniec' : ': wskaż początek i koniec')
+            : nm
+              ? 'Plan: ' + nm.toLowerCase() + (W.rot % 4 === 3 ? ', cały plac od rogu do rogu' : `, szerokość ${(W.rot % 4) + 1}`)
+              : SHOP[W.sel]
+                ? SHOP[W.sel].n
+                : '',
+    );
   }
 }
 let qSeen = null,
