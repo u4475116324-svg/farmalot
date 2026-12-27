@@ -27,7 +27,7 @@ import { slot, unbox, homePart, MAXSLOT, slotKey } from './gra/dock.js';
 import { slug, lobby } from './siec/room-p2p.js';
 
 const UI = { n: 0 }; // ile razy zmieniło się coś na przyciskach i paskach
-const VER = '0.29.1',
+const VER = '0.29.2',
   $ = (id) => document.getElementById(id),
   cv = $('c'),
   // zmiana napisu albo widoczności każe telefonowi malować przycisk od nowa, więc ruszam stronę tylko wtedy, gdy coś się naprawdę zmienia
@@ -1517,7 +1517,7 @@ function hud() {
   show('zm', !b);
   txt('zm', '×' + (Math.abs(goal.zoom - Math.round(goal.zoom)) < 0.06 ? Math.round(goal.zoom) : goal.zoom.toFixed(1).replace('.', ',')));
   const feedK = W.v.goods[W.fk] > 0 ? W.fk : FEED.find((q) => W.v.goods[q] > 0) || 'hay';
-  show('seed', !b && (sf || !!snackK) && !W.job);
+  show('seed', !b && (sf || !!snackK || W.auto === 'siew') && (!W.job || W.auto === 'siew'));
   if (snackK) iconBtn('seed', 'G:' + snackK, S.goods[snackK], 'Zjedz dla sił: ' + GOODS[snackK].n);
   else if (a && a.feed) iconBtn('seed', 'G:' + feedK, S.goods[feedK] || 0, 'Zmień karmę: ' + GOODS[feedK].n);
   else iconBtn('seed', 'N:' + seedKey(W.seed)[0], S.seeds[W.seed] || 0, 'Zmień nasiona: ' + seedName(W.seed) + klas(W.seed));

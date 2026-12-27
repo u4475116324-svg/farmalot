@@ -12,6 +12,7 @@ export const AUTO = {
   harv: 'plon',
   item: 'plon',
   apple: 'plon',
+  sow: 'siew',
   mow: 'siano',
   mine: 'skały',
   chop: 'drewno',
@@ -21,10 +22,11 @@ export const AUTO = {
   fix: 'naprawa',
   pave: 'ścieżka',
 };
-const HANDS = { harv: 1, item: 1, apple: 1, deliver: 1, work: 1, fix: 1, pave: 1 }, // to da się robić też gołymi rękami, tylko wolniej
+const HANDS = { sow: 1, harv: 1, item: 1, apple: 1, deliver: 1, work: 1, fix: 1, pave: 1 }, // to da się robić też gołymi rękami, tylko wolniej
   SITE = { budowa: 1, naprawa: 1, ścieżka: 1 }; // tu torba się opróżnia, a po robocie tryb sam się wyłącza
 const WORKS = {
     harv: 'harvest',
+    sow: 'sow',
     apple: 'apple',
     mow: 'mow',
     mine: 'mine',
@@ -113,6 +115,7 @@ export class Auto {
             add(['mow', x, z], x + 0.5, z + 0.5, k, null, 2.2);
         } else if (p.t === 'plot') {
           if (p.c && p.g >= 1 && near) add(['harv', x, z], x + 0.5, z + 0.5, k, null, 2.2);
+          if (!p.c && near && this.v.seeds[this.seed] > 0) add(['sow', x, z, this.seed], x + 0.5, z + 0.5, k, null, 2.2);
         } else if (p.t === 't_apple') {
           if ((p.g ?? 1) >= 1) add(['apple', x, z], x + 0.5, z + 0.5, k, null, 2.2);
         } else if (tree(p.t)) add(['chop', x, z], x + 0.5, z + 0.5, k, null, 2);
@@ -139,7 +142,7 @@ export class Auto {
       const k = c && AUTO[c[0]];
       if (k && this.autoList(k).length) return k;
     }
-    return ['plon', 'budowa', 'ścieżka'].find((k) => this.autoList(k).length) || null;
+    return ['plon', 'budowa', 'ścieżka', 'siew'].find((k) => this.autoList(k).length) || null;
   }
   autoFree() {
     return !(
@@ -177,7 +180,11 @@ export class Auto {
     if (!this.autoFree()) return;
     if ((this.auN = (this.auN || 0) - dt) > 0) return;
     this.auN = 0.15;
-    if (!SITE[this.auto] && this.tired()) {
+    if (this.auto === 'siew' && !(this.v.seeds[this.seed] > 0)) {
+      this.auto = null;
+      return this.app.toast('Auto wyłączone: skończyły się te nasiona. Zmień rodzaj albo zamów przy tablicy.');
+    }
+    if (!SITE[this.auto] && this.auto !== 'siew' && this.tired()) {
       this.auto = null;
       return this.app.toast('Auto wyłączone: więcej nie udźwigniesz. Odłóż coś do skrzyni, na paletę albo podstaw taczkę.');
     }
@@ -203,6 +210,7 @@ export class Auto {
       auto: 1,
       label: 'Auto',
       sub: '',
+      ...(this.auto === 'siew' ? { seed: 1 } : {}), // podczas siania nadal można zmienić nasiona
       tool: l[0].tool,
       time: l[0].time,
       x: l[0].x,
