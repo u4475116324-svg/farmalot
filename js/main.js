@@ -25,11 +25,12 @@ import { MINB } from './gra/silos.js';
 import { NETB } from './gra/instalacje.js';
 import { groundText } from './gra/grunt.js';
 import { offers, THEMES, WAY, XB, SNACK } from './gra/wild.js';
+import { known as znane, mine } from './siec/znajome.js';
 import { slot, unbox, homePart, MAXSLOT, slotKey } from './gra/dock.js';
 import { slug, lobby } from './siec/room-p2p.js';
 
 const UI = { n: 0 }; // ile razy zmieniło się coś na przyciskach i paskach
-const VER = '0.31.4',
+const VER = '0.32.0',
   $ = (id) => document.getElementById(id),
   cv = $('c'),
   // zmiana napisu albo widoczności każe telefonowi malować przycisk od nowa, więc ruszam stronę tylko wtedy, gdy coś się naprawdę zmienia
@@ -397,6 +398,38 @@ const app = {
       A.hidden = true;
       W.say('to', peer, 'Gospodarz na razie się nie zgodził. Grasz jako pomocnik.');
     };
+  },
+  sameRoom: (a, b) => slug(a) === slug(b),
+  // znajomy otworzył pokój: tuż po starcie gry dołączam od razu, a w trakcie pytam i odliczam
+  autoAsk(n, who) {
+    if (performance.now() < 25000) {
+      app.toast(`${who} gra. Dołączam do pokoju „${n}”…`);
+      return Promise.resolve(true);
+    }
+    const A = $('ask'),
+      Y = $('askY'),
+      N = $('askN');
+    return new Promise((ok) => {
+      let s = 12;
+      const end = (v) => {
+          clearInterval(t);
+          A.hidden = true;
+          Y.textContent = 'Zgoda';
+          ok(v);
+        },
+        put = () => (Y.textContent = `Dołącz (${s})`),
+        // na wyprawie i z otwartym oknem nie odlicza, żeby nic nie przerwać
+        t = setInterval(() => {
+          if (W.s.ex || openN || W.build || W.job) return;
+          if (--s <= 0) end(true);
+          else put();
+        }, 1000);
+      $('askT').textContent = `${who} otwiera pokój „${n}”. Dołączyć?`;
+      put();
+      Y.onclick = () => end(true);
+      N.onclick = () => end(false);
+      A.hidden = false;
+    });
   },
   enter(s, me) {
     app.joining = false;
@@ -2708,6 +2741,9 @@ function crew() {
     k = [
       net.auto,
       !!net.keep,
+      !!net.lk,
+      JSON.stringify(mine.o),
+      znane.l.map((r) => r.n + r.a).join(),
       net.msg,
       net.state,
       net.mode,
@@ -2726,11 +2762,15 @@ function crew() {
   if (net.state === 'rooms' && $('roB').parentNode !== $('p2p')) $('p2p').firstElementChild.after($('roB'));
   roleUi();
   show('inR', !!(net.mode && net.room && net.room.p2p));
-  $('inK').textContent =
-    'Po odświeżeniu ' + (net.mode === 'h' ? 'otwórz pokój ponownie' : 'dołącz ponownie') + ': ' + (net.keep ? 'tak' : 'nie');
+  if (net.mode && net.info) {
+    const on = net.mode === 'h' ? mine.here() && app.sameRoom(mine.o.n, net.info.n) : !!(znane.get(net.info.n) || {}).a;
+    $('inK').textContent =
+      (net.mode === 'h' ? 'Otwieraj ten pokój sam przy starcie gry: ' : 'Dołączaj tu sam, gdy gospodarz gra: ') + (on ? 'tak' : 'nie');
+    $('inK').setAttribute('aria-pressed', on);
+  }
   show('ceGo', !OWN && (net.state !== 'rooms' || !!net.mode));
   if (net.state === 'rooms' && !net.mode) {
-    $('rGo').textContent = net.trying || net.auto ? 'Przerwij' : pH ? 'Otwórz pokój' : 'Dołącz';
+    $('rGo').textContent = (net.trying && !net.lk) || net.auto ? 'Przerwij' : pH ? 'Otwórz pokój' : 'Dołącz';
     roomList();
   }
   if (net.info && net.mode)
@@ -2845,6 +2885,7 @@ try {
   /* nic */
 }
 let pH = false,
+  pAuto = mine.here(),
   rMax = 4,
   listed = false,
   lob = null,
@@ -2864,6 +2905,8 @@ const p2pUi = () => {
   show('pX', pH);
   $('rPl').textContent = pH ? 'Hasło (podasz je znajomym)' : 'Hasło, jeśli pokój je ma';
   $('rM').textContent = rMax;
+  $('rA').textContent = 'Otwieraj sam przy starcie gry: ' + (pAuto ? 'tak' : 'nie');
+  $('rA').setAttribute('aria-pressed', pAuto);
   $('rL').textContent = 'Pokaż na liście pokoi: ' + (listed ? 'tak' : 'nie');
   $('rGo').textContent = pH ? 'Otwórz pokój' : 'Dołącz';
   crewKey = '';
@@ -2872,8 +2915,20 @@ $('pJ').onclick = () => {
   pH = false;
   p2pUi();
 };
+$('rA').onclick = () => {
+  pAuto = !pAuto;
+  if (!pAuto && mine.here()) mine.set(null);
+  p2pUi();
+};
 $('pH').onclick = () => {
   pH = true;
+  const o = mine.here() && mine.o;
+  if (o && !$('rN').value.trim()) {
+    $('rN').value = o.n;
+    $('rP').value = o.p || '';
+    rMax = o.max || 4;
+    listed = !!o.l;
+  }
   p2pUi();
 };
 $('rMm').onclick = () => {
@@ -2888,7 +2943,8 @@ $('rL').onclick = () => {
   listed = !listed;
   p2pUi();
 };
-$('rGo').onclick = () => {
+$('rGo').onclick = async () => {
+  await net.calm();
   const n = $('rN').value.trim(),
     p = $('rP').value;
   if (!pH && W.isGame && W.auth) W.save();
@@ -2904,11 +2960,25 @@ $('rGo').onclick = () => {
   }
   if (pH) {
     if (id !== 'gra') load('gra');
+    net.noHost = 0;
+    if (pAuto) mine.set({ n, p, max: rMax, l: listed ? 1 : 0, s: slot.cur });
+    else if (mine.here()) mine.set(null);
     net.openRoom(n, p, rMax, listed);
   } else net.joinRoom(n, p);
 };
 $('inK').onclick = () => {
-  net.stay(!net.keep);
+  const i = net.info;
+  if (!i) return;
+  if (net.mode === 'h') {
+    const on = !(mine.here() && app.sameRoom(mine.o.n, i.n));
+    net.autoHost(on);
+    pAuto = on;
+    app.toast(on ? 'Pokój otworzy się sam za każdym razem, gdy włączysz grę na tej wyspie.' : 'Pokój będziesz otwierać ręcznie.');
+  } else {
+    const on = !(znane.get(i.n) || {}).a;
+    znane.auto(i.n, on);
+    app.toast(on ? 'Gdy gospodarz będzie grał, gra dołączy sama.' : 'Do tego pokoju będziesz dołączać ręcznie.');
+  }
   crewKey = '';
   crew();
 };
@@ -2922,10 +2992,45 @@ $('inC').onclick = async () => {
     app.toast(t);
   }
 };
+// pokoje, w których już grałem: dołączenie jednym dotknięciem i samodołączanie
+function knownList(L) {
+  if (!znane.l.length) return;
+  L.append(el('p', '', 'Grałeś już tutaj:'));
+  for (const r of znane.l) {
+    const e = el('div', 'peer room'),
+      t = el('span', '', r.n),
+      j = el('button', 'one1', 'Dołącz'),
+      a = el('button', 'one1 aj', 'Dołączaj sam: ' + (r.a ? 'tak' : 'nie')),
+      x = el('button', 'one1 aj', 'Zapomnij');
+    if (r.who) t.append(el('small', '', 'gospodarz: ' + r.who));
+    a.setAttribute('aria-pressed', !!r.a);
+    j.onclick = async () => {
+      if ((net.trying && !net.lk) || net.auto) return;
+      $('rN').value = r.n;
+      $('rP').value = r.p || '';
+      net.role = r.r || net.role;
+      $('rGo').click();
+    };
+    a.onclick = () => {
+      znane.auto(r.n, !r.a);
+      if (r.a && net.skip) net.skip.delete(slug(r.n));
+      crewKey = '';
+      if (r.a) net.autoStart();
+    };
+    x.onclick = () => {
+      znane.drop(r.n);
+      crewKey = '';
+    };
+    e.append(t, j, a, x);
+    L.append(e);
+  }
+}
 function roomList() {
   const L = $('pL');
   L.replaceChildren();
+  $('pK').replaceChildren();
   if (pH) return;
+  knownList($('pK'));
   if (!lob) {
     const b = el('button', 'one1 wide', 'Pokaż listę otwartych pokoi');
     b.onclick = async () => {
@@ -2958,6 +3063,8 @@ function roomList() {
 
 $('ceGo').onclick = () => {
   if (net.mode) net.forget();
+  if (net.mode === 'h') net.noHost = 1;
+  else if (net.mode === 'g' && net.info) net.skipRoom(net.info.n);
   if (net.mode) net.leave(net.mode === 'h' ? 'Wyspa zamknięta dla innych.' : 'Wracasz na swoją wyspę.');
   else {
     if (id !== 'gra') load('gra');
@@ -3382,7 +3489,7 @@ async function boot() {
       $('rN').value = n;
       openSheet('crew');
       app.toast('Zaproszenie do pokoju „' + n + '”. Wpisz imię i hasło, jeśli jest.');
-    }
+    } else net.autoStart();
   });
   if (OWN && !who.n) openSheet('crew');
   if (window.__manual)

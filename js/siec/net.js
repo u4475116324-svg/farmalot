@@ -1,6 +1,8 @@
 // Wspólna gra przez pokój strony. Gospodarz liczy świat; goście wpisują polecenia we własną obecność, więc żadne nie ginie.
 import { wsRoom } from './room-ws.js';
 import { canP2p, p2pRoom, lobby } from './room-p2p.js';
+import { known, mine, AutoRooms } from './znajome.js';
+import { slot } from '../gra/dock.js';
 
 const ST = [
     'coins',
@@ -103,8 +105,9 @@ export class Net {
     if (this.auto === id) {
       this.auto = 0;
       if (!this.mode) {
-        this.msg = 'Gospodarz się nie pojawił. Dołącz ręcznie, gdy wróci.';
+        this.msg = 'Gospodarz się nie pojawił.';
         this.app.netUi();
+        this.autoStart();
       }
     }
   }
@@ -169,11 +172,12 @@ export class Net {
     };
     if (this.mode === 'h' || !this.trying || !T[code]) return;
     if (code === 'peer-connect-failed') {
+      if (this.lk) return;
       this.msg = T[code];
       this.app.netUi();
     } else {
       if (code === 'decrypt-failed') this.forget();
-      this.quit(T[code]);
+      this.quit(this.lk ? '' : T[code]); // przy zaglądaniu w tle bez komunikatów
     }
   }
   drop() {
@@ -218,6 +222,7 @@ export class Net {
     this.start(this.app.world());
     this.info = { n: name, pass, max, l: listed };
     this.stay(true);
+    if (mine.o && this.app.sameRoom(mine.o.n, name)) this.autoHost(true); // nowe hasło albo liczba miejsc
     if (listed) {
       const l = await lobby(() => {});
       this.ad = () =>
@@ -226,10 +231,16 @@ export class Net {
     }
     this.app.netUi();
   }
-  async joinRoom(name, pass, quiet) {
+  // mój pokój otwierany sam przy starcie gry
+  autoHost(on) {
+    const i = this.info;
+    mine.set(on && i ? { n: i.n, p: i.pass || '', max: i.max || 4, l: i.l ? 1 : 0, s: slot.cur } : null);
+  }
+  // quiet: 1 czekam na gospodarza po zerwaniu, 2 zaglądam w tle i nic o tym nie mówię
+  async joinRoom(name, pass, quiet, sec = 25) {
     this.trying = 1;
-    this.app.joining = true;
-    this.msg = quiet ? `Czekam na gospodarza pokoju „${name}”…` : 'Szukam pokoju…';
+    this.app.joining = quiet !== 2;
+    this.msg = quiet === 2 ? '' : quiet ? `Czekam na gospodarza pokoju „${name}”…` : 'Szukam pokoju…';
     this.app.netUi();
     await this.dp;
     if (!this.trying) return;
@@ -240,19 +251,31 @@ export class Net {
     }
     this.attach();
     const R = this.room;
-    for (let i = 0; i < 125; i++) {
+    for (let i = 0; i < sec * 5; i++) {
       await new Promise((r) => setTimeout(r, 200));
       if (this.room !== R || !this.trying) return;
       const h = this.open()[0];
       if (h) {
+        if (quiet === 2) {
+          const ok = await this.app.autoAsk(name, this.label(h));
+          if (this.room !== R || !this.trying) return;
+          if (!ok) {
+            this.skipRoom(name);
+            return this.quit('');
+          }
+          this.app.joining = true;
+          this.lk = 0;
+        }
         this.trying = 0;
         this.msg = '';
+        known.add(name, pass, this.role, this.label(h));
         this.info = { n: name, pass };
         this.join(h.peer);
         this.stay(true);
         return;
       }
     }
+    if (quiet === 2) return this.quit('');
     if (quiet) {
       this.quit('');
       this.msg = `Czekam na gospodarza pokoju „${name}”…`;
@@ -368,6 +391,7 @@ export class Net {
     if (d.bye) {
       this.forget();
       this.leave('Gospodarz zamknął pokój. Wracasz na swoją wyspę.');
+      setTimeout(() => this.autoStart(), 5000);
       return;
     }
     if (this.app.joining) return;
@@ -762,4 +786,8 @@ export class Net {
     this.ab = (this.ab || 0) + 1;
     for (let i = 0; i < a.length; i += 20) this.emit('w', { a2: [this.ab, i, a.length, a.slice(i, i + 20)] });
   }
+}
+{
+  const { constructor: _, ...d } = Object.getOwnPropertyDescriptors(AutoRooms.prototype);
+  Object.defineProperties(Net.prototype, d);
 }

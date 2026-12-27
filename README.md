@@ -10,7 +10,9 @@ Prototyp gry o uprawie, hodowli i budowaniu gospodarstwa na wyspach. Widok izome
 2. Gospodarz wybiera **Załóż pokój**, podaje nazwę, hasło (może być puste) i liczbę miejsc.
 3. **Skopiuj zaproszenie** daje link do pokoju. Hasło wyślij osobno.
 4. Pozostali otwierają link, wpisują hasło i klikają **Dołącz**.
-5. Po odświeżeniu strony gospodarz sam otwiera pokój ponownie, a goście sami do niego wracają (czekają do 15 minut). Wyłączysz to w oknie pokoju. Nazwa i hasło pokoju są wtedy zapamiętane w tej przeglądarce.
+5. Po odświeżeniu strony gospodarz sam otwiera pokój ponownie, a goście sami do niego wracają (czekają do 15 minut). Nazwa i hasło pokoju są wtedy zapamiętane w tej przeglądarce.
+6. **Pokój otwierany sam:** gospodarz może włączyć „Otwieraj ten pokój sam przy starcie gry”. Od tej pory wystarczy, że włączy grę na tej wyspie. „Zamknij pokój” działa do następnego uruchomienia gry.
+7. **Dołączanie samo:** gra pamięta pokoje, w których już grałeś. Przy każdym możesz włączyć „Dołączaj sam”. Gdy włączysz grę, a gospodarz gra, dołączysz od razu. Gdy grasz już u siebie, gra zapyta i odliczy 12 sekund. Sprawdza to w tle mniej więcej co 40 sekund, tylko gdy gra jest na wierzchu.
 
 Pokój działa, dopóki gospodarz ma grę otwartą i na wierzchu. Gospodarzem najlepiej niech będzie ktoś na komputerze, bo telefon usypia grę po zgaszeniu ekranu.
 

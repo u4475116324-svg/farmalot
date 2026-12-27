@@ -13,7 +13,7 @@ Gra to zwykłe moduły JavaScript i Three.js. Nie ma kroku budowania: to, co le�
 | `js/gra/` | zasady i świat gry, patrz niżej |
 | `js/grafika/` | `engine.js` światło i materiały, `models.js`, `buildings.js`, `fauna.js`, `vehicles.js` modele, `linka.js` fizyka liny, `scenes.js` podstawa sceny |
 | `js/okna/` | większe okna wydzielone z `main.js`: `zwierze.js` badanie zwierzęcia, `stado.js` lista z filtrami dla stada i gabinetu |
-| `js/siec/` | `net.js` gospodarz i goście, `room-p2p.js` pokoje przez internet, `room-ws.js` własny serwer |
+| `js/siec/` | `net.js` gospodarz i goście, `room-p2p.js` pokoje przez internet, `znajome.js` zapamiętane pokoje, dołączanie i otwieranie samo (`autoStart`), `room-ws.js` własny serwer |
 | `js/testowe/` | rzeczy tylko dla testów, dziś sam klucz testowy |
 | `lib/` | Three.js i Trystero z licencjami |
 | `narzedzia/` | wydania i liczenie szans |
