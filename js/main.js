@@ -18,7 +18,7 @@ import { stado } from './okna/stado.js';
 import { budynek } from './okna/budynek.js';
 import { plant, seedKey, seedName, seedClass, qClass } from './genetyka/plants.js';
 import { check } from './genetyka/cert.js';
-import { light, paint, smoothKey, gloom, forecast } from './gra/time.js';
+import { light, paint, smoothKey, gloom, forecast, sunPath } from './gra/time.js';
 import * as TEST from './testowe/klucz.js';
 import { KINDS4, bulk } from './gra/magazyn.js';
 import { MINB } from './gra/silos.js';
@@ -27,7 +27,7 @@ import { slot, unbox, homePart, MAXSLOT, slotKey } from './gra/dock.js';
 import { slug, lobby } from './siec/room-p2p.js';
 
 const UI = { n: 0 }; // ile razy zmieniło się coś na przyciskach i paskach
-const VER = '0.26.0',
+const VER = '0.27.0',
   $ = (id) => document.getElementById(id),
   cv = $('c'),
   // zmiana napisu albo widoczności każe telefonowi malować przycisk od nowa, więc ruszam stronę tylko wtedy, gdy coś się naprawdę zmienia
@@ -245,6 +245,10 @@ const app = {
     return H;
   },
   world: () => W,
+  buildHint: () =>
+    matchMedia('(pointer: fine)').matches
+      ? 'Kursor wskazuje miejsce, lewy przycisk myszy stawia, R obraca, prawy kończy.'
+      : 'Przesuwaj palcem po ekranie, a potem naciśnij przycisk stawiania. Dwa palce obracają widok.',
   name: () => who.n || 'Gracz',
   color: () => who.c,
   coins(n) {
@@ -808,19 +812,28 @@ function lit() {
     l.intensity = H.lamp;
     l.visible = H.lamp > 0.05;
   }
-  const a = yaw0 - H.az * 1.9 - 0.2,
-    c = Math.cos(H.el);
-  sv.set(Math.sin(a) * c, Math.sin(H.el), Math.cos(a) * c);
-  sr.set(0, 1, 0).cross(sv).normalize();
-  su.crossVectors(sv, sr);
   water.u.deep.value.copy(H.deep);
   water.u.shal.value.copy(H.shal);
   water.u.foam.value.copy(H.foam);
   water.u.shade.value = H.shade;
-  const k = Math.min(1.5, 0.75 / Math.tan(H.el));
-  water.u.sun.value.set(-Math.sin(a) * k, -Math.cos(a) * k);
   scene.background = H.deep;
+  sunAim(W && W.isGame ? null : [H.az, H.el]);
   shade();
+}
+// kierunek słońca: w grze płynnie goni za porą dnia, więc cienie wędrują, a nie skaczą
+const SA = { a: null, e: 0, x: 0, z: 0 };
+function sunAim(at, dt = 0) {
+  const [az, el] = at || sunPath(W.ck, sunny),
+    k = SA.a === null || at ? 1 : 1 - Math.exp(-dt * 1.2);
+  SA.a = SA.a === null ? az : lerp(SA.a, az, k);
+  SA.e = lerp(SA.e, el, k);
+  const a = yaw0 - SA.a * 1.9 - 0.2,
+    c = Math.cos(SA.e),
+    q = Math.min(1.5, 0.75 / Math.tan(SA.e));
+  sv.set(Math.sin(a) * c, Math.sin(SA.e), Math.cos(a) * c);
+  sr.set(0, 1, 0).cross(sv).normalize();
+  su.crossVectors(sv, sr);
+  water.u.sun.value.set(-Math.sin(a) * q, -Math.cos(a) * q);
 }
 function shade() {
   // cień idzie za graczem, przesuwany o całe teksele, żeby krawędzie nie drgały
@@ -828,9 +841,14 @@ function shade() {
   const g = W.isGame,
     R = g ? Math.round(clamp(23 / view.zoom, 14, 34)) : Math.max(W.view.w, W.view.h) * 0.62;
   sc.set(g ? view.x : W.view.x, 0, g ? view.z : W.view.z);
+  // siatka teksli jest zaczepiona blisko widoku: gdy słońce się obraca, krawędzie cieni przesuwają się gładko
+  if (Math.hypot(sc.x - SA.x, sc.z - SA.z) > 12) {
+    SA.x = Math.round(sc.x);
+    SA.z = Math.round(sc.z);
+  }
   const e = (2 * R) / sun.shadow.mapSize.x,
-    a = sc.dot(sr),
-    b = sc.dot(su);
+    a = (sc.x - SA.x) * sr.x + (sc.z - SA.z) * sr.z,
+    b = (sc.x - SA.x) * su.x + (sc.z - SA.z) * su.z;
   sc.addScaledVector(sr, Math.round(a / e) * e - a).addScaledVector(su, Math.round(b / e) * e - b);
   sun.target.position.copy(sc);
   sun.position.copy(sc).addScaledVector(sv, 60);
@@ -999,15 +1017,35 @@ function aimAt(x, y) {
   ray.setFromCamera(new THREE.Vector2((x / w) * 2 - 1, 1 - (y / h) * 2), cam);
   if (ray.ray.intersectPlane(pl, hit)) W.aimAt(hit.x, hit.z);
 }
+// budowanie: punkt na ziemi pod kursorem i przesunięcie palca przeliczone na ziemię
+const ground = (x, y) => {
+  ray.setFromCamera(new THREE.Vector2((x / w) * 2 - 1, 1 - (y / h) * 2), cam);
+  return ray.ray.intersectPlane(pl, hit) ? [hit.x, hit.z] : null;
+};
+const pointAt = (x, y) => {
+  const q = ground(x, y);
+  if (q) W.point(...q);
+};
+const slideBy = (x, y, dx, dy) => {
+  const a = ground(x - dx, y - dy),
+    b = ground(x, y);
+  if (a && b) W.dragPut(b[0] - a[0], b[1] - a[1]);
+};
 let moved = 0,
   pinch = 0,
   ang = 0;
 cv.addEventListener('pointerdown', (e) => {
   if (e.pointerType === 'mouse') mouse = [e.clientX, e.clientY];
   if (e.button === 2 && W.isGame && W.tg) return (W.tg = null);
+  if (e.button === 2 && W.isGame && W.build) return build();
   cv.setPointerCapture(e.pointerId);
   cv.focus({ preventScroll: true });
-  if (S.id === null && e.pointerType !== 'mouse' && e.clientX < w * 0.46 && e.clientY > h * 0.42) return stickOn(e);
+  if (W.isGame && W.build && e.pointerType !== 'mouse') {
+    // w budowaniu cały ekran poza samą gałką służy do przesuwania tego, co stawiasz
+    const b = stick.getBoundingClientRect(),
+      R = b.width / 2;
+    if (S.id === null && Math.hypot(e.clientX - b.left - R, e.clientY - b.top - R) < R * 1.25) return stickOn(e);
+  } else if (S.id === null && e.pointerType !== 'mouse' && e.clientX < w * 0.46 && e.clientY > h * 0.42) return stickOn(e);
   P.set(e.pointerId, [e.clientX, e.clientY]);
   moved = P.size === 1 ? 0 : 99;
   pinch = 0;
@@ -1016,6 +1054,7 @@ cv.addEventListener('pointermove', (e) => {
   if (e.pointerType === 'mouse') mouse = [e.clientX, e.clientY];
   if (e.pointerId === S.id) return stickMove(e);
   const o = P.get(e.pointerId);
+  if (e.pointerType === 'mouse' && W.isGame && W.build && !(o && moved > 9)) pointAt(e.clientX, e.clientY);
   if (!o) return;
   const dx = e.clientX - o[0],
     dy = e.clientY - o[1];
@@ -1023,6 +1062,10 @@ cv.addEventListener('pointermove', (e) => {
   o[1] = e.clientY;
   moved += Math.abs(dx) + Math.abs(dy);
   if (P.size === 1) {
+    if (W.isGame && W.build && e.pointerType !== 'mouse') {
+      if (moved > 6) slideBy(e.clientX, e.clientY, dx, dy);
+      return;
+    }
     if (moved > 9) goal.yaw = view.yaw -= dx * 0.0065;
     return;
   }
@@ -1111,11 +1154,9 @@ let cardA = null,
 function tap(x, y) {
   show('card', false);
   if (W.isGame && W.build) {
-    ray.setFromCamera(new THREE.Vector2((x / w) * 2 - 1, 1 - (y / h) * 2), cam);
-    if (ray.ray.intersectPlane(pl, hit)) {
-      const m = W.me.G.position;
-      if (Math.hypot(hit.x - m.x, hit.z - m.z) < 14 && W.sel && 'CQ'.includes(W.sel[0])) W.place(Math.floor(hit.x), Math.floor(hit.z));
-    }
+    // palec tylko wskazuje miejsce, stawia przycisk; kliknięcie myszą stawia od razu
+    pointAt(x, y);
+    if (mouse && W.sel) W.place(...W.aim());
     return;
   }
   if (W.isGame && W.tg) {
@@ -1592,12 +1633,48 @@ function arrows() {
 
 /* ---------- okna ---------- */
 const LOW = ['insp', 'flock', 'box', 'bags', 'bud']; // przy tych oknach komunikat jest na dole, żeby nie zasłaniał treści
-const SHEETS = ['insp', 'box', 'klucz', 'exp', 'flock', 'isl', 'save', 'shop', 'sell', 'craft', 'bud', 'bags', 'crew', 'menu', 'pom'];
+const SHEETS = [
+  'insp',
+  'box',
+  'klucz',
+  'exp',
+  'flock',
+  'isl',
+  'save',
+  'shop',
+  'sell',
+  'craft',
+  'bud',
+  'bags',
+  'crew',
+  'menu',
+  'ust',
+  'jak',
+  'pom',
+];
 let cart = {},
   cat = '',
   openN = null;
+// okna otwarte z menu mają strzałkę powrotu, a otwarte wprost z gry nie
+const PARENT = { flock: 'menu', crew: 'menu', isl: 'menu', save: 'menu', ust: 'menu', jak: 'menu', klucz: 'ust' };
+let viaMenu = false;
+function goBack(n, from) {
+  if (n !== from) viaMenu = !!n && (from === PARENT[n] || (viaMenu && PARENT[from] === n));
+  if (!PARENT[n]) return;
+  const H = $(n).querySelector('header');
+  let b = H.querySelector('.bk');
+  if (!b) {
+    b = el('button', 'bk');
+    b.setAttribute('aria-label', 'Wróć do menu');
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg>';
+    b.onclick = () => openSheet(PARENT[n]);
+    H.prepend(b);
+  }
+  b.hidden = !viaMenu;
+}
 function openSheet(n, arg) {
   closePick();
+  goBack(n, openN);
   openN = n;
   for (const s of SHEETS) show(s, s === n);
   show('veil', !!n);
@@ -1606,7 +1683,7 @@ function openSheet(n, arg) {
   for (const k in KEY) delete KEY[k];
   stickOff();
   release();
-  if (n === 'menu') lvText();
+  if (n === 'ust') lvText();
   if (n === 'shop') {
     cart = {};
     cat ||= 'Narzędzia';
@@ -1630,7 +1707,7 @@ function openSheet(n, arg) {
   if (n === 'save') copies();
   if (n === 'save') $('svT').value = W.isGame && W.auth ? JSON.stringify(W.dump(false)) : '';
   if (n === 'klucz') keyUi('');
-  if (n === 'menu') show('tkB', TEST.MOZNA);
+  if (n === 'ust') show('tkB', TEST.MOZNA);
   if (n === 'menu') show('exB', W.isGame && W.me.G.position.x > XB);
   if (n === 'exp') exped();
   if (n === 'flock') herd.open(arg || 'flock');
@@ -1644,6 +1721,9 @@ function openSheet(n, arg) {
 // okna zamyka tylko krzyżyk (albo Esc), dotknięcie tła nic nie robi
 document.querySelectorAll('[data-close]').forEach((b) => (b.onclick = () => openSheet(null)));
 $('menuB').onclick = () => openSheet('menu');
+$('meU').onclick = () => openSheet('ust');
+$('meJ').onclick = () => openSheet('jak');
+$('meC').onclick = () => openSheet('crew');
 $('bag').onclick = () => openSheet('bags');
 $('team').onclick = () => openSheet('crew');
 $('shut').onclick = () => show('card', false);
@@ -1856,7 +1936,7 @@ $('seGo').onclick = () => {
 function craft() {
   const pa = Object.entries(PASZE).filter((q) => q[1].a),
     l = Object.entries(TOOLS).filter((q) => q[1].craft);
-  icons(['M:pallet', ...Object.keys(PATHS).map((k) => 'C:' + k), ...l.map((q) => 'T:' + q[0]), ...pa.map((q) => 'F:' + q[0])]);
+  icons(['M:pallet', 'M:ladder', ...Object.keys(PATHS).map((k) => 'C:' + k), ...l.map((q) => 'T:' + q[0]), ...pa.map((q) => 'F:' + q[0])]);
   $('crL').replaceChildren(
     el('h3', '', 'Pasze'),
     ...pa.map(([k, f]) => {
@@ -1889,6 +1969,15 @@ function craft() {
         el('em', '', `drewno ${W.v.mat.wood || 0} z 3`),
         b,
       );
+    })(),
+    (() => {
+      const b = el('button', 'one1', 'Zrób');
+      b.disabled = (W.v.mat.wood || 0) < 6;
+      b.onclick = () => {
+        W.send('mklad');
+        setTimeout(craft, W.auth ? 0 : 350);
+      };
+      return row(pic('M:ladder'), 'Drabina', MATS.ladder.d, el('em', '', `drewno ${W.v.mat.wood || 0} z 6`), b);
     })(),
     el('h3', '', 'Ścieżki'),
     ...Object.entries(PATHS).map(([k, p]) => {
@@ -3010,6 +3099,7 @@ function step(dt) {
   view.zoom = lerp(view.zoom, goal.zoom, k);
   aim();
   runCut(W, cam, dir, base / view.zoom / 2, dt, cutV);
+  if (W.isGame) sunAim(null, dt);
   shade();
   lampT -= dt;
   if (lampT < 0) {

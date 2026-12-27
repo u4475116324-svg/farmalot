@@ -4,7 +4,7 @@
 // Metody trafiają do klasy Game (patrz game.js).
 import { GOODS, MATS, FEED } from '../dane/data.js';
 import { PARTS, SHOP, cargo } from '../dane/parts.js';
-import { VEH, bigbag, bale, heap, sackG } from '../grafika/vehicles.js';
+import { VEH, bigbag, bale, heap, sackG, ladder } from '../grafika/vehicles.js';
 import * as BL from '../grafika/buildings.js';
 import * as THREE from 'three';
 import { Kit, clamp, lerp } from '../grafika/engine.js';
@@ -12,6 +12,7 @@ import { pallet } from '../grafika/models.js';
 import { FL, inc, key, SPOTS } from './wspolne.js';
 import { bulk, stPut, SIZE } from './magazyn.js';
 import { sizeOf, isEmpty } from './worki.js';
+import { sackCap, LAD } from './stosy.js';
 import { qClass } from '../genetyka/plants.js';
 
 const LT = ['goods', 'seeds', 'mat', 'inv', 'tools', 'plans'],
@@ -24,7 +25,8 @@ const num = (v, d = 0) => (Number.isFinite(+v) ? +v : d);
 // sprawdza ładunek z zapisu albo od gościa
 export function cleanLoad(b) {
   const o = { x: num(b.x), z: num(b.z), on: typeof b.on === 'string' ? b.on : null };
-  if (b.y > 0) o.y = clamp(num(b.y), 0, 3);
+  if (b.y > 0) o.y = clamp(num(b.y), 0, 4);
+  if (b.ty === 'sack' && b.o) o.o = b.o === 2 ? 2 : 1;
   if (b.ty === 'pal' || b.ty === 'sack') {
     o.ty = b.ty;
     o.l = (Array.isArray(b.l) ? b.l : [])
@@ -36,6 +38,7 @@ export function cleanLoad(b) {
     o.lk = typeof b.lk === 'string' && (b.lk === 'box' || SHOP[b.lk]) ? b.lk : 'box';
     return o;
   }
+  if (b.ty === 'lad') return { ...o, y: undefined, ty: 'lad', l: [], a: clamp(b.a | 0, 0, 7) };
   if (!GOODS[b.k]) return null;
   if (b.ty === 'bale' || b.ty === 'heap') o.ty = b.ty;
   o.k = b.k;
@@ -59,21 +62,24 @@ const partName = ([t, k]) =>
           ? PARTS[k]?.n.toLowerCase()
           : 'narzędzia';
 export const loadKind = (b) =>
-  b.ty === 'bale'
-    ? b.w
-      ? 'balot w folii'
-      : 'balot'
-    : b.ty === 'pal'
-      ? b.e > 1
-        ? 'stos palet'
-        : 'paleta'
-      : b.ty === 'heap'
-        ? 'hałda'
-        : b.ty === 'sack'
-          ? 'worek'
-          : 'big bag';
+  b.ty === 'lad'
+    ? 'drabina'
+    : b.ty === 'bale'
+      ? b.w
+        ? 'balot w folii'
+        : 'balot'
+      : b.ty === 'pal'
+        ? b.e > 1
+          ? 'stos palet'
+          : 'paleta'
+        : b.ty === 'heap'
+          ? 'hałda'
+          : b.ty === 'sack'
+            ? 'worek'
+            : 'big bag';
 export const loadName = (b) => {
   const l = stuff(b);
+  if (b.ty === 'lad') return 'drabina';
   if (!l.length) return b.e > 1 ? `stos palet: ${b.e}` : 'pusta paleta';
   return `${loadKind(b)}: ${partName(l[0])} ${l[0][2]}${l.length > 1 ? ' i inne' : ''}`;
 };
@@ -253,6 +259,7 @@ export class Loads {
   // po wyjęciu czegoś: pusty worek, balot i big bag znikają, a paleta zostaje
   trimLoad(b) {
     if (b.ty === 'pal') this.relook(b);
+    else if (b.ty === 'lad') return;
     else if (b.l ? !b.l.length : b.n <= 0) this.dropLoad(b);
     this.settle();
   }
@@ -275,12 +282,14 @@ export class Loads {
   c_bag(pl, i) {
     const b = this.onTop(this.bag(i)),
       L = this.lifter(pl);
-    if (!b || !L || b.ty === 'heap' || (!L[1] && b.ty !== 'bale' && b.ty !== 'sack') || !this.roomOn(L[0], b)) return;
+    if (!b || !L || b.ty === 'heap' || (!L[1] && b.ty !== 'bale' && b.ty !== 'sack' && b.ty !== 'lad') || !this.roomOn(L[0], b)) return;
     if (b.on && !(b.on[0] === 'v' && VEH[this.veh(+b.on.slice(1))?.t]?.cap > 1)) return;
     const [x, z] = this.where(b);
     if (Math.hypot(x - pl.x, z - pl.z) > 4.5) return;
+    if (!L[1] && (b.y || 0) > pl.y + 1.4) return this.say('to', pl.id, 'Za wysoko. Podstaw drabinę albo wejdź po workach.');
     b.on = L[0];
     delete b.y;
+    delete b.o;
     this.settle();
     this.tx('g');
   }
@@ -317,6 +326,14 @@ export class Loads {
   c_bagdown(pl, i, x, z) {
     const b = this.bag(i);
     if (!b || !b.on || Math.hypot(x - pl.x, z - pl.z) > 4) return;
+    if (b.ty === 'lad') {
+      if (!this.putLadder(b, pl)) this.say('to', pl.id, 'Drabina się tu nie zmieści. Cofnij się albo stań obok.');
+      return;
+    }
+    if (b.ty === 'sack' && this.stackSack(b, x, z, pl.r, pl.y)) {
+      b.tf = this.t + 0.3;
+      return;
+    }
     const from = b.on,
       up = this.stackAt(b, x, z, from[0] === 'p' || VEH[this.veh(+from.slice(1))?.t]?.push);
     if (!up && b.ty !== 'sack') {
@@ -367,6 +384,7 @@ export class Loads {
     if (!b || !b.on || !v || v.bk || !(VEH[v.t].cap > 0) || this.used(t) + sizeOf(b) > VEH[v.t].cap) return;
     b.on = 'v' + t;
     delete b.y;
+    delete b.o;
     this.tx('g');
   }
   // ile gracz jeszcze udźwignie
@@ -717,14 +735,16 @@ export class Loads {
   scanLoad(b, x, z, o = {}) {
     const s = loadKind(b),
       A = { x, z, once: 1 },
+      row = b.ty === 'sack' ? this.rowSpot(b, x, z, this.look, this.gy) : null,
       dn = {
         ...A,
-        label: this.stackAt(b, x, z, !!o.hand) ? 'Na stos' : 'Odłóż',
-        sub: s,
+        label: (row ? row[4] > 1 : this.stackAt(b, x, z, !!o.hand)) ? 'Na stos' : 'Odłóż',
+        sub: row && row[4] > 1 ? `worek ${row[4]} z ${this.highAt(row[0], row[1])}` : s,
         time: 0.5,
         cmd: ['bagdown', b.i, x, z],
       },
       on = b.on;
+    if (b.ty === 'lad' && o.hand) return [{ ...dn, label: 'Postaw', sub: 'drabina' }, null];
     if (this.atSale(o.sale || 4.5) && this.loadValue(b)) return [{ ...A, label: 'Sprzedaj', sub: s, time: 1.2, cmd: ['sellbags', on] }, dn];
     const t = this.nearVeh(x, z, 2.3, (u) => VEH[u.t].cap > 0 && 'v' + u.i !== on && !u.pu);
     if (t) {
@@ -748,12 +768,13 @@ export class Loads {
     const h = b.k && FEED.includes(b.k) && this.feeder(x, z);
     if (h && (h.p.f || 0) < h.cap - 4)
       return [{ ...A, label: 'Do koryta', sub: `${Math.ceil(h.p.f || 0)} z ${h.cap}`, time: 1, cmd: ['bagfeed', b.i, x, z] }, dn];
-    const B = !isEmpty(b) && this.nearBoxAt(x, z);
-    if (B && (!B[2].only || (b.k && B[2].only(b.k))))
+    const B = !isEmpty(b) && b.ty !== 'lad' && this.nearBoxAt(x, z);
+    if (B && (!B[2].only || (b.k && B[2].only(b.k)))) {
       return [
         { ...A, label: B[2].silo ? 'Do silosa' : 'Do środka', sub: B[2].n.toLowerCase(), time: 1, cmd: ['bagin', b.i, B[0], B[1]] },
         dn,
       ];
+    }
     return [dn, null];
   }
   scanLoader(v) {
@@ -830,6 +851,12 @@ export class Loads {
         kl = l.length === 1 && l[0][0] === 'goods' && l[0][3] !== undefined ? `, kl. ${qClass(l[0][3]) + 1}` : '',
         tk = { label: 'Weź', sub: loadName(b) + kl + bad, time: 0.8, cmd: ['bagtake', b.i] },
         up = b.on ? 0.35 : (b.y || 0) * 0.15;
+      if (b.ty === 'lad') {
+        // z góry się jej nie zabiera
+        if (this.gy < 0.3) c(g.x, g.z, 0.3, { label: 'Weź drabinę', sub: 'na ręce', time: 0.6, cmd: ['bag', b.i], once: 1 }, 0.4);
+        continue;
+      }
+      if (!b.on && b.y > this.gy + 1.4) continue; // za wysoko
       if (b.ty === 'bale')
         c(
           g.x,
@@ -883,7 +910,14 @@ export class Loads {
   viewLoads() {
     const bs = new Set(),
       sl = {};
+    const rest = [],
+      me = this.me.G.position,
+      rad = (this.app.radius || 56) + 4;
     for (const b of this.s.bags) {
+      if (b.ty === 'sack' && !b.on && !this.flyQ?.has(b.i) && !this.BG.get(b.i)?.fly) {
+        if (Math.abs(b.x - me.x) < rad && Math.abs(b.z - me.z) < rad) rest.push(b);
+        continue;
+      }
       bs.add(b.i);
       let m = this.BG.get(b.i);
       const lk =
@@ -902,17 +936,19 @@ export class Loads {
       }
       if (!m) {
         m =
-          b.ty === 'bale'
-            ? bale(b.w && (b.k === 'sil' ? '#4f6f4a' : '#f2f5f4'))
-            : b.ty === 'heap'
-              ? heap(GOODS[b.k].c || '#7d5237')
-              : b.ty === 'pal'
-                ? b.l.length
-                  ? cargo({ t: b.lk, n: b.l[0][2] })
-                  : pallets(b.e || 1)
-                : b.ty === 'sack'
-                  ? sackG(this.app.label3?.(b.l[0][0], b.l[0][1]))
-                  : bigbag(b.k);
+          b.ty === 'lad'
+            ? ladder()
+            : b.ty === 'bale'
+              ? bale(b.w && (b.k === 'sil' ? '#4f6f4a' : '#f2f5f4'))
+              : b.ty === 'heap'
+                ? heap(GOODS[b.k].c || '#7d5237')
+                : b.ty === 'pal'
+                  ? b.l.length
+                    ? cargo({ t: b.lk, n: b.l[0][2] })
+                    : pallets(b.e || 1)
+                  : b.ty === 'sack'
+                    ? sackG(this.app.label3?.(b.l[0][0], b.l[0][1]))
+                    : bigbag(b.k);
         m.lk = lk;
         this.root.add(m);
         this.BG.set(b.i, m);
@@ -925,15 +961,29 @@ export class Loads {
       if (!b.on) {
         const o = this.mvN ? this.dOff(b.x, b.z) : [0, 0];
         m.yy = m.yy === undefined || m.yy < (b.y || 0) ? b.y || 0 : lerp(m.yy, b.y || 0, 0.25); // spada, gdy zabraknie podparcia
-        m.position.set(b.x + o[0], m.yy, b.z + o[1]);
-        m.rotation.set(0, (b.i % 7) * 0.2, 0);
+        const X = b.x + o[0],
+          Z = b.z + o[1];
+        // u gościa przesuwany worek jedzie płynnie, a nie skokami
+        if (!this.auth && b.ty === 'sack' && m.px !== undefined && Math.hypot(X - m.px, Z - m.pz) < 1.2) {
+          m.px = lerp(m.px, X, 0.25);
+          m.pz = lerp(m.pz, Z, 0.25);
+        } else {
+          m.px = X;
+          m.pz = Z;
+        }
+        m.position.set(m.px, m.yy, m.pz);
+        m.rotation.set(0, b.ty === 'lad' ? (b.a || 0) * 0.7854 : (b.i % 7) * 0.2, 0);
         if (b.ty === 'sack') {
-          m.rotation.set(((b.i % 5) - 2) * 0.05, (b.i % 11) * 0.57, ((b.i % 3) - 1) * 0.07);
+          if (b.o) m.rotation.set(0, (b.o - 1) * 1.5708 + ((b.i % 5) - 2) * 0.025, 0);
+          else m.rotation.set(((b.i % 5) - 2) * 0.05, (b.i % 11) * 0.57, ((b.i % 3) - 1) * 0.07);
           if (m.fly) this.flySack(m, b, o);
         }
         if (b.ty === 'heap') {
           const k = 0.45 + 0.75 * Math.cbrt(b.n / HEAP);
           m.scale.set(k, k * 0.9, k);
+        } else if (b.ty === 'sack') {
+          const k = clamp(b.l[0][2] / sackCap(b.l[0])); // widać, ile jest w środku
+          m.scale.set(0.8 + 0.2 * k, 0.72 + 0.28 * k, 0.8 + 0.2 * k);
         } else m.scale.setScalar(b.ty ? 1 : 0.7 + 0.3 * clamp(b.n / 20));
         continue;
       }
@@ -982,8 +1032,20 @@ export class Loads {
         m.scale.setScalar(0.72);
         m.position.set(g.position.x + Math.sin(r) * 0.52, g.position.y + 0.62, g.position.z + Math.cos(r) * 0.52);
         m.rotation.set(0, r, 0);
+        if (b.ty === 'lad') {
+          // niesie się ją na ramieniu, poziomo
+          m.scale.setScalar(0.9);
+          m.rotation.set(0, r, 0, 'YXZ');
+          m.rotation.x = 1.45;
+          m.position.set(
+            g.position.x + Math.cos(r) * 0.3 - Math.sin(r) * (LAD / 2),
+            g.position.y + 0.9,
+            g.position.z - Math.sin(r) * 0.3 - Math.cos(r) * (LAD / 2),
+          );
+        }
       }
     }
+    this.viewSacks(rest);
     for (const [i, m] of this.BG)
       if (!bs.has(i)) {
         this.root.remove(m);

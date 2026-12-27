@@ -160,7 +160,7 @@ export const Farm = {
   bagData(live) {
     return this.s.bags.map((b) => {
       const o = { i: b.i, x: +b.x.toFixed(2), z: +b.z.toFixed(2) };
-      for (const k of ['k', 'n', 'q', 'ty', 'l', 'lk', 'y', 'w', 'wt', 'e']) if (b[k] !== undefined) o[k] = b[k];
+      for (const k of ['k', 'n', 'q', 'ty', 'l', 'lk', 'y', 'o', 'a', 'w', 'wt', 'e']) if (b[k] !== undefined) o[k] = b[k];
       if (b.on && (live || b.on[0] === 'v')) o.on = b.on;
       if (b.f) o.f = b.f;
       return o;

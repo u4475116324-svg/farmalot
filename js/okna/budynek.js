@@ -4,7 +4,7 @@ import { lvl, cond, perk, upNeed, canGrow, TOP, LEAK, OPEN, DEAD, TAKESV } from 
 
 const num = (n) => String(n).replace(/(\d)(?=(\d{3})+$)/g, '$1 ');
 const GIVES = {
-  store: ['Pojemność', (n) => `${num(n)} rzeczy`],
+  store: ['Wysokość stosu', (n) => `${n} worków`],
   silo: ['Pojemność', (n) => `${num(n)} sztuk`],
   coop: ['Miejsce', (n) => `do ${Math.floor(n / 0.3)} kur`],
   barn: ['Miejsce', (n) => `${n} dużych zwierząt`],

@@ -54,7 +54,8 @@ export class Bumps {
       if (hit(B, x, z, r, q.x, q.z, r0, X, Z, R, W)) return true;
       if (g && hit(BOX[tow.t], tx, tz, ta, g.position.x, g.position.z, g.rotation.y, X, Z, R, W)) return true;
     }
-    for (const b of this.s.bags) if (!b.on && b.ty !== 'heap' && hit(B, x, z, r, q.x, q.z, r0, b.x, b.z, 0, ROUND)) return true;
+    for (const b of this.s.bags)
+      if (!b.on && b.ty !== 'heap' && !(b.ty === 'sack' && !b.hi) && hit(B, x, z, r, q.x, q.z, r0, b.x, b.z, 0, ROUND)) return true;
     // ściany budynków: przyczepa nie wjedzie w nie, ale jeśli już w nich stoi, może wyjechać
     return !!g && this.inWall(BOX[tow.t], tx, tz, ta) && !this.inWall(BOX[tow.t], g.position.x, g.position.z, g.rotation.y);
   }

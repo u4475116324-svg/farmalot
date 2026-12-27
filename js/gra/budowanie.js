@@ -9,6 +9,7 @@ import { N, LANDS } from '../dane/data.js';
 import * as BL from '../grafika/buildings.js';
 import { FL, H, DIR } from './wspolne.js';
 
+const FAR = 16;
 export class Building {
   /* ================= tryb budowania ================= */
   stock() {
@@ -31,6 +32,7 @@ export class Building {
     }
     this.build = on;
     this.pA = null;
+    this.bpt = null;
     if (this.pvM) this.pvM.visible = false;
     this.sel1 = null;
     this.gk = '';
@@ -39,6 +41,7 @@ export class Building {
       const l = this.stock();
       if (!l.some((q) => q[0] === this.sel)) this.sel = (l.find((q) => q[0][0] !== 'Q') || l[0] || [null])[0];
       this.st.bopen = 1;
+      if ((this.hintN = (this.hintN || 0) + 1) < 3) this.app.toast(this.app.buildHint());
     }
   }
   r4(t) {
@@ -47,10 +50,33 @@ export class Building {
   get face() {
     return ((Math.round(this.look / (Math.PI / 2)) % 4) + 4) % 4;
   }
+  // wskazanie miejsca palcem albo kursorem: środek tego, co stawiam; nie dalej niż FAR od gracza
+  point(x, z) {
+    const m = this.me.G.position,
+      d = Math.hypot(x - m.x, z - m.z),
+      k = d > FAR ? FAR / d : 1;
+    this.bpt = [m.x + (x - m.x) * k, m.z + (z - m.z) * k];
+  }
+  // przesunięcie palcem: rzecz jedzie tak samo jak palec, więc go nie zasłania
+  dragPut(dx, dz) {
+    if (!this.bpt) {
+      const [x, z] = this.aim(),
+        [t, k] = (this.sel || 'C:x').split(':'),
+        [w, d] = t === 'P' ? BL.size(k, this.rot) : [1, 1];
+      this.bpt = [x + w / 2, z + d / 2];
+    }
+    this.point(this.bpt[0] + dx, this.bpt[1] + dz);
+  }
   aim() {
     const m = this.me.G.position,
       a = this.look,
       [t, k] = (this.sel || 'C:x').split(':');
+    if (this.bpt) {
+      if (Math.hypot(this.bpt[0] - m.x, this.bpt[1] - m.z) > FAR) this.point(...this.bpt);
+      if (t !== 'P') return [FL(this.bpt[0]), FL(this.bpt[1])];
+      const [w, d] = BL.size(k, this.rot);
+      return [Math.round(this.bpt[0] - w / 2), Math.round(this.bpt[1] - d / 2)];
+    }
     if (t === 'P') {
       const [w, d] = BL.size(k, this.rot),
         q = Math.max(w, d) / 2 + 0.9,

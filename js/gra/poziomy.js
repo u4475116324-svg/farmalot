@@ -16,7 +16,7 @@ const MULT = [0, 4, 10], // ile razy materiały pierwszej budowy kosztuje wejśc
   FIXC = 0.15, // pełny remont kosztuje taką część wszystkich włożonych materiałów
   STEP = 0.1, // tyle stanu wraca za jednym razem
   LIST = {
-    store: [1000, 2500, 6000],
+    store: [6, 8, 10], // ile worków w stosie
     silo: [2000, 5000, 10000],
     coop: [10, 17, 25],
     barn: [8, 14, 20],

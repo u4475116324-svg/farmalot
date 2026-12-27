@@ -130,6 +130,13 @@ const KEY = [
   ],
   cold = C('#dfe9ff'),
   wood = C('#ffe2b8');
+// skąd świeci słońce, a nocą księżyc: [kierunek, wysokość]; wędruje bez przerwy i bez skoków przez całą dobę
+export function sunPath(k, day) {
+  const h = day ? 12 : k.h,
+    up = h > 5.3 && h < 20.3,
+    u = up ? (h - 5.3) / 15 : ((h < 12 ? h + 24 : h) - 20.3) / 9;
+  return up ? [1.1 * u, 0.42 + 0.53 * Math.sin(u * Math.PI)] : [0.55 + 0.55 * Math.cos(u * Math.PI), 0.42 + 0.38 * Math.sin(u * Math.PI)];
+}
 export function light(k, day) {
   // światło na daną godzinę; day: zawsze dzień
   const h = day ? 12 : k.h;

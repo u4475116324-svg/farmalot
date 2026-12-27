@@ -4,7 +4,7 @@ import * as K from '../grafika/models.js';
 import { Kit, M, inst, instDepth, putY } from '../grafika/engine.js';
 import { TOOLS, CROPS, MATS, KINDS, BUILDS, GOODS, PASZE } from './data.js';
 import { goodModel } from '../grafika/goods.js';
-import { VEH, vehicle } from '../grafika/vehicles.js';
+import { VEH, vehicle, ladderG } from '../grafika/vehicles.js';
 import { wholeModel } from '../grafika/buildings.js';
 
 const { WOOD, DWOOD, BEET } = K;
@@ -538,7 +538,8 @@ export function shopModel(id) {
   }
   if (t === 'M') {
     const q = new Kit(3);
-    K.matPile(q, k);
+    if (k === 'ladder') q.g.at(0, 0, 0, 0, ladderG, 0.42);
+    else K.matPile(q, k);
     q.build(G);
     return G;
   }
@@ -572,7 +573,7 @@ export function cargo(p) {
     q.build(G);
   } else if (t === 'M') {
     const q = new Kit(3);
-    q.at(0, 0.14, 0, 0, (q) => K.matPile(q, k), 0.95);
+    q.at(0, 0.14, 0, 0, (q) => (k === 'ladder' ? q.g.at(0, 0, 0, 0, ladderG, 0.45) : K.matPile(q, k)), 0.95);
     q.build(G);
   } else if (t === 'C') {
     const d = PARTS[k],

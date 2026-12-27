@@ -24,6 +24,8 @@ import { Felling } from './drzewa.js';
 import { Trails } from './slady.js';
 import { Paths } from './sciezki.js';
 import { Auto } from './auto.js';
+import { Piles } from './stosy.js';
+import { Stores } from './skladowanie.js';
 import { Ground } from './teren.js';
 import { Levels, lvl, cond, perk, upNeed } from './poziomy.js';
 import { VEH, BOX } from '../grafika/vehicles.js';
@@ -494,7 +496,8 @@ export class Game extends World {
           thin = p.t === 'fence' ? 1 : 0;
         }
       }
-    return [g, thin];
+    const l = this.supLoads(x, z, y, g);
+    return [l, l > g ? 0 : thin];
   } // na czym stoję: murek, żywopłot, skała, koryto
   free(x, z, r, who = 0, y = 0) {
     const x0 = FL(x - r),
@@ -540,8 +543,7 @@ export class Game extends World {
         w = Math.max(0, Math.abs(dx * Math.sin(a) + dz * Math.cos(a)) - hl);
       if (u * u + w * w < r * r * 0.8) return false;
     }
-    if (who !== 3)
-      for (const b of this.s.bags) if (!b.on && b.ty !== 'heap' && (x - b.x) ** 2 + (z - b.z) ** 2 < (0.38 + r) ** 2) return false;
+    if (who !== 3) for (const b of this.s.bags) if (!b.on && b.ty !== 'heap' && this.loadStops(b, x, z, r, who, y)) return false;
     if (!who || who === 3)
       for (const p of this.s.pal) {
         const s = SPOTS[p.i];
@@ -1000,6 +1002,7 @@ export class Game extends World {
     this.runBuildings(dt);
     this.runLogs(dt);
     this.runTrails(dt);
+    this.simSacks(dt);
     for (const q of this.live) {
       q.on = !PARTS[q.p.t].need || this.power(q.x, q.z);
       if (q.led) q.led.material.color.set(q.on ? '#5fe07a' : '#e5342f');
@@ -1120,6 +1123,8 @@ for (const part of [
   Trails,
   Paths,
   Auto,
+  Piles,
+  Stores,
 ]) {
   const { constructor: _, ...d } = Object.getOwnPropertyDescriptors(part.prototype);
   Object.defineProperties(Game.prototype, d);

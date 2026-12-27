@@ -110,6 +110,7 @@ export class Silos {
         ok = this.isLand(FL(x), FL(z));
       b.on = null;
       delete b.y;
+      delete b.o;
       if (b.ty === 'sack') {
         const [X, y, Z] = this.pileSpot(v.x - s * (1.9 + R() * 0.5) + c * (R() - 0.5), v.z - c * (1.9 + R() * 0.5) - s * (R() - 0.5), b);
         if (this.isLand(FL(X), FL(Z))) {

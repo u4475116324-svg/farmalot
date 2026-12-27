@@ -36,7 +36,19 @@ const SPOIL = {
   COVER = { sack: 1.6, bag: 1.6, pal: 1, bale: 1, heap: 0.6, veh: 0.8 }; // worek chroni, hałda najmniej
 export const sizeOf = (b) => (b.ty === 'bale' ? 0.5 : b.ty === 'sack' ? 0.25 : 1); // ile miejsca zajmuje na przyczepie
 export const tall = (b) =>
-  b.ty === 'bale' ? 0.84 : b.ty === 'sack' ? 0.3 : b.ty === 'heap' ? 0 : b.ty === 'pal' ? (b.l.length ? 0.86 : 0.14 * (b.e || 1)) : 0.86;
+  b.ty === 'lad'
+    ? 0
+    : b.ty === 'bale'
+      ? 0.84
+      : b.ty === 'sack'
+        ? 0.3
+        : b.ty === 'heap'
+          ? 0
+          : b.ty === 'pal'
+            ? b.l.length
+              ? 0.86
+              : 0.14 * (b.e || 1)
+            : 0.86;
 export const isEmpty = (b) => b.ty === 'pal' && !b.l.length;
 const STACK = 10; // tyle pustych palet w jednym stosie
 const LEVELS = { bale: 3, bag: 2, pal: 2 };
@@ -291,9 +303,11 @@ export class Sacks {
   }
   // rzut workiem: ląduje, stacza się z innych albo zostaje na wierzchu
   toss1(o, x0, y0, z0, x, z) {
-    const [a, y, b] = this.pileSpot(x + (R() - 0.5) * 0.35, z + (R() - 0.5) * 0.35),
+    const u = this.aimSack(o.l[0], x, z),
+      [a, y, b] = u ? [u[0], u[2], u[1]] : this.pileSpot(x + (R() - 0.5) * 0.35, z + (R() - 0.5) * 0.35),
       ok = this.isLand(FL(a), FL(b)),
       l = this.addLoad({ ...o, y }, ok ? a : x0, ok ? b : z0);
+    l.tf = this.t + 0.7; // w locie jeszcze się nie łączy
     this.say('sack', l.i, +x0.toFixed(2), y0, +z0.toFixed(2));
     return l;
   }
@@ -337,7 +351,7 @@ export class Sacks {
   }
   // na czym można postawić: [x, z, wysokość] albo null
   stackAt(b, x, z, hand) {
-    if (b.ty === 'sack' || b.ty === 'heap') return null;
+    if (b.ty === 'sack' || b.ty === 'heap' || b.ty === 'lad') return null;
     let u = null,
       bd = 0.75;
     for (const q of this.s.bags) {
@@ -443,6 +457,8 @@ export class Sacks {
     this.ldT = 0;
     this.simDung(days);
     this.noPallets();
+    this.noLadders();
+    this.emptyStores();
     let ch = 0,
       gone = null,
       seen = 0;

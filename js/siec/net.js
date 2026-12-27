@@ -522,7 +522,7 @@ export class Net {
                 num(P[4]),
                 num(P[5]) / 100,
                 P[6],
-                Math.min(3, Math.max(0, num(P[7]) / 50)),
+                Math.min(5, Math.max(0, num(P[7]) / 50)),
               ],
             };
           }),

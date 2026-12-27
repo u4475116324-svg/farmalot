@@ -1,4 +1,4 @@
-// Skrzynie i magazyn: co w nich leży i sprytne przekładanie między torbą a schowkiem.
+// Skrzynie i silos (magazyn działa fizycznie, patrz skladowanie.js): co w nich leży i sprytne przekładanie między torbą a schowkiem.
 // Schowek trzyma rzeczy w polu st: { goods, gq, seeds, mat, inv }, tak samo jak torba (this.s albo this.v).
 import * as BL from '../grafika/buildings.js';
 import { VEH } from '../grafika/vehicles.js';
@@ -29,12 +29,10 @@ export class Storage {
   boxAt(x, z) {
     const p = this.at(x, z);
     if (p && p.t === 'chest') return { p, cap: CHEST, n: 'Skrzynia', x: x + 0.5, z: z + 0.5, r: 3.6 };
-    const b = this.s.bld.find((q) => (q.t === 'store' || q.t === 'silo') && q.s >= 4 && this.works(q) && BL.inside(q, x + 0.5, z + 0.5, 0));
+    const b = this.s.bld.find((q) => q.t === 'silo' && q.s >= 4 && this.works(q) && BL.inside(q, x + 0.5, z + 0.5, 0));
     if (!b) return null;
     const [X, Z] = BL.centre(b);
-    if (b.t === 'silo')
-      return { p: b, cap: perk('silo', lvl(b)), n: 'Silos', x: X, z: Z, r: 6, b, silo: 1, only: (k) => !!CROPS[k.replace('*', '')] };
-    return { p: b, cap: perk('store', lvl(b)), n: 'Magazyn', x: X, z: Z, r: 6, b };
+    return { p: b, cap: perk('silo', lvl(b)), n: 'Silos', x: X, z: Z, r: 6, b, silo: 1, only: (k) => !!CROPS[k.replace('*', '')] };
   }
   // torba jest wspólna dla ludzi z jednej wyspy, więc im was więcej, tym więcej uniesiecie
   bagMax(f = this.here) {

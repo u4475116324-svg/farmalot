@@ -42,7 +42,9 @@ Gra to zwykłe moduły JavaScript i Three.js. Nie ma kroku budowania: to, co le�
 | `sciezki.js` | plan ścieżki, układanie, przyspieszenie (`roadAt`) |
 | `poziomy.js` | poziomy budynków, niszczenie i naprawy (`b.lv`, `b.du`, `b.up`), `roofAt`/`wetAt`: czy i jak bardzo tu pada; korzyści w `LIST` |
 | `worki.js` | worki, puste palety (`e`: ile w stosie, `empties()` kładzie nowe), stosy, psucie się na dworze (`SPOIL`), folia i kiszonka |
-| `magazyn.js` | skrzynie, magazyn, ciężar torby i przekładanie rzeczy |
+| `stosy.js` | przepychanie worków, łączenie niepełnych, równe stosy (`rowSpot`, `b.o`), drabina (`ty:"lad"`), stanie na ładunkach (`supLoads`, `loadStops`) |
+| `skladowanie.js` | magazyn fizyczny (`c_putsack`, `emptyStores`), leżące worki rysowane jedną partią (`viewSacks`) |
+| `magazyn.js` | skrzynie, silos, ciężar torby i przekładanie rzeczy |
 | `badania.js` | lupa, gabinet i oko hodowcy |
 | `lina.js` | prowadzenie na linie, siodła, przypinanie zwierząt |
 | `mechanizmy.js` | taśmy, ramiona, młyn, statek handlowy |

@@ -30,5 +30,7 @@ with sync_playwright() as p:
     S="JSON.stringify([__k.W.at(2,2).st,__k.W.s.bld.map(b=>[b.t,b.st]),__k.W.v.goods,__k.W.bagMax()])"
     print('gość widzi',q(B,S)); put(B,2.5,3.7,0,-1); print('akcja gościa',act(B)); q(B,"__k.press();__k.release()"); B.wait_for_timeout(600); B.screenshot(path='obrazy/w3.png')
     q(B,"[...document.querySelectorAll('#bxL .tile')].find(q=>q.textContent.includes('marchew')).click()"); B.wait_for_timeout(1200); print('po przełożeniu u gosp',q(A,S)); print('u gościa',q(B,S),q(B,"document.querySelector('#bxL .half').textContent"))
-    q(B,"__k.openSheet(null)"); put(B,0,8.4,0,-1); q(B,"__k.W.send('stow',0,8,__k.W.all(__k.W.at(2,2).st),0)"); print('akcja magazyn',act(B)); q(A,"__k.W.s.goods={hay:9};__k.W.tx('s')"); B.wait_for_timeout(800); q(B,"__k.W.send('stow',0,8,[['goods','hay',4]],0)"); B.wait_for_timeout(1200); print('magazyn u gosp',q(A,S)); print('u gościa',q(B,S))
+    q(B,"__k.openSheet(null)"); q(A,"__k.W.s.goods={hay:50,wheat:9};__k.W.s.gq={};__k.W.tx('s')"); put(B,0,8.6,0,-1); B.wait_for_timeout(700); SK="JSON.stringify([__k.W.s.bags.map(b=>[b.l[0][1]+b.l[0][2],+b.x.toFixed(1),+b.z.toFixed(1),b.y||0]),__k.W.v.goods])"; o=[]
+    for _ in range(4): o.append(act(B)); q(B,"(()=>{const W=__k.W;if(W.act&&W.act.cmd)W.send(...W.act.cmd)})()"); B.wait_for_timeout(1300)
+    print('gość układa w magazynie',o); print(' u gosp',q(A,SK)); print(' u gościa',q(B,SK))
     q(B,"__k.W.send('stow',2,2,[['goods','carrot',5]],1)"); B.wait_for_timeout(900); print('za daleko, bez zmian',q(A,S)); print('błędy',err); b.close()

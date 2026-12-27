@@ -188,6 +188,17 @@ export class Player {
       vz *= 0.6;
       v *= 0.6;
     }
+    if (this.onLad && this.gy > 0.05) {
+      vx *= 0.3;
+      vz *= 0.3;
+      v *= 0.3;
+    }
+    if (this.shv > this.t - 0.1) {
+      // pcha worek
+      vx *= 0.66;
+      vz *= 0.66;
+      v *= 0.66;
+    }
     const face = v > 0.05 ? Math.atan2(vx, vz) : null,
       pull = this.drag(q);
     if (this.spent && !horse) {
@@ -211,10 +222,11 @@ export class Player {
         wo = !w || !this.barrowOk(w, q.x, q.z, r0),
         x = q.x + vx * dt,
         z = q.z + vz * dt;
-      if ((st || this.free(x, q.z, 0.24, 0, jy)) && (wo || this.barrowOk(w, x, q.z, r0))) {
+      const edge = this.jy > 0.7 && !this.leap && !horse;
+      if ((st || this.free(x, q.z, 0.24, 0, jy)) && !(edge && this.steep(x, q.z)) && (wo || this.barrowOk(w, x, q.z, r0))) {
         if (this.isLand(FL(x), FL(q.z))) q.x = x;
       }
-      if ((st || this.free(q.x, z, 0.24, 0, jy)) && (wo || this.barrowOk(w, q.x, z, r0))) {
+      if ((st || this.free(q.x, z, 0.24, 0, jy)) && !(edge && this.steep(q.x, z)) && (wo || this.barrowOk(w, q.x, z, r0))) {
         if (this.isLand(FL(q.x), FL(z))) q.z = z;
       }
       if (face !== null) this.look = face;
@@ -279,12 +291,15 @@ export class Player {
     if (this.drv() || this.build || this.jy > this.gy + 0.02 || this.jv > 0) return;
     if (this.job) this.stop();
     this.jv = 5.1;
+    this.leap = 1;
     this.hop = 0;
   }
   air(dt, q, b, horse) {
     // skok i lądowanie; przez płot się przeskakuje, na murku można stanąć
     let [g, thin] = this.sup(q.x, q.z, this.jy);
     this.gy = g;
+    if (this.onLad && this.jv <= 0 && this.jy > g && this.jy - g < 0.45) this.jy = g; // schodzenie po szczeblach
+    if (this.jv <= 0 && this.jy <= g + 0.001) this.g0 = g; // stąd liczy się wysokość skoku
     if (this.jv > 0 || this.jy > g + 0.001) {
       this.jv -= 13.5 * dt;
       this.jy += this.jv * dt;
@@ -299,8 +314,9 @@ export class Player {
       if (this.jv <= 0 && this.jy <= g) {
         this.jy = g;
         this.jv = 0;
+        this.leap = 0;
         this.app.fx.burst(q.x, g + 0.05, q.z, 4, '#efe6d3', 0.8, 0.08);
-        if (this.hop) {
+        if (this.hop === 1 && horse) {
           this.hop = 0;
           this.send('hop', horse.i);
         }
@@ -786,18 +802,11 @@ export class Player {
           );
         }
       } else if (b.t === 'store') {
-        const d = BL.DEF.store.d / 2;
-        for (const v of [d + 0.6, 0.6, -0.9]) {
-          const [x, z] = BL.toWorld(b, 0, v);
-          c(
-            x,
-            z,
-            0.3,
-            { label: 'Magazyn', sub: 'otwórz', time: 0, run: () => this.app.open('box', BL.centre(b).map(Math.floor)), once: 1 },
-            0.6,
-            urg || { ...this.houseAct(b), label: 'Budynek' },
-          );
-        }
+        const d = BL.DEF.store.d / 2,
+          in1 = this.inStore(m.x, m.z) === b && this.scanStore(b, m, px, pz);
+        if (in1) c(px, pz, 0.9, in1[0], 0.6, in1[1]); // z zapasem w torbie najpierw się układa
+        const [x, z] = BL.toWorld(b, 0, d + 0.9);
+        c(x, z, 0.3, { ...this.houseAct(b), label: 'Magazyn' }, 0.6, urg || undefined);
       } else if (b.t === 'workshop') {
         const [x, z] = BL.toWorld(b, -0.7, -1.9);
         c(x, z, 0.3, { label: 'Warsztat', time: 0, run: () => this.app.open('craft'), once: 1 }, 0.9);

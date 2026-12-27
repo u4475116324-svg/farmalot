@@ -579,6 +579,24 @@ export const bale = (film) =>
   );
 // worek z obrazkiem towaru na wierzchu; tex: obrazek z app.label3
 const LAB = new THREE.PlaneGeometry(0.36, 0.36).rotateX(-Math.PI / 2);
+// drabina magazynowa z podestem: wchodzi się od strony -z, podest jest z tyłu
+export const ladderG = (g) => {
+  const W = '#d9ab77',
+    D = '#8a5b3b',
+    a = Math.atan2(0.8, 2.1);
+  for (const s of [-1, 1]) {
+    g.box(s * 0.29, 0, -0.6, 0.07, 2.25, 0.1, W, { rx: a, ch: 0.01 });
+    g.box(s * 0.29, 0, 0.5, 0.07, 2.05, 0.08, D, { ch: 0.01 });
+    g.box(s * 0.29, 0.75, 0.1, 0.05, 0.07, 0.8, D, { ch: 0.01 });
+  }
+  for (let i = 1; i < 8; i++) g.box(0, i * 0.262 - 0.02, -0.6 + i * 0.1, 0.56, 0.05, 0.15, i % 2 ? '#e2b98a' : W, { ch: 0.01 });
+  g.box(0, 2.04, 0.36, 0.64, 0.06, 0.4, '#e2b98a', { ch: 0.015 });
+};
+export const ladder = () => {
+  const o = new THREE.Group();
+  o.add(part(ladderG, 0, 0, 0));
+  return o;
+};
 export const sackG = (tex) => {
   const G = part(
     (g) => {

@@ -280,6 +280,13 @@ export const MATS = {
     pack: 6,
     price: 36,
   },
+  ladder: {
+    n: 'drabina',
+    N: 'Drabina',
+    d: 'Przenosisz ją w rękach i stawiasz, gdzie chcesz. Wejdziesz po niej na wysoki stos worków. Zrobisz ją też w warsztacie.',
+    pack: 1,
+    price: 28,
+  },
   film: {
     n: 'folia',
     N: 'Folia do balotów',
@@ -531,7 +538,7 @@ export const BUILDS = {
   },
   store: {
     n: 'Magazyn',
-    d: 'Pomieści 1000 sztuk plonów, nasion, materiałów i części. Rzeczy przekładasz w środku albo przy drzwiach.',
+    d: 'Pusta hala na towar. Układasz w niej worki, palety i baloty własnymi rękami albo maszyną. Nic się tu nie psuje, a stosy mogą być wyższe niż na dworze.',
     w: 6,
     d2: 5,
     price: 110,

@@ -171,7 +171,7 @@ export class Paths {
     if (!this.pA) {
       if (!this.pathOk(x, z, t)) return this.app.toast('Tu nie zaczniesz ścieżki. Wybierz wolną kratkę.');
       this.pA = [x, z];
-      this.app.toast('Początek zaznaczony. Przejdź dalej i naciśnij „Dotąd”.');
+      this.app.toast('Początek zaznaczony. Wskaż koniec i naciśnij „Dotąd”.');
       return;
     }
     this.send('path', t, ...this.pA, x, z, (this.rot % 3) + 1);

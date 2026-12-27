@@ -51,10 +51,10 @@ export class Commands {
   pl(id) {
     if (id === this.myId) {
       const g = this.me.G;
-      return { id, x: g.position.x, z: g.position.z, r: g.rotation.y, v: this.me.v || 0 };
+      return { id, x: g.position.x, z: g.position.z, r: g.rotation.y, v: this.me.v || 0, y: this.gy || 0 };
     }
     const o = this.O.get(id);
-    return o ? { id, x: o.tx, z: o.tz, r: o.tr, v: o.v } : null;
+    return o ? { id, x: o.tx, z: o.tz, r: o.tr, v: o.v, y: o.ty || 0 } : null;
   }
   tc(x, z) {
     this.dc.add(key(x, z));
@@ -435,7 +435,8 @@ export class Commands {
               }),
             );
           this.tx('a');
-        } else if (id === 'M:pallet') this.empties(q, x - 0.6, z + 0.5);
+        } else if (id === 'M:ladder') this.addLadder(x - 0.8, z + 0.5);
+        else if (id === 'M:pallet') this.empties(q, x - 0.6, z + 0.5);
         else inc(this.s[{ T: 'tools', S: 'seeds', P: 'plans', M: 'mat', C: 'inv', F: 'goods' }[t]], k, q);
         if (t === 'F') {
           inc(this.s.goods, k, -q);

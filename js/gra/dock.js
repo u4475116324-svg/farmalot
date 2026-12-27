@@ -555,7 +555,7 @@ export const Dock = {
         });
       }
     for (const v of this.s.veh) if (v.f === peer) v.h = v.h ? id.get(v.h) || null : null;
-    for (const b of li(d.bags, 40))
+    for (const b of li(d.bags, 700))
       if (ok(b)) {
         const o = b.on && b.on[0] === 'v' ? id.get(+b.on.slice(1)) : 0,
           q = cleanLoad(b);
