@@ -1,23 +1,97 @@
 // Auto: z dobrym narzędziem gracz sam zbiera wszystko z kratek dookoła, także idąc powoli.
 // Metody trafiają do klasy Game (patrz game.js).
-import { best } from '../dane/data.js';
+import { best, MATS } from '../dane/data.js';
+import { clamp } from '../grafika/engine.js';
+import * as BL from '../grafika/buildings.js';
+import { canGrow } from './poziomy.js';
 import { tree, key, FL } from './wspolne.js';
 import { XB } from './wild.js';
 
 // co robi dany tryb; przycisk wybiera go po tym, co akurat jest pod ręką
-export const AUTO = { harv: 'plon', item: 'plon', apple: 'plon', mow: 'siano', mine: 'skały', chop: 'drewno', log: 'drewno' };
-const HEAVY = { mine: 1, chop: 1, log: 1 }, // jedno po drugim, bo to ciężka praca
-  WORKS = { harv: 'harvest', apple: 'apple', mow: 'mow', mine: 'mine', chop: 'chop', log: 'log' },
+export const AUTO = {
+  harv: 'plon',
+  item: 'plon',
+  apple: 'plon',
+  mow: 'siano',
+  mine: 'skały',
+  chop: 'drewno',
+  log: 'drewno',
+  deliver: 'budowa',
+  work: 'budowa',
+  fix: 'naprawa',
+  pave: 'ścieżka',
+};
+const HANDS = { harv: 1, item: 1, apple: 1, deliver: 1, work: 1, fix: 1, pave: 1 }, // to da się robić też gołymi rękami, tylko wolniej
+  SITE = { budowa: 1, naprawa: 1, ścieżka: 1 }; // tu torba się opróżnia, a po robocie tryb sam się wyłącza
+const HEAVY = { mine: 1, chop: 1, log: 1, deliver: 1, work: 1, fix: 1, pave: 1 }, // jedno po drugim, bo to ciężka praca
+  WORKS = {
+    harv: 'harvest',
+    apple: 'apple',
+    mow: 'mow',
+    mine: 'mine',
+    chop: 'chop',
+    log: 'log',
+    deliver: 'deliver',
+    work: 'build',
+    fix: 'build',
+    pave: 'pave',
+  },
   EXTRA = 0.3, // każda następna kratka naraz wydłuża robotę tylko o tyle
   FAR = 1.75;
 
 export class Auto {
-  // najszybsze narzędzie do tej roboty albo null, gdy są tylko gołe ręce
+  // najszybsze narzędzie do tej roboty albo null, gdy bez narzędzia się nie da
   autoTool(c, e) {
     const b = best(c === 'item' ? (e.k === 'egg' ? 'egg' : 'dung') : WORKS[c], this.v.tools);
-    return b.tool ? b : null;
+    return b.tool || (HANDS[c] && !b.miss) ? b : null;
+  }
+  // budowa, naprawa i układanie ścieżki: co da się teraz zrobić przy najbliższym placu
+  siteList(kind) {
+    const m = this.me.G.position,
+      out = [];
+    this.autoNo = null;
+    if (kind === 'ścieżka') {
+      for (let i = -2; i <= 2; i++)
+        for (let j = -2; j <= 2; j++) {
+          const x = FL(m.x) + i,
+            z = FL(m.z) + j,
+            p = this.at(x, z),
+            d = Math.hypot(x + 0.5 - m.x, z + 0.5 - m.z);
+          if (!p || p.t !== 'sc_plan' || d > 2.4) continue;
+          if (this.pathStock(p.k, x + 0.5, z + 0.5) > 0) out.push({ cmd: ['pave', x, z], x: x + 0.5, z: z + 0.5, d });
+          else this.autoNo = 'brakuje materiału na ścieżkę';
+        }
+    } else
+      for (const b of this.s.bld) {
+        if ((b.f || null) !== this.here) continue;
+        const [w, h] = BL.size(b.t, b.r),
+          x = clamp(m.x, b.x, b.x + w),
+          z = clamp(m.z, b.z, b.z + h),
+          d = Math.hypot(x - m.x, z - m.z);
+        if (d > 2.4) continue;
+        if (kind === 'naprawa') {
+          if (b.s >= 4 && !b.up && canGrow(b.t) && (b.du ?? 1) < 0.985) out.push({ cmd: ['fix', b.i], x, z, d });
+          continue;
+        }
+        if (b.s >= 4 && !b.up) continue;
+        const L = Object.entries(this.lack(b)),
+          have = this.matNear(b);
+        if (!L.length) out.push({ cmd: ['work', b.i], x, z, d });
+        else if (L.some(([k]) => have[k] > 0)) out.push({ cmd: ['deliver', b.i], x, z, d });
+        else this.autoNo = 'brakuje: ' + L.map(([k, n]) => `${MATS[k].n} ${n}`).join(', ') + '. Przynieś w torbie albo postaw paletę obok';
+      }
+    for (const e of out) {
+      const b = this.autoTool(e.cmd[0]);
+      if (!b) {
+        this.autoNo = 'potrzebne: ' + best(WORKS[e.cmd[0]], this.v.tools).miss;
+        return [];
+      }
+      Object.assign(e, { time: b.time, tool: b.tool });
+    }
+    return out.sort((a, b) => a.d - b.d);
   }
   autoList(kind) {
+    if (SITE[kind]) return this.siteList(kind);
     const m = this.me.G.position,
       out = [],
       S = this.s,
@@ -67,7 +141,7 @@ export class Auto {
       const k = c && AUTO[c[0]];
       if (k && this.autoList(k).length) return k;
     }
-    return this.autoList('plon').length ? 'plon' : null;
+    return ['plon', 'budowa', 'ścieżka'].find((k) => this.autoList(k).length) || null;
   }
   autoFree() {
     return !(
@@ -85,7 +159,7 @@ export class Auto {
   setAuto(on) {
     if (on) {
       const k = this.autoKind();
-      if (!k) return this.app.toast('Nie ma tu nic do zebrania narzędziem, które masz.');
+      if (!k) return this.app.toast('Nie ma tu nic do zrobienia.');
       this.auto = k;
       this.sel1 = null;
       if (this.job) this.stop();
@@ -105,11 +179,20 @@ export class Auto {
     if (!this.autoFree()) return;
     if ((this.auN = (this.auN || 0) - dt) > 0) return;
     this.auN = 0.15;
-    if (this.tired()) {
+    if (!SITE[this.auto] && this.tired()) {
       this.auto = null;
       return this.app.toast('Auto wyłączone: więcej nie udźwigniesz. Odłóż coś do skrzyni, na paletę albo podstaw taczkę.');
     }
     const l = this.autoList(this.auto);
+    if (!l.length && SITE[this.auto]) {
+      // plac skończony, za daleko albo czegoś brakuje; chwila zwłoki, bo u gościa stan przychodzi z opóźnieniem
+      if ((this.auE = (this.auE || 0) + 0.15) < (this.autoNo ? 0.5 : 1.2)) return;
+      this.auE = 0;
+      this.auto = null;
+      if (this.autoNo) this.app.toast(`Auto wyłączone: ${this.autoNo}.`);
+      return;
+    }
+    this.auE = 0;
     if (!l.length) return;
     const c = l[0].cmd[0],
       n = HEAVY[c] ? 1 : l.length,
@@ -158,6 +241,7 @@ export class Auto {
       if (n++ >= Math.max(d.n, HEAVY[e.cmd[0]] ? 1 : 3)) break;
       if (e.key && !this.auth) this.pend.set(e.key, t);
       this.send(...e.cmd);
+      if (SITE[this.auto]) break;
     }
   }
 }

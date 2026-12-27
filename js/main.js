@@ -27,7 +27,7 @@ import { slot, unbox, homePart, MAXSLOT, slotKey } from './gra/dock.js';
 import { slug, lobby } from './siec/room-p2p.js';
 
 const UI = { n: 0 }; // ile razy zmieniło się coś na przyciskach i paskach
-const VER = '0.28.2',
+const VER = '0.29.0',
   $ = (id) => document.getElementById(id),
   cv = $('c'),
   // zmiana napisu albo widoczności każe telefonowi malować przycisk od nowa, więc ruszam stronę tylko wtedy, gdy coś się naprawdę zmienia
@@ -642,6 +642,7 @@ function tips() {
       P = W.penOf(m.x, m.z),
       pt = !a && (P || (A && A.x !== undefined && W.penOf(A.x, A.z))),
       x = pt && W.penText(pt);
+    let pk = null;
     if (a) tipA = a.i;
     if (a && a.wild && a.x > XB && a.sn !== undefined) {
       n = `${aniName(a)}, ${TIER[look(a.k, a.d).tier]}`;
@@ -684,7 +685,8 @@ function tips() {
       })(S ? W.C.get(S.key) : A && A.x !== undefined && W.at(Math.floor(A.x), Math.floor(A.z)))
     ) {
       /* odmiana rośliny */
-    } else if (x && x[1] !== 'pusta') [n, d] = x;
+    } else if ((pk = W.peek(A))) [n, d] = pk;
+    else if (x && x[1] !== 'pusta') [n, d] = x;
     else if (W.docks.has(W.here)) {
       n = 'Wyspa: ' + W.docks.get(W.here).n;
       d = W.here === W.myId ? 'twój magazyn' : 'pomagasz tutaj';
@@ -692,9 +694,9 @@ function tips() {
       const e = W.edge();
       if (e) {
         const c = W.v.coins,
-          L = e.L;
-        n = L.name.split(':')[0];
-        d = c >= L.price ? `wyspa za ${L.price}` : `wyspa za ${L.price}, brakuje ${L.price - c}`;
+          p = W.landPrice();
+        n = 'Nieznana ziemia';
+        d = c >= p ? `do kupienia za ${p}` : `za ${p}, brakuje ${p - c}`;
       }
     }
   }

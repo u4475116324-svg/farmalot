@@ -899,6 +899,7 @@ export class Loads {
                   sub: l.length ? loadName(b).slice(8) + bad : 'pusta',
                   time: 0,
                   run: () => this.app.open('box', { l: b.i }),
+                  bg: b.i,
                 }),
             once: 1,
           },

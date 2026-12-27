@@ -151,6 +151,64 @@ export class Piles {
     this.tx('g');
     return true;
   }
+  /* ---------- podgląd: co leży na stosie, od góry ---------- */
+  // zwraca [tytuł, opis] dla stosu worków, palet albo balotów, na który gracz celuje; w magazynie bez celu: spis całości
+  peek(A) {
+    const m = this.me.G.position,
+      c = A && A.cmd,
+      b = A && A.bg ? this.bag(A.bg) : c && ['bag', 'bagtake', 'pal1'].includes(c[0]) ? this.bag(c[1]) : null;
+    let l = null;
+    if (c && (c[0] === 'bagdown' || c[0] === 'putsack') && A.x !== undefined)
+      l = this.cellSacks(FL(A.x), FL(A.z), this.loadOn('p' + this.myId));
+    else if (b && !b.on && b.ty !== 'heap')
+      l =
+        b.ty === 'sack' && b.o
+          ? this.cellSacks(FL(b.x), FL(b.z))
+          : this.s.bags.filter((q) => !q.on && q.ty !== 'heap' && q.ty !== 'lad' && near(q, b, 0.35));
+    if (l && l.length) {
+      l = [...l].sort((p, q) => (q.y || 0) - (p.y || 0));
+      const e = l.flatMap((q) => (q.l ? q.l : [['goods', q.k, q.n, q.q]])),
+        pal = l.some((q) => q.ty === 'pal');
+      if (l.length < 2 && e.length < 2) return null;
+      const g = [];
+      for (const [t, k, n] of e) {
+        const p = g[g.length - 1];
+        if (p && p[0] === t + k) p[2] += n;
+        else g.push([t + k, nazwa([t, k]), n]);
+      }
+      const d = g.slice(0, 8).map((q) => `${q[1]} ${q[2]}`);
+      if (g.length > 8) d.push('…');
+      return [
+        pal
+          ? l.length > 1
+            ? `Stos palet: ${l.length}`
+            : 'Paleta'
+          : l[0].ty === 'sack'
+            ? `Stos worków: ${l.length} z ${this.highAt(l[0].x, l[0].z)}`
+            : `Stos: ${l.length}`,
+        d.length ? (l.length > 1 ? 'od góry: ' : '') + d.join(', ') : 'pusta',
+      ];
+    }
+    const S = this.inStore(m.x, m.z);
+    if (!S) return null;
+    if (this.pkT > this.t && this.pkS === S) return this.pkV;
+    const o = new Map();
+    for (const q of this.s.bags)
+      if (!q.on && q.ty !== 'lad' && BL.inside(S, q.x, q.z, 0))
+        for (const [t, k, n] of q.l || [['goods', q.k, q.n]]) o.set(nazwa([t, k]), (o.get(nazwa([t, k])) || 0) + n);
+    const a = [...o].sort((p, q) => q[1] - p[1]);
+    this.pkT = this.t + 0.7;
+    this.pkS = S;
+    return (this.pkV = [
+      'W magazynie',
+      a.length
+        ? a
+            .slice(0, 10)
+            .map((q) => q.join(' '))
+            .join(', ') + (a.length > 10 ? ' i inne' : '')
+        : 'pusto',
+    ]);
+  }
   /* ---------- wybór kratki palcem albo kursorem ---------- */
   // co teraz odkładam: ładunek z rąk albo zapas z torby w magazynie
   cellLoad() {
