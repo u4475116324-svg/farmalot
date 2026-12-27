@@ -69,7 +69,26 @@ export const wipe = () => {
   }
 };
 
+const own = (b, D) => b.s >= 4 && !(b.f && D.has(b.f));
 export class Saving {
+  // pilnuje gotowych budynków w trakcie gry: dziennik ma dostać chwilę i powód, gdy któryś zniknie, a nie dopiero brak w zapisie
+  guardHouses(why) {
+    if (!this.auth || !this.s.bld) return;
+    const l = this.s.bld;
+    // budynek z podpisem gracza, którego tu nie ma, nie zapisałby się: na własnej ziemi oddaję go wyspie
+    for (const b of l)
+      if (b.f && !this.docks.has(b.f)) {
+        SCH.note(`budynek ${b.t} ${b.x},${b.z} miał obcy podpis ${String(b.f).slice(0, 6)} (${why})`);
+        delete b.f;
+      }
+    const have = new Set();
+    for (const b of l) if (own(b, this.docks)) have.add(`${b.t} ${b.x},${b.z}`);
+    if (this.hsW) for (const k of this.hsW) if (!have.has(k)) SCH.note(`ZNIKŁ W GRZE ${k} przy: ${why}; ${this.houseState()}`);
+    this.hsW = have;
+  }
+  houseState() {
+    return `lista: ${this.s.bld.map((b) => `${b.t} ${b.x},${b.z} s${b.s}${b.f ? ' f' : ''}`).join('; ') || 'pusta'}; tryb ${this.app.net?.mode || 'sam'}, wysp obok ${this.docks.size}, gra od ${Math.round(this.t)} s, ostatnio: ${(this.lastC || []).join(' ')}`;
+  }
   cell(x, z) {
     const p = this.at(x, z);
     if (!p) return 0;
@@ -80,6 +99,7 @@ export class Saving {
     if (q.hu !== undefined) q.hu = +q.hu.toFixed(2);
     if (q.fq !== undefined) q.fq = +q.fq.toFixed(2);
     if (q.q !== undefined && !Array.isArray(q.q)) q.q = +q.q.toFixed(2);
+    if (q.ov !== undefined) q.ov = +q.ov.toFixed(3);
     if (q.p !== undefined) q.p = +q.p.toFixed(2);
     return q;
   }
@@ -148,6 +168,8 @@ export class Saving {
       return;
     }
     if (SCH.stale(slotKey())) return; // wyspę otwarto w innej karcie i tylko tamta zapisuje
+    this.guardHouses('zapis');
+    SCH.tell(() => this.houseState());
     const s = this.dump(false);
     if (SCH.write(slotKey(), s)) this.s.rev = s.rev;
   }
@@ -177,7 +199,14 @@ export class Saving {
         }
         if (!(PARTS[p.t] || nat(String(p.t)))) continue;
         if (o && o.t === p.t && o.r === p.r) {
-          if (o.c !== p.c || o.w > 0 !== p.w > 0 || o.q !== p.q || (o.f || 0) >> 2 !== (p.f || 0) >> 2) this.dirty = true;
+          if (
+            o.c !== p.c ||
+            o.w > 0 !== p.w > 0 ||
+            o.q !== p.q ||
+            (o.ov || 0) >= 0.5 !== (p.ov || 0) >= 0.5 ||
+            (o.f || 0) >> 2 !== (p.f || 0) >> 2
+          )
+            this.dirty = true;
           if (p.t === 'belt' && !p.i) p.i = null;
           if (p.t === 'mill') p.out = p.out || null;
           Object.assign(o, p);

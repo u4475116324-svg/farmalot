@@ -9,7 +9,7 @@ import * as BL from '../grafika/buildings.js';
 import { Farm } from './farm.js';
 import { Shelter } from './shelter.js';
 import { Wild, XB } from './wild.js';
-import { GROW, TEMPO } from './time.js';
+import { GROW, TEMPO, DAY } from './time.js';
 import { Throwing } from './rzut.js';
 import { Storage } from './magazyn.js';
 import { Leading } from './lina.js';
@@ -23,6 +23,7 @@ import { Sacks } from './worki.js';
 import { Felling } from './drzewa.js';
 import { Trails } from './slady.js';
 import { Paths } from './sciezki.js';
+import { Auto } from './auto.js';
 import { Ground } from './teren.js';
 import { Levels, lvl, cond, perk, upNeed } from './poziomy.js';
 import { VEH, BOX } from '../grafika/vehicles.js';
@@ -652,6 +653,7 @@ export class Game extends World {
         continue;
       }
       if (p.t === 'plot') {
+        if (p.ov >= 0.5) e.y = -0.03 - (FL(p.ov * 10) - 5) * 0.022;
         const wet = p.w > 0 || this.hot(x, z),
           q = p.q ?? 0.5;
         e.c = '#' + new THREE.Color().setHSL(0.06, 0.12 + q * 0.2, (wet ? 0.62 : 0.93) - q * 0.17).getHexString();
@@ -711,7 +713,7 @@ export class Game extends World {
         j = z + MASK / 2;
       if (i >= 0 && j >= 0 && i < MASK && j < MASK) mask[j * MASK + i] = 255;
     };
-    for (const [k, p] of this.C) if (!nat(p.t) || p.t === 'mown') on(...un(k));
+    for (const [k, p] of this.C) if ((!nat(p.t) || p.t === 'mown') && !(p.ov >= 0.5)) on(...un(k)); // przez zarastającą grządkę przebija się trawa
     for (const b of this.blds)
       if (b.s >= 1) {
         const [w, d] = BL.size(b.t, b.r);
@@ -881,12 +883,33 @@ export class Game extends World {
       }
   }
   /* ================= krok ================= */
+  // nieobsiana grządka po dobie zaczyna zarastać, po dwóch jest z niej znowu trawa; zimą i w szklarni nie
+  weeds(ks, p, D) {
+    const [x, z] = un(ks);
+    if (this.hot(x, z)) return false;
+    const o = p.ov || 0;
+    p.ov = Math.min(1, o + (D * TEMPO * (this.wx.rain > 0.15 ? 1.5 : 1)) / (2 * DAY));
+    // ziemia osiada i zielenieje etapami
+    if (FL(o * 10) !== FL(p.ov * 10) && p.ov >= 0.5) this.dirty = true;
+    if (o < 0.5 && p.ov >= 0.5) this.tc(x, z);
+    if (p.ov < 1 || !this.auth) return false;
+    this.C.delete(ks);
+    this.tc(x, z);
+    this.dirty = true;
+    return true;
+  }
   grow(D) {
     D /= TEMPO;
     const se = GROW[this.ck.s],
       rain = this.wx.rain > 0.15;
     for (const [ks, p] of this.C) {
       if (p.t === 'plot') {
+        if (p.c) {
+          if (p.ov) {
+            p.ov = 0;
+            this.dirty = true;
+          }
+        } else if (se > 0 && this.weeds(ks, p, D)) continue;
         if (p.c && CROPS[p.c] && p.g < 1) {
           const [x, z] = un(ks),
             h = this.hot(x, z);
@@ -988,6 +1011,7 @@ export class Game extends World {
       const D = 0.25;
       this.cropT = D;
       this.grow(D);
+      this.guardHouses('krok gry');
       if (force || (this.cropN = (this.cropN + 1) % 6) === 0) this.crops(); // samo rośnięcie widać dopiero po sekundach
       this.quest();
       this.paintGrass();
@@ -1095,6 +1119,7 @@ for (const part of [
   Felling,
   Trails,
   Paths,
+  Auto,
 ]) {
   const { constructor: _, ...d } = Object.getOwnPropertyDescriptors(part.prototype);
   Object.defineProperties(Game.prototype, d);

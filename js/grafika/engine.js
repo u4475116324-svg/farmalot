@@ -16,6 +16,8 @@ U.graze = { value: new THREE.DataTexture(graze, GZ, GZ, THREE.RedFormat) };
 U.graze.value.magFilter = U.graze.value.minFilter = THREE.LinearFilter;
 
 U.dense = { value: 0 }; // 1, gdy rośnie gęsta trawa: pojedyncze stare kępki są wtedy niepotrzebne
+U.cut = { value: new THREE.Vector4(0, 0, 0, 1) }; // koło prześwitu: środek na ekranie, promień, proporcje ekranu
+U.cutP = { value: new THREE.Vector4(0, 0, 0, 1) }; // gracz i kierunek do kamery
 U.wear = { value: null }; // wydeptana trawa, wypełnia ją trawa.js
 
 export function rng(a) {
@@ -418,6 +420,39 @@ M.glow.onBeforeCompile = (sh) => {
   sh.uniforms.uG = U.glow;
   sh.fragmentShader =
     'uniform float uG;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb*=uG;');
+};
+
+// ten sam materiał, ale znikający w kole wokół gracza, gdy stoi przed nim (budynki)
+const CUT = new Map();
+export const cutOf = (m) => {
+  let t = CUT.get(m);
+  if (!t) {
+    t = m.clone();
+    const own = m.onBeforeCompile;
+    t.onBeforeCompile = (sh, r) => {
+      own.call(m, sh, r);
+      sh.uniforms.uCut = U.cut;
+      sh.uniforms.uCp = U.cutP;
+      sh.vertexShader =
+        'varying vec3 vCw;varying vec2 vCn;\n' +
+        sh.vertexShader.replace(
+          '#include <project_vertex>',
+          '#include <project_vertex>\n vCw=(modelMatrix*vec4(transformed,1.)).xyz; vCn=gl_Position.xy/gl_Position.w;',
+        );
+      sh.fragmentShader =
+        'uniform vec4 uCut,uCp;varying vec3 vCw;varying vec2 vCn;\n' +
+        sh.fragmentShader.replace(
+          'void main() {',
+          `void main() {
+  if(uCut.z>.001&&vCw.y>.22&&dot(vCw.xz-uCp.xy,uCp.zw)>.15){
+    float l=length((vCn-uCut.xy)*vec2(uCut.w,1.))/uCut.z, n=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
+    if(l<.8+.2*n) discard; }`,
+        );
+    };
+    t.customProgramCacheKey = () => m.customProgramCacheKey() + '|koło';
+    CUT.set(m, t);
+  }
+  return t;
 };
 
 /* ---------- Kit: komplet siatek (bryły, liście, światła, szkło) jednego kawałka sceny ---------- */

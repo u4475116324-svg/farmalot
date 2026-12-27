@@ -1,0 +1,163 @@
+// Auto: z dobrym narzędziem gracz sam zbiera wszystko z kratek dookoła, także idąc powoli.
+// Metody trafiają do klasy Game (patrz game.js).
+import { best } from '../dane/data.js';
+import { tree, key, FL } from './wspolne.js';
+import { XB } from './wild.js';
+
+// co robi dany tryb; przycisk wybiera go po tym, co akurat jest pod ręką
+export const AUTO = { harv: 'plon', item: 'plon', apple: 'plon', mow: 'siano', mine: 'skały', chop: 'drewno', log: 'drewno' };
+const HEAVY = { mine: 1, chop: 1, log: 1 }, // jedno po drugim, bo to ciężka praca
+  WORKS = { harv: 'harvest', apple: 'apple', mow: 'mow', mine: 'mine', chop: 'chop', log: 'log' },
+  EXTRA = 0.3, // każda następna kratka naraz wydłuża robotę tylko o tyle
+  FAR = 1.75;
+
+export class Auto {
+  // najszybsze narzędzie do tej roboty albo null, gdy są tylko gołe ręce
+  autoTool(c, e) {
+    const b = best(c === 'item' ? (e.k === 'egg' ? 'egg' : 'dung') : WORKS[c], this.v.tools);
+    return b.tool ? b : null;
+  }
+  autoList(kind) {
+    const m = this.me.G.position,
+      out = [],
+      S = this.s,
+      cx = FL(m.x),
+      cz = FL(m.z),
+      add = (cmd, x, z, k, e, r = FAR) => {
+        const d = Math.hypot(x - m.x, z - m.z);
+        if (d > r || (k && this.pend.has(k)) || AUTO[cmd[0]] !== kind) return;
+        const b = this.autoTool(cmd[0], e);
+        if (b) out.push({ cmd, x, z, d, key: k, time: b.time, tool: b.tool });
+      };
+    for (let i = -2; i <= 2; i++)
+      for (let j = -2; j <= 2; j++) {
+        const x = cx + i,
+          z = cz + j,
+          p = this.at(x, z),
+          k = key(x, z),
+          near = Math.abs(i) < 2 && Math.abs(j) < 2;
+        if (!p) {
+          if (kind === 'siano' && near && this.ck.snow < 0.4 && this.okCell(x, z, 'plot'))
+            add(['mow', x, z], x + 0.5, z + 0.5, k, null, 2.2);
+        } else if (p.t === 'plot') {
+          if (p.c && p.g >= 1 && near) add(['harv', x, z], x + 0.5, z + 0.5, k, null, 2.2);
+        } else if (p.t === 't_apple') {
+          if ((p.g ?? 1) >= 1) add(['apple', x, z], x + 0.5, z + 0.5, k, null, 2.2);
+        } else if (tree(p.t)) add(['chop', x, z], x + 0.5, z + 0.5, k, null, 2);
+        else if (p.t === 'rock') add(['mine', x, z], x + 0.5, z + 0.5, k, null, 2);
+      }
+    if (kind === 'plon') for (const e of S.items) if (Math.abs(e.x - m.x) < 2.2) add(['item', e.i], e.x, e.z, 'i' + e.i, e, 2);
+    if (kind === 'drewno')
+      for (const e of S.logs || []) {
+        if (this.fells?.some((q) => q.i === e.i)) continue;
+        const [x, z] = this.logNear(e, m.x, m.z);
+        add(['log', e.i], x, z, null, null, 2.6);
+      }
+    out.sort((a, b) => a.d - b.d);
+    // najpierw porąbać to, co leży, dopiero potem ścinać następne
+    if (kind === 'drewno') out.sort((a, b) => (a.cmd[0] === 'log' ? 0 : 1) - (b.cmd[0] === 'log' ? 0 : 1));
+    return out;
+  }
+  // jaki tryb proponuje przycisk; null, gdy nie ma czego zbierać albo brakuje narzędzia
+  autoKind() {
+    if (!this.autoFree()) return null;
+    const a = this.act && this.act.cmd,
+      b = this.act2 && this.act2.cmd;
+    for (const c of [a, b]) {
+      const k = c && AUTO[c[0]];
+      if (k && this.autoList(k).length) return k;
+    }
+    return this.autoList('plon').length ? 'plon' : null;
+  }
+  autoFree() {
+    return !(
+      this.build ||
+      this.me.sit ||
+      this.drv() ||
+      this.mount() ||
+      this.tg ||
+      this.held() ||
+      this.pushed() ||
+      this.loadOn('p' + this.myId) ||
+      this.me.G.position.x > XB
+    );
+  }
+  setAuto(on) {
+    if (on) {
+      const k = this.autoKind();
+      if (!k) return this.app.toast('Nie ma tu nic do zebrania narzędziem, które masz.');
+      this.auto = k;
+      this.sel1 = null;
+      if (this.job) this.stop();
+    } else {
+      this.auto = null;
+      if (this.job && this.job.d.auto) this.stop();
+    }
+  }
+  // co pół sekundy: czy pokazać przycisk; a gdy tryb działa, zaczyna następną robotę
+  runAuto(dt) {
+    this.flushSum();
+    if ((this.auT = (this.auT || 0) - dt) < 0) {
+      this.auT = 0.4;
+      this.auK = this.auto || (this.job ? this.auK : this.autoKind());
+    }
+    if (!this.auto || this.job || this.cool > 0 || this.sel1) return;
+    if (!this.autoFree()) return;
+    if ((this.auN = (this.auN || 0) - dt) > 0) return;
+    this.auN = 0.15;
+    if (this.tired()) {
+      this.auto = null;
+      return this.app.toast('Auto wyłączone: więcej nie udźwigniesz. Odłóż coś do skrzyni, na paletę albo podstaw taczkę.');
+    }
+    const l = this.autoList(this.auto);
+    if (!l.length) return;
+    const c = l[0].cmd[0],
+      n = HEAVY[c] ? 1 : l.length,
+      no = this.no(c, l[0].cmd.slice(1));
+    if (no) {
+      this.auto = null;
+      return this.app.toast(no);
+    }
+    this.begin({
+      auto: 1,
+      n,
+      label: 'Auto',
+      sub: '',
+      tool: l[0].tool,
+      time: l[0].time * (1 + EXTRA * (n - 1)),
+      x: l[0].x,
+      z: l[0].z,
+    });
+  }
+  // zbiera napisy z jednej rundy; true: napis połknięty, pokaże się suma
+  popSum(x, z, s) {
+    if (!(this.t < (this.sumT || 0))) return false;
+    const m = this.me.G.position,
+      q = /^\+(\d+) ([^,]+)/.exec(s);
+    if (!q || Math.hypot(x - m.x, z - m.z) > 4) return false;
+    const S = (this.sums ||= new Map());
+    S.set(q[2], (S.get(q[2]) || 0) + +q[1]);
+    return true;
+  }
+  flushSum() {
+    if (!this.sums || !this.sums.size || this.t < this.sumT) return;
+    const m = this.me.G.position;
+    let y = 1.7;
+    for (const [n, q] of this.sums) {
+      this.app.pop(m.x, y, m.z, `+${q} ${n}`);
+      y += 0.4;
+    }
+    this.sums.clear();
+  }
+  // koniec jednej rundy: zbiera z tego, co jest dookoła teraz, bo gracz mógł się przesunąć
+  autoDone(d) {
+    const t = this.t + 0.9;
+    this.sumT = this.t + (this.auth ? 0.05 : 0.6); // napisy „+2 marchew” z całej rundy sklejają się w jeden
+    let n = 0;
+    for (const e of this.autoList(this.auto)) {
+      if (n++ >= Math.max(d.n, HEAVY[e.cmd[0]] ? 1 : 3)) break;
+      if (e.key && !this.auth) this.pend.set(e.key, t);
+      this.send(...e.cmd);
+    }
+  }
+}

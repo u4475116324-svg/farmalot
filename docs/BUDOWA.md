@@ -37,6 +37,8 @@ Gra to zwykłe moduły JavaScript i Three.js. Nie ma kroku budowania: to, co le�
 | `../grafika/trawa.js` | gęsta trawa: płaskie obrazki kępek przodem do kamery, jedna partia liczona na karcie graficznej |
 | `slady.js` | trawa odchylana przez graczy, zwierzęta i pojazdy, wydeptywanie (`wear`, w zapisie `s.tr`) |
 | `drzewa.js` | powalanie drzew, leżące pnie (`s.logs`) i rąbanie |
+| `auto.js` | przycisk Auto: zbiera ze wszystkich kratek dookoła gracza (`runAuto`, `autoDone`), skleja napisy z jednej rundy |
+| `przeswit.js` | krąg prześwitu w budynku zasłaniającym gracza (`runCut`, wycinanie w `cutOf` w engine.js) |
 | `sciezki.js` | plan ścieżki, układanie, przyspieszenie (`roadAt`) |
 | `poziomy.js` | poziomy budynków, niszczenie i naprawy (`b.lv`, `b.du`, `b.up`), `roofAt`/`wetAt`: czy i jak bardzo tu pada; korzyści w `LIST` |
 | `worki.js` | worki, puste palety (`e`: ile w stosie, `empties()` kładzie nowe), stosy, psucie się na dworze (`SPOIL`), folia i kiszonka |
@@ -73,7 +75,7 @@ Przed takim wydaniem sprawdź:
 
 ## Zapis
 
-Wyspy zapisuje i czyta tylko `js/gra/schowek.js`. Pilnuje też listy gotowych budynków (`mend`, `forget`): świadome wczytanie innego stanu musi wołać `forget`, inaczej strażnik dostawi budynki ze starego. Nie używaj `localStorage` do wysp nigdzie indziej.
+Wyspy zapisuje i czyta tylko `js/gra/schowek.js`. Pilnuje też listy gotowych budynków (`mend`, `forget`): świadome wczytanie innego stanu musi wołać `forget`, inaczej strażnik dostawi budynki ze starego. `guardHouses` w zapis.js sprawdza listę także w trakcie gry i wpisuje do dziennika chwilę i ostatnie polecenia, gdy budynek zniknie. Nie używaj `localStorage` do wysp nigdzie indziej.
 
 - Zapisuje wyłącznie karta, w której wyspę otwarto ostatnio. Stara karta pokazuje komunikat i nic nie nadpisuje.
 - Każdy zapis ma numer `rev` i drugą kopię (`…-kopia`). Przy wczytaniu wygrywa wyższy numer, a przegrany stan trafia do kopii.

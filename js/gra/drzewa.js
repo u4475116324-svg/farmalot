@@ -71,15 +71,17 @@ export class Felling {
     const q = 0.42 + (e.n - 0.5) * LEN;
     return [e.x + Math.sin(e.r) * q, e.z + Math.cos(e.r) * q];
   }
+  // najbliższe miejsce pnia: wystarczy stanąć gdziekolwiek przy nim
+  logNear(e, px, pz) {
+    const dx = Math.sin(e.r),
+      dz = Math.cos(e.r),
+      q = clamp((px - e.x) * dx + (pz - e.z) * dz, 0.5, 0.42 + e.n * LEN);
+    return [e.x + dx * q, e.z + dz * q];
+  }
   scanLogs(c, px, pz) {
     for (const e of this.s.logs || []) {
       if (Math.abs(e.x - px) > 5 || Math.abs(e.z - pz) > 5 || this.fells?.some((q) => q.i === e.i)) continue;
-      // wystarczy stanąć gdziekolwiek przy pniu
-      const dx = Math.sin(e.r),
-        dz = Math.cos(e.r),
-        q = clamp((px - e.x) * dx + (pz - e.z) * dz, 0.5, 0.42 + e.n * LEN),
-        x = e.x + dx * q,
-        z = e.z + dz * q;
+      const [x, z] = this.logNear(e, px, pz);
       c(x, z, 0.35, this.mk('log', this.s.tools.saw ? 'Potnij' : 'Porąb', ['log', e.i], { sub: `pień, zostało ${e.n}` }), 0.25);
     }
   }

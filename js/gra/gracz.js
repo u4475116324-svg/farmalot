@@ -182,6 +182,12 @@ export class Player {
       vz *= k;
       v *= k;
     }
+    if (this.job && this.job.d.auto) {
+      // zbieranie w ruchu spowalnia krok
+      vx *= 0.6;
+      vz *= 0.6;
+      v *= 0.6;
+    }
     const face = v > 0.05 ? Math.atan2(vx, vz) : null,
       pull = this.drag(q);
     if (this.spent && !horse) {
@@ -196,7 +202,7 @@ export class Player {
       v = Math.hypot(vx, vz);
     }
     if (v > 0.05) {
-      if (this.job) this.stop();
+      if (this.job && !this.job.d.auto) this.stop();
       const jy = this.jy,
         st = !this.free(q.x, q.z, 0.24, 0, jy),
         w = this.pushed(),
@@ -227,6 +233,7 @@ export class Player {
     this.fy = lerp(this.fy, b && b.s >= 1 && BL.DEF[b.t].floor ? 0.065 : 0, Math.min(1, dt * 12));
     this.air(dt, q, b, horse);
     q.y = this.fy + this.jy;
+    this.runAuto(dt);
     const act = this.runJob(dt, t);
     me.act = horse ? 3 : this.held() || this.loadOn('p' + this.myId) || this.pushed() ? 2 : act;
     this.sit(me, dt, t, me.act);
@@ -256,6 +263,7 @@ export class Player {
         if (d.key && !this.auth) this.pend.set(d.key, t + 0.9);
         if (d.run) d.run();
         if (d.cmd) this.send(...d.cmd);
+        if (d.auto) this.autoDone(d);
         this.cool = 0.1;
         this.didC = d.cmd ? d.cmd[0] : 0;
         this.didT = t + 3;
@@ -351,6 +359,7 @@ export class Player {
       }
   }
   begin(d) {
+    if (this.job && this.job.d.auto && d && !d.auto) this.stop(); // własna decyzja przerywa rundę Auto
     if (d && d.cmd && d.cmd[0] === 'exback') this.sel1 = null;
     if (!d || this.job || (this.sel1 && this.sel1.go)) return;
     if (d.cmd) {
@@ -374,7 +383,8 @@ export class Player {
       return;
     }
     const m = this.me.G.position;
-    if (!this.me.sit && d.x !== undefined && Math.hypot(d.x - m.x, d.z - m.z) > 0.2) this.look = Math.atan2(d.x - m.x, d.z - m.z);
+    if (!this.me.sit && d.x !== undefined && !(d.auto && this.me.v > 0.05) && Math.hypot(d.x - m.x, d.z - m.z) > 0.2)
+      this.look = Math.atan2(d.x - m.x, d.z - m.z);
     this.job = { d, t: 0 };
     this.me.setTool(d.tool || null);
     if (d.ai) this.send('calm', d.ai, d.time + 0.7);

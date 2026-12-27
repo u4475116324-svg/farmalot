@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { cfg, U, HOURS, mixHour, makeWater, MAXB, Fx, Post, clamp, lerp, smooth, turnTo } from './grafika/engine.js';
 import { Game } from './gra/game.js';
 import { wipe } from './gra/zapis.js';
+import { runCut } from './gra/przeswit.js';
 import { runGrass, grass } from './grafika/trawa.js';
 import * as SCH from './gra/schowek.js';
 import { Opady } from './grafika/opady.js';
@@ -26,7 +27,7 @@ import { slot, unbox, homePart, MAXSLOT, slotKey } from './gra/dock.js';
 import { slug, lobby } from './siec/room-p2p.js';
 
 const UI = { n: 0 }; // ile razy zmieniło się coś na przyciskach i paskach
-const VER = '0.25.1',
+const VER = '0.26.0',
   $ = (id) => document.getElementById(id),
   cv = $('c'),
   // zmiana napisu albo widoczności każe telefonowi malować przycisk od nowa, więc ruszam stronę tylko wtedy, gdy coś się naprawdę zmienia
@@ -79,6 +80,8 @@ function icons(ids) {
   r.setPixelRatio(1);
   r.setSize(128, 128, false);
   U.glow.value = 0.9;
+  U.cut.value.z = 0; // prześwit wokół gracza nie może dziurawić obrazków
+  U.cut.value.z = 0; // prześwit wokół gracza nie może dziurawić obrazków
   for (const id of todo) {
     const g = shopModel(id);
     ic.s.add(g);
@@ -160,6 +163,8 @@ function shoot(a, out, { rot, zoom, y }) {
   r.setPixelRatio(1);
   r.setSize(n, n, false);
   U.glow.value = 0.9;
+  U.cut.value.z = 0; // prześwit wokół gracza nie może dziurawić obrazków
+  U.cut.value.z = 0; // prześwit wokół gracza nie może dziurawić obrazków
   g.rotation.y = rot;
   ic.s.add(g);
   const full = Math.max(z.y * 0.62 + (z.x + z.z) * 0.12, (z.x + z.z) * 0.36) * 0.86,
@@ -1164,6 +1169,7 @@ const press = () => {
     later = null;
     openSheet(...n);
   };
+$('au').onclick = () => W.isGame && W.setAuto(!W.auto);
 $('nx').onclick = () => W.isGame && W.nextPick();
 $('trk').onclick = () => W.isGame && W.track(0);
 const second = () => {
@@ -1296,6 +1302,7 @@ addEventListener('keydown', (e) => {
   else if (k === 'b') build();
   else if (k === 'q') wave();
   else if (k === 'z') zoomNext();
+  else if (k === 'c' && W.isGame && (W.auto || W.auK)) W.setAuto(!W.auto);
   else if (k === 'r' && W.isGame && W.build) second();
   else if (k === 'x' && W.isGame) grab();
   else if (k === '[') turn(1);
@@ -1375,7 +1382,8 @@ function hud() {
     $('main').classList.toggle('dim', !((n || Q) && W.okPut));
     $('main').style.setProperty('--p', 0);
   } else {
-    txt('mt', W.sel1 && W.sel1.go ? 'Idę' : a ? a.label : 'Akcja');
+    const au = W.job && W.job.d.auto;
+    txt('mt', au ? 'Zbieram' : W.sel1 && W.sel1.go ? 'Idę' : a ? a.label : 'Akcja');
     txt(
       'ms',
       W.job
@@ -1384,7 +1392,7 @@ function hud() {
             .replace('.', ',') + ' s'
         : (a && a.sub) || '',
     );
-    $('main').classList.toggle('dim', !a || !!a.miss || (!a.time && !a.run && !a.cmd));
+    $('main').classList.toggle('dim', !au && (!a || !!a.miss || (!a.time && !a.run && !a.cmd)));
     const p = Math.round(W.prog * 100);
     if (last.p !== p) {
       last.p = p;
@@ -1393,6 +1401,12 @@ function hud() {
   }
   show('a1', b || !!b2);
   show('a2', b);
+  show('au', !b && !!W.auK && W.autoFree());
+  if (last.au !== W.auto) {
+    last.au = W.auto;
+    $('au').setAttribute('aria-pressed', !!W.auto);
+  }
+  txt('auS', W.auK || '');
   show('nx', !b && !W.job && W.many > 1 && !W.tg);
   const tk = W.trkAt();
   show('trk', !!tk && !b);
@@ -2901,9 +2915,16 @@ let failN = 0;
 const domki = (l) => l.map((t) => (BUILDS[t.t || t] || { n: 'Budynek' }).n.toLowerCase()).join(', ');
 SCH.status.back = (k, l) => {
   if (!W || !W.isGame || !W.auth || k !== slotKey()) return;
-  for (const b of l) if (!W.s.bld.some((q) => q.t === b.t && q.x === b.x && q.z === b.z)) W.s.bld.push({ ...b, i: W.s.nid++ });
+  for (const b of l) {
+    // w tym miejscu może stać plac budowy z tego samego budynku: wtedy staje się znów gotowy
+    const q = W.s.bld.find((q) => q.t === b.t && q.x === b.x && q.z === b.z);
+    if (q) {
+      Object.assign(q, { s: 4, w: 0, m: {} });
+      delete q.f;
+    } else W.s.bld.push({ ...b, i: W.s.nid++ });
+  }
   W.tx('b');
-  app.toast(`Zniknął budynek (${domki(l)}), więc gra postawiła go z powrotem. Szczegóły: menu, Zapis i kopie.`);
+  app.toast(`Zniknął budynek (${domki(l)}), więc gra postawiła go z powrotem. Powód jest w dzienniku: menu, Zapis i kopie.`);
 };
 SCH.status.late = () => {
   if (W) W.nosave = 1;
@@ -2953,6 +2974,7 @@ function setDpr() {
   r.shadowMap.needsUpdate = true;
 }
 let lampT = 0;
+const cutV = new THREE.Vector3();
 
 /* ---------- pętla ---------- */
 let wl = [],
@@ -2987,6 +3009,7 @@ function step(dt) {
   view.yaw = lerp(view.yaw, goal.yaw, k);
   view.zoom = lerp(view.zoom, goal.zoom, k);
   aim();
+  runCut(W, cam, dir, base / view.zoom / 2, dt, cutV);
   shade();
   lampT -= dt;
   if (lampT < 0) {
@@ -3193,6 +3216,7 @@ async function boot() {
   if (window.__manual)
     window.__k = {
       SCH,
+      U,
       sky: () => {
         ckT = 0;
         ckK = '';

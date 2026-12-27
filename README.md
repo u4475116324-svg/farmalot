@@ -63,6 +63,9 @@ Pokój działa, dopóki gospodarz ma grę otwartą i na wierzchu. Gospodarzem na
 - **Dziki początek:** nowa wyspa to las, skały, port, tablica i Skup. W skrzyniach dostajesz narzędzia, plan domu i studni, 20 płotków z furtką, koryto i poidło, a w klatkach czekają dwie kury i kogut. Dom i studnię stawiasz sam, gdzie chcesz.
 - **Drzewa:** ścięte drzewo wali się w stronę od ciebie, sypią się liście i gałązki, a pień rąbiesz siekierą albo tniesz piłą na kawałki.
 - **Ścieżki:** w trybie budowania wybierz nawierzchnię, naciśnij „Odtąd”, przejdź dalej i naciśnij „Dotąd”. „Obróć” zmienia szerokość od 1 do 3 kratek. Plan układasz z materiału w torbie albo z palety obok. Po ścieżce idzie się i jeździ szybciej.
+- **Auto:** z właściwym narzędziem (sierp, koszyk, widły, kosa, kilof, siekiera) pojawia się przycisk „Auto”. Włączony zbiera ze wszystkich kratek dookoła gracza, także w ruchu. Klawisz C na komputerze.
+- **Prześwit:** gdy gracz stoi za budynkiem, ściany i dach znikają w kręgu wokół niego.
+- **Zarastanie:** zaorana ziemia bez uprawy po dobie zaczyna zarastać, a po dwóch jest z niej znowu trawa. W deszczu szybciej, zimą i w szklarni wcale. Siew albo nawóz zatrzymuje zarastanie.
 - **Trawa** rozchodzi się pod nogami i kołami. Gdzie często ktoś chodzi, wydeptuje się ślad, który zarasta po kilku dobach. Gęstość wyłączysz w menu.
 - **Strażnik budynków:** gotowego budynku nie da się rozebrać, więc gra trzyma ich osobną listę. Gdy któregoś zabraknie w zapisie, stawia go z powrotem, a dziennik (menu, Zapis i kopie) notuje, kiedy zniknął.
 - **Celowanie:** przycisk „Inny cel” przełącza rzeczy i zwierzęta obok ciebie. Na liście stada żółty celownik zaznacza zwierzę: strzałka prowadzi do niego, a z bliska przycisk działa właśnie na nie.

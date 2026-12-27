@@ -1,7 +1,7 @@
 // Gotowe budynki: rysowane etapami (fundament, szkielet, ściany, dach), z wnętrzem i ścianami, które się obniżają, gdy wejdziesz.
 import * as THREE from 'three';
 import * as K from './models.js';
-import { Kit, M } from './engine.js';
+import { Kit, M, cutOf } from './engine.js';
 
 const { WOOD, DWOOD, BEET, WALL } = K,
   STONE = '#a39b95';
@@ -746,7 +746,7 @@ const get = (key, draw, seed) => {
 const mesh = (parts, mat) => {
   const G = new THREE.Group();
   for (const p of parts) {
-    const m = new THREE.Mesh(p.geo, mat || p.mat);
+    const m = new THREE.Mesh(p.geo, mat || cutOf(p.mat));
     const s = !mat && p.mat !== M.glow && p.mat !== M.glass;
     m.castShadow = s;
     m.receiveShadow = !mat && p.mat !== M.glow;

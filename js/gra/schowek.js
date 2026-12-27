@@ -66,7 +66,9 @@ const guard = {}, // wyspa -> lista gotowych budynków
     ...(b.lv ? { lv: b.lv } : {}),
     ...(b.du !== undefined ? { du: b.du } : {}),
   });
-export function mend(k, s) {
+let ctx = null; // zapis.js podaje opis sytuacji w grze do dziennika
+export const tell = (f) => (ctx = f);
+export function mend(k, s, live) {
   // dopisuje do stanu s brakujące budynki; zwraca te, które przywrócił
   const l = guard[k];
   if (!l || !l.length || !Array.isArray(s.bld)) return [];
@@ -83,7 +85,15 @@ export function mend(k, s) {
     s.bld.push(n);
     out.push(n);
   }
-  if (out.length) note(`BRAK W ZAPISIE nr ${rev(s)}: ${names(out)}. Przywrócone.`);
+  if (out.length) {
+    let q = '';
+    try {
+      q = live && ctx ? ctx(out) : '';
+    } catch (e) {
+      q = e.message;
+    }
+    note(`${live ? 'BRAK W GRZE' : 'BRAK W ZAPISIE'} nr ${rev(s)}: ${names(out)}. Przywrócone. ${q}`);
+  }
   return out;
 }
 export const forget = (k) => {
@@ -126,7 +136,7 @@ export const stale = (k = mine) => {
 /* ---------- zapis i odczyt ---------- */
 export function write(k, s) {
   if (stale(k)) return false;
-  const lost = mend(k, s);
+  const lost = mend(k, s, 1);
   s.rev = top = Math.max(top, rev(s)) + 1;
   const t = JSON.stringify(s);
   try {
@@ -166,7 +176,7 @@ export async function heal() {
       l = await ask(d.transaction('teraz').objectStore('teraz').getAll());
     for (const e of l) {
       if (String(e.k).endsWith('#domy')) {
-        guard[e.k.slice(0, -5)] = e.l || [];
+        guard[e.k.slice(0, -5)] ||= e.l || []; // spóźniona odpowiedź nie nadpisuje listy z trwającej gry
         continue;
       }
       const now = Math.max(rev(parse(get(e.k))), rev(parse(get(COPY(e.k)))));
@@ -265,7 +275,11 @@ export async function backup(k, t, why) {
     const d = await open(),
       S = () => d.transaction('kopie', 'readwrite').objectStore('kopie'),
       old = await ask(S().index('k').getAll(k));
-    if (old.length && old.at(-1).t === t) return;
+    if (old.length && old.at(-1).t === t) {
+      // ten sam stan już jest, ale znacznik „przed…” musi zostać: starszych kopii strażnik nie ogląda
+      if (why.startsWith('przed ')) S().put({ ...old.at(-1), why });
+      return;
+    }
     await ask(
       S().add({
         k,
@@ -302,6 +316,7 @@ export async function rescue(k) {
     if (String(c.why).startsWith('przed ')) break;
     for (const b of houses(parse(c.t))) if (!m.has(at(b))) m.set(at(b), slim(b));
   }
+  if (guard[k]) return; // w tym czasie gra już ruszyła i ma aktualną listę
   const s = parse(get(k));
   for (const b of houses(s)) m.set(at(b), slim(b));
   guard[k] = [...m.values()];

@@ -32,6 +32,8 @@ export class Commands {
     const f = this['c_' + name],
       pl = this.pl(id);
     if (!f || !pl) return;
+    (this.lastC ||= []).push(name);
+    if (this.lastC.length > 8) this.lastC.shift();
     const F = this.farmFor(pl, name, a),
       no = this.deny(id, name, F);
     if (no) {
@@ -67,6 +69,7 @@ export class Commands {
   } // zdarzenie dla wszystkich graczy
   show([t, ...a]) {
     const A = this.app;
+    if (t === 'pop' && this.popSum(a[0], a[2], a[3])) return;
     if (t === 'pop') A.pop(a[0], a[1], a[2], a[3]);
     else if (t === 'fx') A.fx.burst(a[0], a[1], a[2], Math.min(14, a[3]), a[4], a[5], a[6]);
     else if (t === 'toast') A.toast(a[0]);
@@ -153,6 +156,7 @@ export class Commands {
     if (!p || !(this.s.goods.dung > 0)) return;
     inc(this.s.goods, 'dung', -1);
     p.q = Math.min(1, p.q + 0.45);
+    p.ov = 0;
     this.tc(x, z);
     this.tx('s');
     this.say('pop', x + 0.5, 0.8, z + 0.5, 'żyzność ' + Math.round(p.q * 100) + '%');
