@@ -298,7 +298,7 @@ export const PARTS = {
   },
   pompa: {
     n: 'Pompa',
-    d: 'Postaw przy studni albo stawie. Wtłacza wodę do rur. Bez prądu wystarcza na jeden zraszacz, z prądem na kilka. Ze stawu weźmie więcej niż ze studni.',
+    d: 'Postaw najwyżej 6 kratek od studni albo stawu. Wtłacza wodę do rur. Bez prądu wystarcza na jeden zraszacz, z prądem na kilka. Ze stawu weźmie więcej niż ze studni.',
     cat: 'Prąd i woda',
     pack: 1,
     price: 70,

@@ -101,7 +101,7 @@ Dotknij zwierzęcia, a potem belki z lupą u góry, albo wybierz je z listy **St
 ## Prąd i woda
 
 - **Prąd:** wiatraczek daje do 4 (wiatr się zmienia, w deszczu mocniej wieje), panel słoneczny do 3 w południe bez chmur. Akumulator zbiera nadwyżkę i oddaje ją, gdy brakuje. Ramię bierze 1,5, przetwórnia 3, pompa 2.
-- **Woda:** pompa przy studni albo stawie tłoczy ją do rur. Bez prądu działa z siłą 40%, co wystarcza na jeden zraszacz. Studnia ma 6 na wszystkie swoje pompy, staw 14. Zraszacz nie potrzebuje prądu i bierze 2, poidło 0,5 i napełnia się samo. Zbiornik mieści 400, wyrównuje ciśnienie i łapie deszcz.
+- **Woda:** pompa stojąca do 6 kratek od studni albo stawu tłoczy ją do rur. Bez prądu działa z siłą 40%, co wystarcza na jeden zraszacz. Studnia ma 6 na wszystkie swoje pompy, staw 14. Zraszacz nie potrzebuje prądu i bierze 2, poidło 0,5 i napełnia się samo. Zbiornik mieści 400, wyrównuje ciśnienie i łapie deszcz.
 - **Kable i rury** leżą pod ziemią i nie zajmują miejsca. Widać je w budowaniu i przy oglądaniu urządzenia. „Wykop” (w budowaniu, na kratce z kablem lub rurą) wyjmuje odcinek i oddaje materiał. Urządzenia stojące obok siebie łączą się same.
 - **Napięcie i ciśnienie** to stosunek tego, co jest, do tego, czego trzeba. Długie odcinki trochę zjadają. Poniżej 85% wszystko w sieci zwalnia, a zraszacz sięga bliżej. Poniżej 35% staje. Osobne sieci sobie nie przeszkadzają.
 

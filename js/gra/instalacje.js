@@ -20,6 +20,7 @@ export const EL = {
   sprinkler: { k: 2, wet: 2 },
   poidlo: { k: 2, wet: 0.5 },
 };
+const SUCK = 6; // z tylu kratek pompa sama zasysa wodę
 export const LOWV = 0.35; // poniżej urządzenie staje
 const SLOW = 0.4, // tyle pompa daje bez prądu: wystarcza na jeden zraszacz
   RATE = 4, // najszybsze ładowanie i oddawanie jednego akumulatora
@@ -199,14 +200,14 @@ export class Grid {
     this.say('to', pl.id, `Wykopane i w torbie: ${PARTS[t].n.toLowerCase()} ${go.size}.`);
   }
   /* ---------- liczenie sieci ---------- */
-  // skąd pompa bierze wodę: najbliższa studnia albo staw; morze jest słone
-  source(x, z) {
+  // skąd pompa bierze wodę: najbliższa studnia albo staw w zasięgu; morze jest słone
+  source(x, z, far = SUCK) {
     let b = null,
       bd = 1e9;
     for (const q of [...this.wet, ...(this.wells || [])]) {
       if (!(q[2] > 0)) continue;
       const d = Math.hypot(q[0] - x - 0.5, q[1] - z - 0.5) - q[2];
-      if (d < 2.4 && d < bd) {
+      if (d < far && d < bd) {
         bd = d;
         b = q;
       }
@@ -224,13 +225,6 @@ export class Grid {
     const el = [];
     for (const [k, p] of this.C) if (EL[p.t]) el.push({ k, p, x: un(k)[0], z: un(k)[1], E: EL[p.t], n: {} });
     this.nets = [];
-    const src = new Map();
-    for (const e of el)
-      if (e.p.t === 'pompa') {
-        e.src = this.source(e.x, e.z);
-        if (e.src) src.set(e.src, (src.get(e.src) || 0) + 1);
-      }
-    for (const e of el) if (e.src) e.max = Math.min(e.E.pump, (e.src[2] < 2 ? 6 : 14) / src.get(e.src));
     for (const b of [1, 2]) {
       const up = new Map(),
         root = (k) => {
@@ -287,6 +281,15 @@ export class Grid {
         e.n[b] = n;
       }
     }
+    // woda dla pomp: ze studni albo stawu w pobliżu, a z daleka rurą dociągniętą do wody
+    const src = new Map();
+    for (const e of el)
+      if (e.p.t === 'pompa') {
+        e.src = this.source(e.x, e.z);
+        if (!e.src && e.n[2]) for (const k of e.n[2].cells) if ((e.src = this.source(...un(k), 2.4))) break;
+        if (e.src) src.set(e.src, (src.get(e.src) || 0) + 1);
+      }
+    for (const e of el) if (e.src) e.max = Math.min(e.E.pump, (e.src[2] < 2 ? 6 : 14) / src.get(e.src));
     this.NE = new Map(el.map((e) => [e.k, e]));
   }
   // czy urządzenie ma teraz co robić
@@ -364,6 +367,7 @@ export class Grid {
         const on = n.gen + Math.max(0, -n.mv);
         n.u = need > 0.01 ? clamp(on / need) : on > 0 || st.some((e) => e.p.e > 0) ? 1 : 0;
       }
+    this.netBad();
     if (!this.auth) return;
     // poidła na rurze napełniają się same
     for (const e of this.NE.values())
@@ -375,6 +379,32 @@ export class Grid {
           this.dirty = true;
         }
       }
+  }
+  // dlaczego nie działa, w kilku słowach; null: działa albo nie ma nic do roboty
+  why(e) {
+    const p = e.p,
+      w = e.n[2],
+      a = e.n[1];
+    if (p.t === 'pompa') return e.src ? null : 'za daleko od wody';
+    if (p.t === 'arm' || p.t === 'mill') return a.u >= LOWV ? null : a.gen > 0 ? 'za mało prądu' : 'brak prądu';
+    if (p.t === 'poidlo' && !w.len && w.el.length < 2) return null; // zwykłe poidło na konewkę
+    if (!e.E.wet || w.u >= LOWV || !this.busy(e)) return null;
+    const P = w.el.filter((q) => q.p.t === 'pompa');
+    if (P.length) return P.some((q) => q.src) ? 'za mało wody' : 'pompa nie ma wody';
+    return w.el.some((q) => q.E.tank) ? 'zbiornik pusty' : w.len ? 'rura bez pompy' : 'podłącz rurę';
+  }
+  // spis tego, co stoi z braku prądu albo wody: napisy nad urządzeniami
+  netBad() {
+    const l = [];
+    for (const e of this.NE.values()) {
+      const t = this.why(e);
+      if (t) l.push([e.x + 0.5, e.z + 0.5, t]);
+    }
+    const k = l.join();
+    if (k === this.badK) return;
+    this.badK = k;
+    this.bad = l;
+    this.app.relabel && this.app.relabel();
   }
   // zapas zmienia się u wszystkich tak samo, a gospodarz co jakiś czas wysyła swoją liczbę
   fill(e, d, cap) {
@@ -410,9 +440,9 @@ export class Grid {
       t = `pełny w ${pr((p.e || 0) / E.tank)}${w.mv > 0.05 ? ', napełnia się' : w.mv < -0.05 ? ', oddaje wodę' : ''}; ${pres(w)}`;
     else if (p.t === 'pompa')
       t = !e.src
-        ? 'za daleko od wody: postaw ją przy studni albo stawie'
+        ? `za daleko od wody: przestaw ją bliżej studni albo stawu (do ${SUCK} kratek) albo dociągnij tam rurę`
         : a.u < LOWV
-          ? `działa bez prądu, ale wolno: ${one(e.out || 0)} z ${one(e.max)}; ${pres(w)}. Z kablem da więcej`
+          ? `${a.len || a.el.length > 1 ? `prąd za słaby (${pr(a.u)}), działa wolno` : 'działa bez prądu, ale wolno, z kablem da więcej'}: ${one(e.out || 0)} z ${one(e.max)}; ${pres(w)}`
           : `pompuje ${one(e.out || 0)} z ${one(e.max)}; ${pres(w)}, napięcie ${pr(a.u)}`;
     else if (E.wet) t = !w.gen && w.u < LOWV ? 'brak wody (prądu nie potrzebuje): połącz rurą z pompą albo zbiornikiem' : pres(w);
     else t = !a.gen && a.u < LOWV ? 'brak prądu: połącz kablem z wiatraczkiem, panelem albo akumulatorem' : volt(a);
@@ -476,6 +506,22 @@ export class Grid {
           if ((a > 0 || d > 0) && (this.NT.get(r) || 0) & w.b) put(X + a * 0.5, Z + d * 0.5, a ? 1 : 0.09, d ? 1 : 0.09);
           else if (e && e.E.k & w.b && !((this.NT.get(r) || 0) & w.b)) put(X + a * 0.3, Z + d * 0.3, a ? 0.6 : 0.09, d ? 0.6 : 0.09);
         }
+      }
+    }
+    // skąd pompa zasysa wodę
+    C.set('#46b4f0');
+    for (const e of this.NE.values()) {
+      if (e.p.t !== 'pompa' || !e.src) continue;
+      const [sx, sz, sr] = e.src,
+        dx = e.x + 0.5 - sx,
+        dz = e.z + 0.5 - sz,
+        d = Math.hypot(dx, dz);
+      if (d - sr > SUCK) continue;
+      for (let q = sr * 0.6; q < d - 0.4; q += 0.42) {
+        if (n[1] >= 4000) break;
+        M.makeScale(0.16, 1, 0.16).setPosition(sx + (dx / d) * q, 0.12, sz + (dz / d) * q);
+        this.nvM[1].setMatrixAt(n[1], M);
+        this.nvM[1].setColorAt(n[1]++, C);
       }
     }
     this.nvM.forEach((m, i) => {

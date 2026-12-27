@@ -30,7 +30,7 @@ import { slot, unbox, homePart, MAXSLOT, slotKey } from './gra/dock.js';
 import { slug, lobby } from './siec/room-p2p.js';
 
 const UI = { n: 0 }; // ile razy zmieniło się coś na przyciskach i paskach
-const VER = '0.32.1',
+const VER = '0.32.2',
   $ = (id) => document.getElementById(id),
   cv = $('c'),
   // zmiana napisu albo widoczności każe telefonowi malować przycisk od nowa, więc ruszam stronę tylko wtedy, gdy coś się naprawdę zmienia
@@ -619,6 +619,15 @@ function label() {
         add(el('div', 'who', 'Zamówienia'), () => q);
         add(el('div', 'who me', 'Wyspa: ' + D.n), () => f);
       }
+    // urządzenia, które stoją: krótko, czego im brakuje
+    for (const [x, z, t] of W.bad || []) {
+      const p = new THREE.Vector3(x, 1.5, z);
+      add(
+        el('div', 'who bad', t),
+        () => p,
+        () => Math.hypot(W.me.G.position.x - x, W.me.G.position.z - z) > 12,
+      );
+    }
     const v = new THREE.Vector3();
     add(
       el('div', 'ring'),
@@ -1667,7 +1676,8 @@ function hud() {
             : nm
               ? 'Plan: ' + nm.toLowerCase() + (W.rot % 4 === 3 ? ', cały plac od rogu do rogu' : `, szerokość ${(W.rot % 4) + 1}`)
               : SHOP[W.sel]
-                ? SHOP[W.sel].n
+                ? SHOP[W.sel].n +
+                  (W.sel === 'C:pompa' && W.tc0 ? (W.source(...W.tc0) ? ': sięgnie do wody' : ': tu za daleko od wody') : '')
                 : '',
     );
   }
