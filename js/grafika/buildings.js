@@ -47,7 +47,7 @@ export const DEF = {
     roof: '#2f8a8a',
     leaf: '#2f8a8a',
     floor: '#cfd9d4',
-    open: [[dr(0, 1.7), win(-1.75, 0.8), win(1.75, 0.8)], [win(0, 1.4)], [], [win(0, 1.4)]],
+    open: [[dr(1.3, 1.55), win(-1.75, 0.8), win(1.75, 0.8)], [win(0, 1.4)], [], [win(0, 1.4)]],
   },
   store: {
     w: 6,
@@ -60,7 +60,7 @@ export const DEF = {
     roof: '#8a5b3b',
     leaf: DWOOD,
     floor: '#b98a5c',
-    open: [[dr(0, 1.9), win(-2.1, 0.8), win(2.1, 0.8)], [win(0, 1)], [], [win(0, 1)]],
+    open: [[dr(1.4, 1.6), win(-2.1, 0.8), win(2.1, 0.8)], [win(0, 1)], [], [win(0, 1)]],
   },
   workshop: {
     w: 5,

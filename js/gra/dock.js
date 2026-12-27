@@ -23,7 +23,7 @@ const nat = (t) => t.startsWith('t_') || t === 'rock' || t === 'stump' || t === 
   num = (v, d = 0) => (Number.isFinite(+v) ? +v : d),
   inHome = (x, z) => x >= -H && x < H && z >= -H && z < H,
   grid = (v) => FL((v + H) / N);
-const HARD = { order: 1, sell: 1, sells: 1, sellani: 1, sellbags: 1, buy: 1, nap: 1, place: 1, take: 1, site: 1 },
+const HARD = { name: 1, order: 1, sell: 1, sells: 1, sellani: 1, sellbags: 1, buy: 1, nap: 1, place: 1, take: 1, site: 1 },
   XZ0 = {
     stow: 1,
     till: 1,
@@ -248,6 +248,7 @@ export const Dock = {
     return !!window.KEPA_SERWER || (f ? f === id : id === this.hostId() || this.ro[id] === 'p');
   },
   deny(id, name, f) {
+    if (name === 'name' && !this.full(id, f)) return 'Imiona nadaje gospodarz albo partner.';
     if (!HARD[name] || this.full(id, f)) return name === 'buy' && f ? 'Wyspy dokupuje gospodarz przy swoim brzegu.' : null;
     return f
       ? `To wyspa gracza ${this.docks.get(f)?.n || ''}. Tu możesz tylko pomagać.`

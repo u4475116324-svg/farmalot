@@ -29,7 +29,7 @@ with sync_playwright() as p:
     B=page('B','Ola',2); q(B,G); q(B,"(()=>{const W=__k.W;G.ani('alpaca',2,8,{f:undefined});G.ani('pony',0,6,{f:undefined});W.save()})()")
     C=page('C','Kuba',1); go(C,'Wiejska Ekipa','kapusta7'); until(C,"__k.net.mode==='g'&&!__k.W.auth")
     go(B,'Wiejska Ekipa','kapusta7',role='d'); until(B,"__k.net.mode==='g'&&!__k.W.auth"); q(B,"__k.openSheet(null)"); until(A,"__k.W.docks.size>0"); A.wait_for_timeout(6000)
-    H="""async()=>{const v='?v='+document.querySelector('#menuB small').textContent.split(',')[0],{check}=await import('./js/genetyka/cert.js'+v),{look}=await import('./js/genetyka/genes.js'+v);const W=__k.W,o=[];for(const a of [...W.s.ani].sort((a,b)=>a.i-b.i)){const c=W.s.cert&&W.s.cert[a.u];o.push(a.i+a.k+' '+(a.d||'-').slice(1,9)+' '+a.u+' '+(c?await check(a,c):'brak')+' '+look(a.k,a.d).tier+' y'+(a.y??0).toFixed(1)+' '+(a.f?'gość':''))}return o}"""
+    H="""async()=>{const v='?v='+document.querySelector('#meH').textContent.split(' ').pop(),{check}=await import('./js/genetyka/cert.js'+v),{look}=await import('./js/genetyka/genes.js'+v);const W=__k.W,o=[];for(const a of [...W.s.ani].sort((a,b)=>a.i-b.i)){const c=W.s.cert&&W.s.cert[a.u];o.push(a.i+a.k+' '+(a.d||'-').slice(1,9)+' '+a.u+' '+(c?await check(a,c):'brak')+' '+look(a.k,a.d).tier+' y'+(a.y??0).toFixed(1)+' '+(a.f?'gość':''))}return o}"""
     a,b2,c=[g.evaluate(H) for g in (A,B,C)]
     print('A',*a,sep='\n  '); 
     f=lambda l:[' '.join(x.split()[:3]) for x in l]
@@ -43,7 +43,7 @@ with sync_playwright() as p:
     print('wabienie gościa',q(C,"[__k.W.lure,__k.W.s.goods.carrot,__k.W.s.ani.filter(a=>Math.hypot(a.x-6,a.z-8)<4).length].join()"),q(A,"__k.W.lures&&__k.W.lures.size"))
     print('zegar',[g.evaluate(Z) for g in (A,B,C)])
     # fałszowanie
-    print('podróbka:',A.evaluate("""async()=>{const v='?v='+document.querySelector('#menuB small').textContent.split(',')[0],{check}=await import('./js/genetyka/cert.js'+v);const W=__k.W,a=W.s.ani[0],c=W.s.cert[a.u],r=[await check(a,c)];const o=a.d;a.d=a.d.slice(0,3)+(a.d[3]==='5'?'6':'5')+a.d.slice(4);r.push(await check(a,c));a.d=o;const c2=JSON.parse(JSON.stringify(c));c2[0]=c2[0].replace(/\\d/,'9').replace(/^./,x=>x);r.push(await check(a,c2));return r}"""))
+    print('podróbka:',A.evaluate("""async()=>{const v='?v='+document.querySelector('#meH').textContent.split(' ').pop(),{check}=await import('./js/genetyka/cert.js'+v);const W=__k.W,a=W.s.ani[0],c=W.s.cert[a.u],r=[await check(a,c)];const o=a.d;a.d=a.d.slice(0,3)+(a.d[3]==='5'?'6':'5')+a.d.slice(4);r.push(await check(a,c));a.d=o;const c2=JSON.parse(JSON.stringify(c));c2[0]=c2[0].replace(/\\d/,'9').replace(/^./,x=>x);r.push(await check(a,c2));return r}"""))
     # karta u gościa C, dane pełne
     print(C.evaluate("(()=>{const a=__k.W.s.ani[0],i=__k.W.aniInfo(a);return [i.name,i.rank,i.text,i.foot,JSON.stringify(i.stats)]})()"))
     # narodziny u gospodarza widoczne u gości z tym samym kodem

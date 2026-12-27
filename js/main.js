@@ -4,12 +4,13 @@ import { cfg, U, HOURS, mixHour, makeWater, MAXB, Fx, Post, clamp, lerp, smooth,
 import { machines, islands } from './grafika/scenes.js';
 import { Game } from './gra/game.js';
 import { wipe } from './gra/zapis.js';
-import { CROPS, GOODS, MATS, TOOLS, KINDS, COLORS, FEED, PASZE, goodName, aniName, likes } from './dane/data.js';
+import { CROPS, GOODS, MATS, TOOLS, KINDS, COLORS, FEED, PASZE, goodName, aniName, aniLow, likes } from './dane/data.js';
 import { SHOP, shopModel } from './dane/parts.js';
 import { Net } from './siec/net.js';
 import { show as beast } from './grafika/fauna.js';
-import { look, coat, TIER, TIERC, oneIn } from './genetyka/genes.js';
+import { look, TIER, TIERC } from './genetyka/genes.js';
 import { zwierze } from './okna/zwierze.js';
+import { stado } from './okna/stado.js';
 import { plant, seedKey, seedName, seedClass, qClass } from './genetyka/plants.js';
 import { check } from './genetyka/cert.js';
 import { light, paint, smoothKey } from './gra/time.js';
@@ -19,7 +20,7 @@ import { offers, THEMES, WAY, XB, SNACK } from './gra/wild.js';
 import { slot, unbox, homePart, MAXSLOT } from './gra/dock.js';
 import { slug, lobby } from './siec/room-p2p.js';
 
-const VER = '0.17.0',
+const VER = '0.18.0',
   $ = (id) => document.getElementById(id),
   cv = $('c'),
   show = (id, on) => ($(id).hidden = !on),
@@ -94,60 +95,81 @@ function icons(ids) {
 /* ---------- portret konkretnego zwierzęcia, z jego umaszczeniem ---------- */
 const FACE = new Map();
 function face(a) {
-  const ml = a.sx === 'm' && a.ag === undefined,
-    key = a.k + ml + a.d,
+  const key = a.k + (a.sx === 'm' && a.ag === undefined) + a.d,
     hit = FACE.get(key);
   if (hit) return hit;
-  const g = beast(a.k, ml, a.d),
-    b = new THREE.Box3(),
-    m = new THREE.Vector3(),
-    z = new THREE.Vector3(),
-    g0 = U.glow.value,
-    sh = r.shadowMap.enabled;
-  r.shadowMap.enabled = false;
-  r.setRenderTarget(null);
-  r.setPixelRatio(1);
-  r.setSize(160, 160, false);
-  U.glow.value = 0.9;
-  g.rotation.y = 1.05;
-  ic.s.add(g);
-  g.updateMatrixWorld(true);
-  b.makeEmpty();
-  const v = new THREE.Box3();
-  g.traverse((o) => {
-    if (o.isInstancedMesh) {
-      o.geometry.computeBoundingBox();
-      v.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
-      if (v.max.x - v.min.x > 0.001) b.union(v);
-    }
-  });
-  b.getCenter(m);
-  b.getSize(z);
-  const q = Math.max(z.y * 0.62 + (z.x + z.z) * 0.12, (z.x + z.z) * 0.36) * 0.86,
-    c = ic.c;
-  c.left = c.bottom = -q;
-  c.right = c.top = q;
-  c.position.copy(m).add(new THREE.Vector3(17, 13, 22));
-  c.lookAt(m);
-  c.updateProjectionMatrix();
-  r.render(ic.s, c);
   ic.k.width = ic.k.height = 160;
-  ic.x.drawImage(cv, 0, 0, 160, 160);
+  shoot(a, ic.k, { rot: 1.05, zoom: 1, y: 0 });
   const u = ic.k.toDataURL();
   ic.k.width = ic.k.height = 128;
-  ic.s.remove(g);
-  g.traverse((o) => {
+  if (FACE.size > 400) FACE.clear();
+  FACE.set(key, u);
+  return u;
+}
+let model = null; // ostatnio oglądane zwierzę, żeby obracanie nie budowało go od nowa
+const unmodel = () => {
+  if (!model) return;
+  model.g.traverse((o) => {
     if (o.isInstancedMesh) {
       o.geometry.dispose();
       o.dispose();
     }
   });
+  model = null;
+};
+// zdjęcie zwierzęcia na podane płótno: rot obrót, zoom zbliżenie, y przesunięcie w pionie
+function shoot(a, out, { rot, zoom, y }) {
+  const ml = a.sx === 'm' && a.ag === undefined,
+    key = a.k + ml + a.d,
+    n = out.width,
+    g0 = U.glow.value,
+    sh = r.shadowMap.enabled;
+  if (!model || model.key !== key) {
+    unmodel();
+    const g = beast(a.k, ml, a.d),
+      b = new THREE.Box3(),
+      v = new THREE.Box3();
+    g.rotation.y = 1.05;
+    g.updateMatrixWorld(true);
+    b.makeEmpty();
+    g.traverse((o) => {
+      if (o.isInstancedMesh) {
+        o.geometry.computeBoundingBox();
+        v.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
+        if (v.max.x - v.min.x > 0.001) b.union(v);
+      }
+    });
+    model = { key, g, m: b.getCenter(new THREE.Vector3()), z: b.getSize(new THREE.Vector3()) };
+  }
+  const { g, m, z } = model;
+  r.shadowMap.enabled = false;
+  r.setRenderTarget(null);
+  r.setPixelRatio(1);
+  r.setSize(n, n, false);
+  U.glow.value = 0.9;
+  g.rotation.y = rot;
+  ic.s.add(g);
+  const full = Math.max(z.y * 0.62 + (z.x + z.z) * 0.12, (z.x + z.z) * 0.36) * 0.86,
+    q = full / zoom,
+    c = ic.c,
+    up = y * full;
+  c.left = -q;
+  c.right = q;
+  c.bottom = -q + up;
+  c.top = q + up;
+  // obrót wokół środka zwierzęcia, nie wokół punktu między kopytami
+  const at = new THREE.Vector3(m.x, 0, m.z).applyAxisAngle(new THREE.Vector3(0, 1, 0), rot - 1.05).setY(m.y);
+  c.position.copy(at).add(new THREE.Vector3(17, 13, 22));
+  c.lookAt(at);
+  c.updateProjectionMatrix();
+  r.render(ic.s, c);
+  const x = out.getContext('2d');
+  x.clearRect(0, 0, n, n);
+  x.drawImage(cv, 0, 0, n, n);
+  ic.s.remove(g);
   U.glow.value = g0;
   r.shadowMap.enabled = sh;
   size();
-  if (FACE.size > 400) FACE.clear();
-  FACE.set(key, u);
-  return u;
 }
 
 const scene = new THREE.Scene(),
@@ -215,8 +237,8 @@ const app = {
   },
   open(n, at) {
     if (n === 'box') boxCell = at;
-    if (W.hold) later = n;
-    else openSheet(n);
+    if (W.hold) later = [n, at];
+    else openSheet(n, at);
   },
   jump(x, z) {
     view.x = goal.x = x;
@@ -225,6 +247,7 @@ const app = {
   toast(t) {
     $('toast').textContent = t;
     $('toast').className = 'on' + (LOW.includes(openN) ? ' low' : '');
+    toastY();
     clearTimeout(tt);
     tt = setTimeout(() => ($('toast').className = ''), 1800 + t.length * 45);
   },
@@ -399,9 +422,10 @@ function load(name, opt = {}) {
   });
   last = {};
   app.coins(g ? W.s.coins : W.coins);
-  for (const n of ['quest', 'bag', 'team', 'clk']) show(n, g);
+  for (const n of ['bag', 'team', 'clk']) show(n, g);
   $('a3').hidden = !g;
-  $('menuB').querySelector('small').textContent = g ? VER + ', menu' : 'makieta, menu';
+  if (!g) show('qI', false);
+  if (!g) show('quest', false);
   for (const n in SCENES) $('t-' + n).setAttribute('aria-pressed', n === name);
   kitKey = '!';
   follow = g;
@@ -500,11 +524,16 @@ function label() {
 const TB = el('b'),
   TS = el('span'),
   TD = Array.from({ length: 5 }, () => el('i'));
-$('tip').append(TB, ...TD, TS);
+const TI = el('em');
+TI.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg>';
+let tipA = 0; // zwierzę opisane na belce; dotknięcie belki otwiera jego okno
+$('tip').append(TB, ...TD, TS, TI);
 const put = (e, v) => {
   if (e.textContent !== v) e.textContent = v;
 };
 let tipT = 0;
+// komunikat staje pod górnymi paskami, żeby ich nie zasłaniać
+const toastY = () => ($('toast').style.top = $('top').getBoundingClientRect().bottom + 8 + 'px');
 const caught = () => {
   let b = null;
   for (const a of W.s.ani) if (a.fr && (a.held === W.myId || W.boss(a) === W.myId) && (!b || (a.sn ?? 0) > (b.sn ?? 0))) b = a;
@@ -514,9 +543,11 @@ function tips() {
   const t = performance.now();
   if (t - tipT < 150) return;
   tipT = t;
+  if ($('toast').className === 'on') toastY();
   let n = '',
     d = '',
     dots = -1;
+  tipA = 0;
   if (W.isGame && !W.build && !W.me.sit && !openN && $('card').hidden) {
     const m = W.me.G.position,
       S = W.sel1,
@@ -532,6 +563,7 @@ function tips() {
       P = W.penOf(m.x, m.z),
       pt = !a && (P || (A && A.x !== undefined && W.penOf(A.x, A.z))),
       x = pt && W.penText(pt);
+    if (a) tipA = a.i;
     if (a && a.wild && a.x > XB && a.sn !== undefined) {
       n = `${aniName(a)}, ${TIER[look(a.k, a.d).tier]}`;
       dots = Math.round(a.sn * 5);
@@ -588,6 +620,7 @@ function tips() {
     }
   }
   $('tip').hidden = !n;
+  $('tip').classList.toggle('can', !!tipA);
   if (!n) return;
   put(TB, n);
   put(TS, d);
@@ -637,8 +670,6 @@ function sky(dt) {
     paint(k);
     lit();
   }
-  txt('ckS', k.text);
-  txt('ckD', SEAS[k.s] + ' ' + k.n);
   const n = k.night ? 1 : 0;
   if (last.ckn !== n) {
     last.ckn = n;
@@ -646,6 +677,8 @@ function sky(dt) {
   }
 }
 const SEAS = ['Wiosna', 'Lato', 'Jesień', 'Zima'];
+// u góry jest sama ikona słońca albo księżyca, godzinę i porę roku podaje po dotknięciu
+$('clk').onclick = () => app.toast(`${W.ck.text}, ${SEAS[W.ck.s].toLowerCase()}, dzień ${W.ck.n}`);
 function weather(dt) {
   // śnieg i liście wokół widoku, tylko ozdoba
   const k = W.ck;
@@ -742,7 +775,7 @@ function fit() {
     V = W.view;
   yaw0 = V.turn && !p ? -Math.PI / 4 : Math.PI / 4;
   tilt = p ? 0.84 : 0.7;
-  topPx = p ? 118 : 40;
+  topPx = p ? 74 : 40;
   botPx = p ? 215 : 40;
   if (V.follow) base = p ? (V.w / w) * h : V.h * (h < 480 ? 0.8 : 1);
   else {
@@ -780,6 +813,11 @@ function aim() {
   fill.position.set(view.x, 0, view.z).addScaledVector(dir, 40);
   fill.target.position.set(view.x, 0, view.z);
 }
+// przycisk zbliżenia: ×1, ×2, ×3 i z powrotem
+const zoomNext = () => {
+  const z = goal.zoom;
+  zoomTo(z < 0.95 ? 1 : z < 1.9 ? 2 : z < 2.9 ? 3 : 1);
+};
 const zoomTo = (z) => {
   goal.zoom = clamp(z, 0.45, 3);
 };
@@ -960,8 +998,8 @@ function choose(e) {
   }
   const same = W.sel1 && W.sel1.key === e.key;
   if (same && e.key[0] === 'a') {
-    cardA = W.ani(+e.key.slice(1));
-    if (cardA) app.info(W.aniInfo(cardA));
+    const a = W.ani(+e.key.slice(1));
+    if (a) insp.open(a);
     return;
   }
   W.setPick(e);
@@ -1044,7 +1082,7 @@ const press = () => {
     if (!later) return;
     const n = later; // okno otwiera się dopiero po puszczeniu palca, żeby to samo dotknięcie go nie zamknęło
     later = null;
-    openSheet(n);
+    openSheet(...n);
   };
 const second = () => {
     if (!W.isGame) return;
@@ -1126,6 +1164,7 @@ const wave = () => {
   W.send('lure', W.lure ? null : hand);
 };
 $('hand').onclick = wave;
+$('zm').onclick = zoomNext;
 $('seed').onclick = () => {
   if (snackK) {
     W.send('snack', snackK);
@@ -1171,6 +1210,7 @@ addEventListener('keydown', (e) => {
   } else if (k === 'f') second();
   else if (k === 'b') build();
   else if (k === 'q') wave();
+  else if (k === 'z') zoomNext();
   else if (k === 'r' && W.isGame && W.build) second();
   else if (k === 'x' && W.isGame) grab();
   else if (k === '[') turn(1);
@@ -1228,6 +1268,7 @@ function hud() {
     boxT = performance.now();
     if (openN === 'box') boxUi();
     if (openN === 'insp') insp.draw();
+    if (openN === 'flock') herd.tick();
     const n = bulk(S),
       hot = n > W.bagMax();
     txt('bagN', String(n));
@@ -1304,6 +1345,8 @@ function hud() {
     }
   }
   W.hand = hand;
+  show('zm', !b);
+  txt('zm', '×' + (Math.abs(goal.zoom - Math.round(goal.zoom)) < 0.06 ? Math.round(goal.zoom) : goal.zoom.toFixed(1).replace('.', ',')));
   const feedK = W.v.goods[W.fk] > 0 ? W.fk : FEED.find((q) => W.v.goods[q] > 0) || 'hay';
   show('seed', !b && (sf || !!snackK) && !W.job);
   if (snackK) iconBtn('seed', 'G:' + snackK, S.goods[snackK], 'Zjedz dla sił: ' + GOODS[snackK].n);
@@ -1360,7 +1403,7 @@ function hud() {
 }
 let qSeen = null,
   qOpen = false,
-  qT = 0; // zadanie pokazuje się na chwilę, potem zostaje mała pastylka; stuknięcie rozwija je z powrotem
+  qT = 0; // zadanie pokazuje się na chwilę, potem zostaje ikona chorągiewki; dotknięcie rozwija je z powrotem
 function quest(g, n) {
   const now = performance.now();
   if (g.t !== qSeen) {
@@ -1370,16 +1413,18 @@ function quest(g, n) {
   }
   if (qOpen && qT && now > qT) qOpen = false;
   const end = !g.p && !g.at && g.t.startsWith('Gospodarstwo');
-  show('quest', !(end && !qOpen));
-  txt('qt', qOpen ? g.t : 'Cel');
+  show('qI', !end || qOpen);
+  show('quest', qOpen);
+  txt('qt', g.t);
   txt('qp', g.p);
+  txt('qN', qOpen ? '' : g.p);
   if (last.qo !== qOpen) {
     last.qo = qOpen;
     $('quest').className = 'plate' + (qOpen ? ' open' : '');
-    $('quest').setAttribute('aria-expanded', qOpen);
+    $('qI').setAttribute('aria-expanded', qOpen);
   }
 }
-$('quest').onclick = () => {
+$('qI').onclick = $('quest').onclick = () => {
   qOpen = !qOpen;
   qT = 0;
 };
@@ -1443,7 +1488,7 @@ const SHEETS = ['insp', 'box', 'klucz', 'exp', 'flock', 'isl', 'save', 'shop', '
 let cart = {},
   cat = '',
   openN = null;
-function openSheet(n) {
+function openSheet(n, arg) {
   closePick();
   openN = n;
   for (const s of SHEETS) show(s, s === n);
@@ -1477,7 +1522,7 @@ function openSheet(n) {
   if (n === 'menu') show('tkB', TEST.MOZNA);
   if (n === 'menu') show('exB', W.isGame && W.me.G.position.x > XB);
   if (n === 'exp') exped();
-  if (n === 'flock') herd();
+  if (n === 'flock') herd.open(arg || 'flock');
   if (n === 'isl') isles();
   if (n === 'crew') {
     $('nick').value = who.n;
@@ -1819,7 +1864,7 @@ function bags() {
     L = $('baL');
   L.replaceChildren(weight());
   {
-    const b = el('button', 'one1 wide', `Stado: ${flock().length}`);
+    const b = el('button', 'one1 wide', `Stado: ${herd.all().length}`);
     b.onclick = () => openSheet('flock');
     L.append(b);
   }
@@ -1943,57 +1988,22 @@ function boxUi(force) {
   L.scrollTop = at;
 }
 
-/* ---------- stado: wszystkie zwierzęta wyspy, najrzadsze na górze ---------- */
-const flock = () => W.s.ani.filter((a) => !a.wild && (a.f || null) === W.here);
-let todo = [],
-  hT = 0;
-function herd() {
-  const l = flock()
-    .map((a) => ({ a, L: look(a.k, a.d), v: W.value(a) }))
-    .sort((p, q) => q.L.odds - p.L.odds);
-  $('flT').textContent = `Stado: ${l.length}`;
-  todo = [];
-  clearInterval(hT);
-  $('flL').replaceChildren(
-    ...(l.length
-      ? l.map(({ a, L, v }) => {
-          const e = el('button', 'beast'),
-            i = new Image(),
-            m = el('div'),
-            t = el('strong', '', aniName(a)),
-            y = a.y < 1 ? `${Math.max(1, Math.round(a.y * 12))} mies.` : Math.round(a.y) + ' l.';
-          i.alt = '';
-          todo.push([i, a]);
-          {
-            const c = el('u', '', TIER[L.tier]);
-            c.style.background = TIERC[L.tier];
-            t.append(c);
-          }
-          m.append(
-            t,
-            el('p', '', `${coat(L)}${L.tier > 2 ? ', ' + oneIn(L.odds) : ''}`),
-            el(
-              'p',
-              'mut',
-              `${a.xm & 2 ? 'geny zbadane, ' : a.xm & 1 ? 'zmierzone, ' : ''}${KINDS[a.k].pet ? '' : a.sx === 'm' ? 'samiec, ' : 'samica, '}${y}, ${a.kg >= 10 ? Math.round(a.kg) : a.kg.toFixed(1).replace('.', ',')} kg${a.xm & 2 && L.hidden.length ? ', ukryte: ' + L.hidden.join(', ') : ''}`,
-            ),
-          );
-          e.append(i, m, price(String(v)));
-          e.onclick = () => insp.open(a, W.labNear(W.me.G.position) && a.xm & 1 ? 'geny' : undefined);
-          return e;
-        })
-      : [el('p', '', 'Na tej wyspie nie masz jeszcze swoich zwierząt.')]),
-  );
-  hT = setInterval(() => {
-    for (let n = 0; n < 3 && todo.length; n++) {
-      const [i, a] = todo.shift();
-      i.src = face(a);
-    }
-    if (!todo.length || openN !== 'flock') clearInterval(hT);
-  }, 40);
-}
-const insp = zwierze({ $, el, face, openSheet, world: () => W, isOpen: () => openN === 'insp' });
+/* ---------- zwierzęta: lista z filtrami i okno badania ---------- */
+const herd = stado({
+  $,
+  el,
+  face,
+  price: (t) => price(t),
+  world: () => W,
+  isOpen: () => openN === 'flock',
+  pick: (a, from) => insp.open(a, from === 'lab' && a.xm & 1 ? 'geny' : undefined, from),
+});
+const insp = zwierze({ $, el, face, shoot, openSheet, world: () => W, isOpen: () => openN === 'insp', back: (m) => openSheet('flock', m) });
 $('more').onclick = () => cardA && insp.open(cardA, 'cialo');
+$('tip').onclick = () => {
+  const a = tipA && W.ani(tipA);
+  if (a) insp.open(a);
+};
 /* ---------- wyprawy: łódź w porcie ---------- */
 function toBoat(...cmd) {
   // wypływa, a gdy nic się nie stało, mówi dlaczego
@@ -2023,7 +2033,7 @@ function exped() {
       lost = far ? mine.filter((a) => a.fr) : [],
       go = mine.filter((a) => !lost.includes(a)),
       b = el('button', 'go wide', 'Wróć do portu'),
-      names = (l) => l.map((a) => aniName(a).toLowerCase()).join(', ');
+      names = (l) => l.map((a) => aniLow(a)).join(', ');
     b.onclick = () => {
       openSheet(null);
       W.tg = null;
@@ -2073,7 +2083,7 @@ function exped() {
       'p',
       '',
       (mine.length
-        ? 'Popłyną z tobą: ' + mine.map((a) => aniName(a).toLowerCase()).join(', ') + '. '
+        ? 'Popłyną z tobą: ' + mine.map((a) => aniLow(a)).join(', ') + '. '
         : 'Wsiądź na konia albo przyprowadź zwierzę juczne na linie, a popłynie z tobą. ') +
         'Sprzęt zamówisz przy tablicy, w dziale Wyprawy. Przysmaki z magazynu też się przydadzą.',
     ),
@@ -2511,7 +2521,7 @@ $('gfx').onclick = () => {
 $('fps').onclick = () => {
   meter = !meter;
   $('fps').textContent = 'Licznik klatek: ' + (meter ? 'włączony' : 'wyłączony');
-  if (!meter) $('menuB').querySelector('small').textContent = VER + ', menu';
+  if (!meter) $('fps').textContent = '';
 };
 let sure = 0;
 $('again').onclick = () => {
@@ -2754,7 +2764,7 @@ function loop(t) {
       }
     }
     win = cnt = 0;
-    if (meter && W.isGame) $('menuB').querySelector('small').textContent = `${fps} kl./s, poziom ${cfg.hq ? lv + 1 : 'prosty'}`;
+    if (meter && W.isGame) $('fps').textContent = `${fps} kl./s, poziom ${cfg.hq ? lv + 1 : 'prosty'}`;
   }
 }
 setDpr();

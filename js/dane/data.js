@@ -441,7 +441,17 @@ export const KINDS = {
     d: 'Pogłaskany poprawia humor: przez półtorej minuty pracujesz szybciej.',
   },
 };
-export const aniName = (a) => {
+// imię nadane przez gracza: litery, cyfry i kilka znaków, najwyżej 16
+export const cleanName = (t) =>
+  (typeof t === 'string' ? t : '')
+    .replace(/[^\p{L}\p{N} .'-]/gu, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 16);
+export const aniName = (a) => a.nm || kindName(a);
+// w środku zdania: imię wielką literą, gatunek małą
+export const aniLow = (a) => a.nm || kindName(a).toLowerCase();
+export const kindName = (a) => {
   const K = KINDS[a.k];
   return a.ag !== undefined && K.b ? K.b : a.sx === 'm' ? K.m : K.n;
 };

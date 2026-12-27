@@ -1,7 +1,7 @@
 // Okno zwierzęcia: stan, ciało, geny i dobieranie pary. Dane liczy genetyka/badanie.js, badanie zleca gra/badania.js.
-import { KINDS, GOODS, aniName } from '../dane/data.js';
+import { KINDS, GOODS, aniName, kindName } from '../dane/data.js';
 import { look, coat, TIER, TIERC, oneIn, diet, gear, sizeName, furName } from '../genetyka/genes.js';
-import { traits, genome, forecast, OKO } from '../genetyka/badanie.js';
+import { traits, genome, code, forecast, OKO, p2 } from '../genetyka/badanie.js';
 import { nice } from '../genetyka/cert.js';
 import { LAB } from '../gra/badania.js';
 import { WAY, slotsOf } from '../gra/wild.js';
@@ -12,18 +12,21 @@ const TABS = [
     ['geny', 'Geny'],
     ['para', 'Para'],
   ],
-  pc = (v) => (v >= 0.1 || !v ? Math.round(v * 100) : (v * 100).toFixed(1).replace('.', ',')) + '%',
+  pc = (v) => p2(v * 100),
   lat = (v) => {
     v = Math.round(v);
     return v + (v === 1 ? ' rok' : v % 10 > 1 && v % 10 < 5 && (v % 100 < 12 || v % 100 > 14) ? ' lata' : ' lat');
   };
 
-export function zwierze({ $, el, face, openSheet, world, isOpen }) {
+export function zwierze({ $, el, face, shoot, openSheet, world, isOpen, back }) {
   let id = 0,
     tab = 'stan',
     mate = 0,
     key = '',
-    plan = null; // policzona prognoza { k, f }
+    plan = null, // policzona prognoza { k, f }
+    from = '', // skąd otwarto: lista stada albo gabinetu
+    edit = false, // trwa wpisywanie imienia
+    big = null; // powiększony obrazek { rot, zoom, y }
   const W = () => world(),
     get = () => W().ani && W().ani(id),
     who = (a) => `${aniName(a)}, ${TIER[look(a.k, a.d).tier]}`;
@@ -47,13 +50,11 @@ export function zwierze({ $, el, face, openSheet, world, isOpen }) {
     const e = el('div', 'trait');
     e.append(
       el('strong', '', t.n),
-      el(
-        'em',
-        '',
-        t.lo === t.hi ? `${['size', 'build', 'leg', 'fur'].includes(t.id) ? 'większe' : 'lepsze'} niż u ${t.p}%` : `${t.lo}–${t.hi}%`,
-      ),
+      el('em', '', t.lo === t.hi ? p2(t.v) : `${t.lo}–${t.hi}%`),
       bar(t.lo, t.hi),
-      ...(t.text ? [el('p', 'mut', t.text)] : []),
+      ...(t.text
+        ? [el('p', 'mut', `${t.text}. ${['size', 'build', 'leg', 'fur'].includes(t.id) ? 'Więcej' : 'Lepiej'} niż u ${t.p}% gatunku`)]
+        : []),
     );
     return e;
   };
@@ -154,7 +155,7 @@ export function zwierze({ $, el, face, openSheet, world, isOpen }) {
           'p',
           'mut',
           sure
-            ? 'Zmierzone lupą. Procent to porównanie z innymi zwierzętami tego gatunku.'
+            ? 'Zmierzone lupą. 0% to najsłabszy możliwy wynik u tego gatunku, 100% najmocniejszy.'
             : `Ocena na oko (oko hodowcy ${lv} z 5), stąd widełki${OKO[lv] ? '' : ' już dokładne'}. Oko ćwiczysz, badając kolejne zwierzęta.`,
         ),
       ];
@@ -181,27 +182,70 @@ export function zwierze({ $, el, face, openSheet, world, isOpen }) {
         ...exam(a, 2, `Zbadaj geny za ${LAB} monet`),
         el('p', 'mut', a.xm & 1 ? '' : 'Kolejność: lupa przy zwierzęciu, potem gabinet.'),
       ];
-    const o = [el('p', 'mut', 'Po lewej wersja od matki, po prawej od ojca.')];
+    const o = [];
+    {
+      const d = document.createElement('details'),
+        t = el('summary', '', 'Jak to czytać?');
+      d.className = 'help';
+      d.append(
+        t,
+        el(
+          'p',
+          '',
+          'Każdy gen zwierzę ma w dwóch wersjach obok siebie: po lewej od matki, po prawej od ojca. To, co widzisz na zwierzęciu, powstaje z obu naraz i jest podane jako Wynik.',
+        ),
+        el(
+          'p',
+          '',
+          'Młode dostaje od każdego rodzica tylko jedną z jego dwóch wersji, losową. Dlatego dwa podobne zwierzęta mogą mieć zupełnie różne młode.',
+        ),
+        el(
+          'p',
+          '',
+          'Kod, na przykład H-3K, to nazwa genu i jego dwie wersje. Wersji jest 36: od 0 do 9 i od A do Z. Te same znaki to dokładnie ta sama wersja, więc po kodzie poznasz, co się powtarza w rodzinie.',
+        ),
+        el('p', '', 'Pasek pokazuje, jak mocna jest wersja: 0% to wersja 0, a 100% to wersja Z.'),
+      );
+      o.push(d);
+    }
     for (const { title, list } of genome(a.k, a.d)) {
       o.push(el('h3', '', title));
       for (const g of list) {
         const e = el('div', 'gen'),
+          h = el('div', 'gh'),
           two = el('div', 'two');
+        h.append(el('strong', '', g.n), el('code', '', g.code));
         for (const j of [0, 1]) {
-          const c = el('div', 'al');
+          const c = el('div', 'al'),
+            cap = el('div', 'cap');
+          cap.append(el('span', '', j ? 'ojciec' : 'matka'), el('b', '', g.c ? g.c[j] : g.type === 'słupek' ? p2(g.p[j]) : g.id[j]));
+          c.append(cap);
           if (g.c) {
             const s = el('i', 'swt');
             s.style.background = g.c[j];
             c.append(s);
-          } else if (g.t) c.append(el('b', '', g.t[j]));
-          else c.append(bar(0, (g.v[j] / 35) * 100, 'v'));
+          } else if (g.t) c.append(el('b', 'vt', g.t[j]));
+          else c.append(bar(0, g.p[j], 'v'));
           two.append(c);
         }
-        e.append(el('strong', '', g.n), two);
+        e.append(h, two);
+        if (g.out) {
+          const w = el('p', 'out', 'Wynik: '),
+            s = el('i', 'dotc');
+          s.style.background = g.out;
+          w.append(s, el('b', '', g.out));
+          e.append(w);
+        }
+        if (g.mid !== undefined) {
+          const w = el('p', 'out', 'Wynik: ');
+          w.append(el('b', '', p2(g.mid)));
+          e.append(w);
+        }
         if (g.note) e.append(el('p', 'mut', g.note));
         o.push(e);
       }
     }
+    o.push(el('h3', '', 'Pełny kod genetyczny'), el('code', 'dna', code(a.d)));
     return o;
   }
 
@@ -215,7 +259,7 @@ export function zwierze({ $, el, face, openSheet, world, isOpen }) {
       .filter((q) => !q.wild && (q.f || null) === (a.f || null) && q.ag === undefined && KINDS[q.k].g === D.g && q.sx !== a.sx)
       .sort((p, q) => look(q.k, q.d).odds - look(p.k, p.d).odds);
     if (!l.length) return [el('p', '', `Nie masz dorosłego ${a.sx === 'm' ? 'zwierzęcia płci żeńskiej' : 'samca'} tego gatunku.`)];
-    const o = [el('p', 'mut', 'Wybierz partnera, a gabinet policzy tysiąc możliwych młodych.')],
+    const o = [el('p', 'mut', 'Wybierz partnera, a gabinet policzy dwa tysiące możliwych młodych.')],
       g = el('div', 'mates');
     if (!l.some((q) => q.i === mate)) mate = 0;
     for (const q of l.slice(0, 24)) {
@@ -266,8 +310,9 @@ export function zwierze({ $, el, face, openSheet, world, isOpen }) {
       const e = el('div', 'trait');
       e.append(
         el('strong', '', t.n),
-        el('em', '', t.lo === t.hi ? `${t.mid}%` : `${t.lo}–${t.hi}%`),
+        el('em', '', `najczęściej ${p2(t.mid)}`),
         bar(t.lo, t.hi === t.lo ? t.hi + 0.5 : t.hi),
+        el('p', 'mut', `od ${p2(t.lo)} do ${p2(t.hi)}`),
       );
       o.push(e);
     }
@@ -285,9 +330,103 @@ export function zwierze({ $, el, face, openSheet, world, isOpen }) {
     return o;
   }
 
+  /* ---------- obrazek: mały w nagłówku, po dotknięciu duży z obracaniem i zbliżeniem ---------- */
+  function photo(a) {
+    if (!big) {
+      const b = el('button', 'pho'),
+        im = new Image();
+      im.src = face(a);
+      im.alt = '';
+      b.ariaLabel = 'Powiększ obrazek';
+      b.append(im, el('span', '', 'powiększ'));
+      b.onclick = () => {
+        big = { rot: 1.05, zoom: 1, y: 0 };
+        draw(1);
+      };
+      return b;
+    }
+    const e = el('div', 'bigp'),
+      c = document.createElement('canvas'),
+      row = el('div', 'opts four');
+    c.width = c.height = 560;
+    let t = 0,
+      at = null;
+    const paint = () => {
+      t = 0;
+      if (big && isOpen()) shoot(a, c, big);
+    };
+    const soon = () => (t ||= setTimeout(paint, 60));
+    c.onpointerdown = (q) => {
+      c.setPointerCapture(q.pointerId);
+      at = [q.clientX, q.clientY];
+    };
+    c.onpointermove = (q) => {
+      if (!at) return;
+      big.rot += (q.clientX - at[0]) * 0.012;
+      big.y = Math.max(-0.7, Math.min(0.7, big.y + ((q.clientY - at[1]) * 0.004) / big.zoom));
+      at = [q.clientX, q.clientY];
+      soon();
+    };
+    c.onpointerup = c.onpointercancel = () => (at = null);
+    for (const z of [1, 2, 3]) {
+      const b = el('button', '', '×' + z);
+      b.setAttribute('aria-pressed', big.zoom === z);
+      b.onclick = () => {
+        big.zoom = z;
+        if (z === 1) big.y = 0;
+        for (const q of row.children) q.setAttribute('aria-pressed', q === b);
+        paint();
+      };
+      row.append(b);
+    }
+    const x = el('button', '', 'Zmniejsz');
+    x.onclick = () => {
+      big = null;
+      draw(1);
+    };
+    row.append(x);
+    e.append(c, row, el('p', 'mut', 'Przeciągnij obrazek, żeby obrócić zwierzę.'));
+    paint();
+    return e;
+  }
+  // imię: przycisk, a po dotknięciu pole do wpisania
+  function naming(a) {
+    if (a.wild) return [];
+    if (!edit) {
+      const b = el('button', 'nmb', a.nm ? 'Zmień imię' : 'Nadaj imię');
+      b.onclick = () => {
+        edit = true;
+        draw(1);
+        $('inN').focus();
+      };
+      return [b];
+    }
+    const f = document.createElement('form'),
+      i = document.createElement('input'),
+      ok = el('button', 'go', 'Zapisz');
+    f.className = 'nmf';
+    i.id = 'inN';
+    i.maxLength = 16;
+    i.value = a.nm || '';
+    i.placeholder = 'np. Burek';
+    i.autocomplete = 'off';
+    i.ariaLabel = 'Imię zwierzęcia';
+    ok.type = 'submit';
+    f.onsubmit = (q) => {
+      q.preventDefault();
+      edit = false;
+      W().send('name', a.i, i.value);
+      i.blur();
+      draw(1);
+    };
+    f.append(i, ok);
+    return [f];
+  }
+
   function draw(force) {
     const a = get();
     if (!a) return openSheet(null);
+    if (edit && !force) return; // nie przerywam wpisywania imienia
     const w = W(),
       p = w.me.G.position,
       k = [
@@ -295,6 +434,7 @@ export function zwierze({ $, el, face, openSheet, world, isOpen }) {
         tab,
         mate,
         a.xm,
+        a.nm,
         a.wild,
         tab === 'stan' ? [a.hl, a.n1, a.n2, a.n3, a.rs, a.T].map((v) => Math.round((v || 0) * 50)) : '',
         w.noExam(a, 1, p, w.v),
@@ -305,23 +445,22 @@ export function zwierze({ $, el, face, openSheet, world, isOpen }) {
     const L = look(a.k, a.d),
       B = $('inL'),
       y = B.scrollTop,
-      top = el('div', 'intop'),
-      im = new Image(),
+      top = el('div', big ? 'intop wide' : 'intop'),
       m = el('div'),
       u = el('u', '', TIER[L.tier]),
       seg = el('div', 'opts four');
-    im.src = face(a);
-    im.alt = '';
     u.style.background = TIERC[L.tier];
     const sx = KINDS[a.k].pet ? '' : a.ag !== undefined ? 'młode' : a.sx === 'm' ? 'samiec' : 'samica',
       done = [a.xm & 1 ? 'zmierzone' : '', a.xm & 2 ? 'geny zbadane' : ''].filter(Boolean).join(', ');
     m.append(
       u,
-      el('p', '', `${oneIn(L.odds)}`),
-      el('p', 'mut', [a.wild ? 'dzikie' : '', sx, done || 'niezbadane'].filter(Boolean).join(', ')),
+      el('p', '', oneIn(L.odds)),
+      el('p', 'mut', [a.wild ? 'dzikie' : '', a.nm ? kindName(a) : '', sx, done || 'niezbadane'].filter(Boolean).join(', ')),
+      ...naming(a),
     );
-    top.append(im, m);
+    top.append(photo(a), m);
     $('inH').textContent = aniName(a);
+    $('inB').hidden = !from;
     for (const [t, n] of TABS) {
       const e = el('button', '', n);
       e.setAttribute('aria-pressed', t === tab);
@@ -335,13 +474,19 @@ export function zwierze({ $, el, face, openSheet, world, isOpen }) {
     B.replaceChildren(top, seg, ...{ stan, cialo, geny, para }[tab](a));
     B.scrollTop = y;
   }
-  function open(a, t) {
-    if (a.i !== id) mate = 0;
+  function open(a, t, src) {
+    if (a.i !== id) {
+      mate = 0;
+      big = null;
+    }
+    edit = false;
     id = a.i;
     if (t) tab = t;
+    if (src !== undefined || !isOpen()) from = src || '';
     if (!isOpen()) openSheet('insp');
     $('inL').scrollTop = 0;
     draw(1);
   }
+  $('inB').onclick = () => back(from);
   return { open, draw, done: (i) => isOpen() && i === id && draw(1) };
 }

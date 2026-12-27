@@ -345,10 +345,12 @@ const hsl = (h, s, l) => {
   C.setHSL(((h % 1) + 1) % 1, s, l);
   return [C.r, C.g, C.b];
 };
+// kolor z obliczeń jako #RRGGBB, bez światła i cienia
+export const css = (c) => '#' + C.setRGB(c[0], c[1], c[2]).getHexString().toUpperCase();
 // kolor, jaki daje pojedyncza wersja genu (do okna badania)
 export function alleleColor(kind, v, L) {
   const c = L.magic ? hsl(v / 36, 0.62, 0.7) : ramp(NAT[kind] || NAT.cow, v / 35);
-  return '#' + C.setRGB(c[0], c[1], c[2]).getHexString();
+  return css(c);
 }
 const light = (c, t) => {
   const k = Math.pow(2, (t - 0.5) * 0.9);

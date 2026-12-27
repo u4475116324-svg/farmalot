@@ -37,7 +37,6 @@ def main():
         (r'<script type="importmap">.*?</script>', '<script type="importmap">' + json.dumps({'imports': mapa}, separators=(',', ':')) + '</script>'),
         (r'src="js/main\.js[^"]*"', f'src="js/main.js?v={v}"'),
         (r'src="config\.js[^"]*"', f'src="config.js?v={v}"'),
-        (r'<small>[\d.]+, menu', f'<small>{v}, menu'),
         (r'prototyp [\d.]+<', f'prototyp {v}<'),
     ])
     podmien('js/main.js', [(r"const VER = '[\d.]+'", f"const VER = '{v}'")])

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import * as K from '../grafika/models.js';
 import { Kit, Geo, M, SEA, rng, clamp, turnTo } from '../grafika/engine.js';
-import { KINDS, GOODS, aniName, likes } from '../dane/data.js';
+import { KINDS, GOODS, aniName, aniLow, likes } from '../dane/data.js';
 import { look, randomDna, gear, TIER } from '../genetyka/genes.js';
 import { PORT } from './dock.js';
 import { DAY } from './time.js';
@@ -592,7 +592,7 @@ export const Wild = {
     inc(this.st, 'wildgot');
     const L = look(a.k, a.d);
     this.tx('a', 's');
-    this.say('toast', `Złapane: ${aniName(a).toLowerCase()}, ${TIER[L.tier]}!`);
+    this.say('toast', `Złapane: ${aniLow(a)}, ${TIER[L.tier]}!`);
     this.say('fx', a.x, 1, a.z, 12, L.tier > 3 ? '#f2b92c' : '#e8709a', 1, 0.14);
   },
   restless(a, p, dt) {
@@ -732,7 +732,7 @@ export const Wild = {
       else delete a.f;
       this.s.ani.push(a);
       inc(this.s.tools, 'cage', 1);
-      this.say('pop', a.x, 1.2, a.z, aniName(a).toLowerCase());
+      this.say('pop', a.x, 1.2, a.z, aniLow(a));
       if (one) break;
     }
     if (b.cg && !b.cg.length) delete b.cg;
@@ -767,7 +767,7 @@ export const Wild = {
           a.z = t.z;
           a.v = 0;
           this.tx('s', 'a');
-          this.say('toast', `Pułapka się zatrzasnęła: ${aniName(a).toLowerCase()}!`);
+          this.say('toast', `Pułapka się zatrzasnęła: ${aniLow(a)}!`);
           break;
         }
         if (!a.tb && R() < dt * (0.05 + 0.12 * t.q)) a.tb = t.i;
@@ -1159,7 +1159,7 @@ export const Wild = {
     const far = b && dist(b, m),
       bt = dist({ x: EDGE + 0.6, z: 0 }, m);
     return {
-      t: `${THEMES[e.th].n}. ${b ? `Strzałka prowadzi do rzadkiego zwierzęcia: ${aniName(b).toLowerCase()}, ${TIER[look(b.k, b.d).tier]}` : 'Strzałka prowadzi do łodzi, którą wrócisz do portu'}.`,
+      t: `${THEMES[e.th].n}. ${b ? `Strzałka prowadzi do rzadkiego zwierzęcia: ${aniLow(b)}, ${TIER[look(b.k, b.d).tier]}` : 'Strzałka prowadzi do łodzi, którą wrócisz do portu'}.`,
       p: `${b ? Math.round(far) : Math.round(bt)} m, złapane ${e.got || 0}${h ? `, koń ${Math.round((h.sn ?? 1) * 10) * 10}%` : ''}`,
       at: b ? (far > 7 ? new THREE.Vector3(b.x, 1.4, b.z) : null) : bt > 5 ? new THREE.Vector3(EDGE - 0.6, 1, 0) : null,
     };
@@ -1338,7 +1338,7 @@ export const Wild = {
       const c = S.ani.find((a) => !a.wild && !small(a.k) && boxOf(a) && a.rope && a.rope.p === this.myId && dist(a, m) < 4 && pack(a));
       if (c) {
         const b = pack(c);
-        return [at(c.x, c.z, { label: 'Do klatki', sub: aniName(c).toLowerCase(), time: 1.4, cmd: ['cage', c.i, b.i] }), null];
+        return [at(c.x, c.z, { label: 'Do klatki', sub: aniLow(c), time: 1.4, cmd: ['cage', c.i, b.i] }), null];
       }
     }
     return null;

@@ -6,7 +6,7 @@ import * as K from '../grafika/models.js';
 import { goodModel } from '../grafika/goods.js';
 import { clamp, lerp, turnTo } from '../grafika/engine.js';
 import { PARTS, SHOP } from '../dane/parts.js';
-import { N, TOOLS, CROPS, GOODS, MATS, KINDS, BUILDS, STAGES, LANDS, COLORS, aniName, best } from '../dane/data.js';
+import { N, TOOLS, CROPS, GOODS, MATS, KINDS, BUILDS, STAGES, LANDS, COLORS, aniName, aniLow, best } from '../dane/data.js';
 import * as BL from '../grafika/buildings.js';
 import { XB, EDGE } from './wild.js';
 import { VEH } from '../grafika/vehicles.js';
@@ -442,7 +442,7 @@ export class Player {
       const X = m.x + fx * 0.75,
         Z = m.z + fz * 0.75;
       return [
-        { x: X, z: Z, label: 'Postaw', sub: aniName(h).split(' ')[0].toLowerCase(), time: 0, cmd: ['drop', X, Z], once: 1 },
+        { x: X, z: Z, label: 'Postaw', sub: aniLow(h).split(' ')[0], time: 0, cmd: ['drop', X, Z], once: 1 },
         this.atSale() ? { x: X, z: Z, ...this.mk('sellani', 'Sprzedaj', ['sellani', h.i], { sub: 'za ' + this.value(h), once: 1 }) } : null,
       ];
     }
@@ -719,7 +719,7 @@ export class Player {
         const d = BL.DEF.lab.d / 2;
         for (const v of [d + 0.6, 1.3]) {
           const [x, z] = BL.toWorld(b, 0, v);
-          c(x, z, 0.3, { label: 'Gabinet', sub: 'zbadaj geny', time: 0, run: () => this.app.open('flock'), once: 1 }, 0.6);
+          c(x, z, 0.3, { label: 'Gabinet', sub: 'zbadaj geny', time: 0, run: () => this.app.open('flock', 'lab'), once: 1 }, 0.6);
         }
       } else if (b.t === 'store') {
         const d = BL.DEF.store.d / 2;

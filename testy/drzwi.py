@@ -1,0 +1,9 @@
+# każdy budynek w czterech obrotach: wejście drzwiami do środka i wyjście z powrotem
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
+    g=b.new_page(viewport={'width':393,'height':760}); g.route('**/fonts.g*/**',lambda r:r.abort()); g.on('pageerror',lambda e:print('ERR',str(e)[:900])); g.add_init_script('window.__manual=1'); g.goto('http://localhost:8099/index.html',wait_until='load'); g.wait_for_function('window.__k'); g.evaluate(open('pomoc/g0.js').read()+';0')
+    print(g.evaluate("""async()=>{const v='?v='+document.querySelector('#meH').textContent.split(' ').pop(),BL=await import(location.origin+'/js/grafika/buildings.js'+v);const o=[];let zle=0;for(const t in BL.DEF){const D=BL.DEF[t],d=D.open[0].find(q=>q.door);if(D.air||!d){o.push(t+': bez drzwi z założenia');continue}if(d.w<.9){o.push(t+': ŹLE, drzwi szerokie na '+d.w);zle++;continue}const w=[];for(let r=0;r<4;r++){__k.load('gra',{reset:1});const W=__k.W;G.rich();W.C.clear();W.dirty=true;W.s.goods={};W.s.pal=[];W.s.order=null;W.s.ani.length=0;G.bld(t,-4,-4,r);const B=W.s.bld.at(-1);B.r=r;W.walls&&W.walls();for(let k=0;k<3;k++)__k.step(.05);
+      let F=[0,0];const rm=W.runMe.bind(W);W.runMe=(dt,q)=>{W.vx=F[0];W.vz=F[1];rm(dt,q)};const p=W.me.G.position;const go=(u,q,n)=>{const [x,z]=BL.toWorld(B,u,q);for(let k=0;k<n;k++){const a=x-p.x,c=z-p.z,e=Math.hypot(a,c);if(e<.15){F=[0,0];return 1}F=[a/e*Math.min(4.7,e*8),c/e*Math.min(4.7,e*8)];__k.step(.03)}F=[0,0];return 0};
+      const [x,z]=BL.toWorld(B,d.x,D.d/2+1.2);p.x=x;p.z=z;__k.step(.03);const i=go(d.x,D.d/2-.75,120),e=go(d.x,D.d/2+1.2,120);w.push(i&&e?'ok':'ŹLE '+i+e);if(!(i&&e))zle++}o.push(t+': '+w.join(' '))}return o.join('\\n')+'\\nźle: '+zle}"""))
+    b.close()

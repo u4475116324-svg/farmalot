@@ -32,7 +32,9 @@ Pokój działa, dopóki gospodarz ma grę otwartą i na wierzchu. Gospodarzem na
 ## Sterowanie
 
 - Gałka po lewej chodzi, duży przycisk po prawej wykonuje to, co ma napisane. **Skok** przenosi przez płot, można też stanąć na murku.
-- **Dotknij** grządki, przedmiotu, zwierzęcia albo maszyny, żeby ją wybrać: postać sama podejdzie. Gdy w miejscu jest kilka rzeczy, pokaże się lista. Drugie dotknięcie zwierzęcia otwiera jego kartę.
+- **Dotknij** grządki, przedmiotu, zwierzęcia albo maszyny, żeby ją wybrać: postać sama podejdzie. Gdy w miejscu jest kilka rzeczy, pokaże się lista. Po dotknięciu zwierzęcia u góry pojawia się belka z lupą: dotknięcie belki otwiera jego okno.
+- **Zbliżenie:** przycisk ×1 nad gałką przełącza ×1, ×2 i ×3. Działa też rozsuwanie dwoma palcami i kółko myszy.
+- **Góra ekranu:** trzy kropki to menu, słońce albo księżyc to pora dnia (dotknij, żeby zobaczyć godzinę), chorągiewka to bieżący cel.
 - Na komputerze: WASD, E działanie, F drugie działanie, spacja skok, B budowanie.
 
 ## Zwierzęta i maszyny w skrócie
@@ -40,7 +42,7 @@ Pokój działa, dopóki gospodarz ma grę otwartą i na wierzchu. Gospodarzem na
 - **Zagroda** powstaje sama, gdy zamkniesz krąg z płotu, murku, żywopłotu, furtek i bram. Podpis nad nią mówi, czego brakuje.
 - **Młode** pojawiają się, gdy w zagrodzie, kurniku, oborze albo stajni jest dorosła para, karma, woda i miejsce.
 - **Karma:** kosą kosisz siano, nadaje się też zboże i część warzyw. Wodę lejesz konewką do poidła.
-- **Stan zwierzęcia** (dotknij je dwa razy): najedzenie, napojenie, pielęgnacja, zaufanie, waga i szacowana wartość. Zadbane daje więcej mleka i wełny i drożej się sprzedaje.
+- **Stan zwierzęcia** (dotknij je, potem lupę na belce): najedzenie, napojenie, pielęgnacja, zaufanie, waga i szacowana wartość. Zadbane daje więcej mleka i wełny i drożej się sprzedaje.
 - **Zaniedbane zwierzę** (długo bez wody albo karmy) słabnie, a po kilku minutach pada. Wcześniej gra ostrzega. Zdrowie wraca po nakarmieniu i napojeniu.
 - **Sprzedaż zwierzęcia:** przyprowadź je na linie albo przynieś do Skupu.
 - **Wabienie:** otwórz torbę i dotknij przysmaku, żeby wziąć go do ręki. Mała ikona obok przycisków włącza i wyłącza wabienie (na komputerze klawisz **Q**). Zwierzęta idą za tobą, także przez furtkę, i co chwilę zjadają porcję. Im wyższa klasa plonu, tym dalej działa, tym więcej sztuk idzie i tym szybciej rośnie zaufanie. Dzikie przychodzą, gdy ruszasz się powoli.
@@ -50,11 +52,11 @@ Pokój działa, dopóki gospodarz ma grę otwartą i na wierzchu. Gospodarzem na
 
 ## Badanie zwierząt
 
-Dotknij zwierzęcia dwa razy i wybierz **Zbadaj dokładniej** albo wybierz je z listy **Stado**.
+Dotknij zwierzęcia, a potem belki z lupą u góry, albo wybierz je z listy **Stado**. Lista ma wyszukiwarkę (imię, gatunek, kolor, klasa), filtry i sortowanie, także po zmierzonych cechach. Zwierzęciu można **nadać imię** (gospodarz albo partner), a obrazek w oknie da się powiększyć ×3 i obracać.
 
 - **Na oko** widać stan, dietę, wartość i rodzinę, a cechy tylko w przybliżeniu. **Oko hodowcy** (5 stopni) rośnie z każdym badaniem i zawęża widełki.
 - **Lupa hodowcy** (40 monet) mierzy dokładnie: siłę, szybkość, odporność, wydajność, płodność, długość życia i budowę. Działa z bliska, także na złapane dzikie zwierzę, i pobiera próbkę.
-- **Gabinet hodowcy** (budynek) za 15 monet pokazuje obie wersje każdego genu i ukryte cechy. Dla dwóch zbadanych zwierząt zakładka **Para** liczy tysiąc możliwych młodych: szanse na klasy, wzory, rzadkie kolory i cechy.
+- **Gabinet hodowcy** (budynek) za 15 monet pokazuje obie wersje każdego genu (od matki i od ojca), ich kody, kolory w zapisie #RRGGBB, siłę w procentach i ukryte cechy. W środku jest lista zwierząt czekających na badanie. Dla dwóch zbadanych zwierząt zakładka **Para** liczy dwa tysiące możliwych młodych: szanse na klasy, wzory, rzadkie kolory i cechy.
 
 ## Torba, skrzynie i magazyn
 
@@ -65,7 +67,7 @@ Dotknij zwierzęcia dwa razy i wybierz **Zbadaj dokładniej** albo wybierz je z 
 
 ## Dzień, noc i pory roku
 
-- Doba trwa pół godziny, każda pora roku 2 doby. W tym samym tempie rosną rośliny, niosą się kury, wraca mleko i wełna, a zwierzęta głodnieją. Zegar jest u góry ekranu. W menu można ustawić, że zawsze jest jasno. Czas płynie tylko wtedy, gdy gra działa.
+- Doba trwa pół godziny, każda pora roku 2 doby. W tym samym tempie rosną rośliny, niosą się kury, wraca mleko i wełna, a zwierzęta głodnieją. Godzinę pokaże ikona słońca albo księżyca u góry ekranu. W menu można ustawić, że zawsze jest jasno. Czas płynie tylko wtedy, gdy gra działa.
 - **Noc:** drób idzie spać do kurnika, konie do stajni, a reszta do obory. Rano wychodzą same. Muszą mieć wolną drogę do wejścia: płot albo zamknięta furtka je zatrzyma. Kurnik nie ma drzwi, wrota obory i stajni otwierają się same, można je też zamknąć na stałe.
 - **Wypoczynek:** sen w budynku wraca najszybciej, na dworze wolniej. Wypoczęte zwierzę daje więcej mleka, wełny i jaj.
 - **Zima:** nie ma trawy ani siana, grządki rosną tylko w szklarni, a zwierzęta na dworze marzną i szybciej głodnieją. Te z budynkiem siedzą w środku i jedzą ze żłobu.

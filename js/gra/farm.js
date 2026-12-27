@@ -2,7 +2,7 @@
 import { clamp, lerp } from '../grafika/engine.js';
 import { PARTS } from '../dane/parts.js';
 import { VEH, vehicle, bigbag, barrow } from '../grafika/vehicles.js';
-import { CROPS, GOODS, KINDS, KG, FEED, PASZE, raw, rawMix, likes, aniName } from '../dane/data.js';
+import { CROPS, GOODS, KINDS, KG, FEED, PASZE, raw, rawMix, likes, aniName, cleanName, aniLow } from '../dane/data.js';
 import * as BL from '../grafika/buildings.js';
 import { look, randomDna, okDna, cross, diet, coat, furName, sizeName, kgOf, TIER, TIERV, KL, oneIn, gear } from '../genetyka/genes.js';
 import { WAY } from './wild.js';
@@ -82,6 +82,7 @@ export const Farm = {
     if (a.tt) o.tt = a.tt;
     if (a.fr) o.fr = 1;
     if (a.star && a.wild) o.star = 1;
+    if (a.nm) o.nm = a.nm;
     if (a.xm) o.xm = a.xm; // zbadane: 1 lupą, 2 w gabinecie
     if (!lite) {
       o.d = a.d;
@@ -98,10 +99,20 @@ export const Farm = {
     for (const k of ['held', 'esc', 'ride', 'fo', 'f', 'sd']) if (a[k]) o[k] = a[k];
     return o;
   },
+  c_name(pl, i, t) {
+    const a = this.ani(i);
+    if (!a || a.wild || (a.f || null) !== (this.cf || null)) return;
+    const n = cleanName(t);
+    if (n) a.nm = n;
+    else delete a.nm;
+    this.tx('a');
+    this.say('to', pl.id, n ? `Od teraz nazywa się ${n}.` : 'Imię usunięte.');
+  },
   unpackAni(a) {
     if (!a.n) return a;
     const [n1, n2, n3, tr, kg, ag, br, hl = 100, y, li = 100, dq = 50, rs = 80] = a.n;
     a.rs = rs / 100;
+    if (a.nm) a.nm = cleanName(a.nm);
     if (y !== undefined) {
       a.y = y / 100;
       a.li = li / 100;
@@ -270,7 +281,7 @@ export const Farm = {
     if (a.wild)
       return {
         ...base,
-        name: 'Dzikie: ' + aniName(a).toLowerCase(),
+        name: 'Dzikie: ' + aniLow(a),
         text: `${sex}${how} ${a.sn !== undefined && WAY[a.k] ? `Jak złapać: ${WAY[a.k].t}. ` : 'Podchodź powoli, bieg płoszy. '}Lubi: ${D.like.map((q) => GOODS[q].n).join(', ')}.`,
         stats: { Zaufanie: this.bar5(a.T) },
       };
@@ -781,7 +792,7 @@ export const Farm = {
     inc(this.st, 'soldani');
     this.tx('a', 's');
     this.say('pop', this.saleAt[0], 2.6, this.saleAt[1], '+' + v);
-    this.say('toast', `Sprzedane: ${aniName(a).toLowerCase()} za ${v} monet.`);
+    this.say('toast', `Sprzedane: ${aniLow(a)} za ${v} monet.`);
   },
   canRide(a) {
     return !!KINDS[a.k].ride && this.adult(a) && !a.ride && !a.wild && a.T >= 0.5;
