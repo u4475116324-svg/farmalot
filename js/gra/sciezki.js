@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { PARTS, PATHS } from '../dane/parts.js';
 import { FL, key, inc } from './wspolne.js';
+import { NETB } from './instalacje.js';
 
 const LONG = 60, // najdłuższy odcinek jednego planu
   DO3 = 3; // tyle kratek układa jedna czynność
@@ -47,6 +48,7 @@ export class Paths {
     return out;
   }
   pathOk(x, z, t) {
+    if (NETB[t]) return this.netOk(x, z, t);
     const p = this.at(x, z);
     if (p && (p.t === 'sc_plan' || PATHS[p.t])) return p.t !== t && p.k !== t;
     return !(p && p.c) && this.okCell(x, z, 'sc_plan'); // uprawy ścieżka omija
@@ -169,12 +171,16 @@ export class Paths {
   pathPick(x, z) {
     const t = this.sel.slice(2);
     if (!this.pA) {
-      if (!this.pathOk(x, z, t)) return this.app.toast('Tu nie zaczniesz ścieżki. Wybierz wolną kratkę.');
+      if (!this.pathOk(x, z, t))
+        return this.app.toast(
+          NETB[t] ? 'To już tu leży albo tu się nie da. Wskaż inną kratkę.' : 'Tu nie zaczniesz ścieżki. Wybierz wolną kratkę.',
+        );
       this.pA = [x, z];
       this.app.toast('Początek zaznaczony. Wskaż koniec i naciśnij „Dotąd”.');
       return;
     }
-    this.send('path', t, ...this.pA, x, z, (this.rot % 3) + 1);
+    if (NETB[t]) this.send('net', t, ...this.pA, x, z);
+    else this.send('path', t, ...this.pA, x, z, (this.rot % 3) + 1);
     this.pA = null;
   }
   pathView(x, z) {
@@ -192,8 +198,8 @@ export class Paths {
     M.visible = true;
     const t = this.sel.slice(2),
       a = this.pA || [x, z],
-      w = (this.rot % 3) + 1,
-      k = [...a, x, z, w, t].join();
+      w = NETB[t] ? 1 : (this.rot % 3) + 1,
+      k = [this.netV, ...a, x, z, w, t].join();
     if (k === this.pvK) return;
     this.pvK = k;
     const m = new THREE.Matrix4(),

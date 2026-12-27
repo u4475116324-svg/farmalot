@@ -101,6 +101,7 @@ export class Saving {
     if (q.fq !== undefined) q.fq = +q.fq.toFixed(2);
     if (q.q !== undefined && !Array.isArray(q.q)) q.q = +q.q.toFixed(2);
     if (q.ov !== undefined) q.ov = +q.ov.toFixed(3);
+    if (q.e !== undefined) q.e = Math.round(q.e);
     if (q.p !== undefined) q.p = +q.p.toFixed(2);
     return q;
   }
@@ -120,6 +121,7 @@ export class Saving {
         bld: this.s.bld.filter(my),
         items: this.s.items.filter((e) => at(e.x, e.z)),
         tr: this.packTrails(),
+        nt: this.packNet(live ? undefined : at),
         logs: live ? this.s.logs || [] : this.keepLogs(at),
         pal: this.s.pal.filter(my),
         order: this.s.order && this.s.order.filter(my),

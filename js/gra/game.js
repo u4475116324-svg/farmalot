@@ -26,6 +26,7 @@ import { Paths } from './sciezki.js';
 import { Auto } from './auto.js';
 import { Piles } from './stosy.js';
 import { Stores } from './skladowanie.js';
+import { Grid, LOWV } from './instalacje.js';
 import { Ground } from './teren.js';
 import { Levels, lvl, cond, perk, upNeed } from './poziomy.js';
 import { VEH, BOX } from '../grafika/vehicles.js';
@@ -112,6 +113,7 @@ export class Game extends World {
     else if (!this.s.dz) this.plan();
     for (const a of this.s.ani) this.fixAni(a);
     this.dockInit(this.s);
+    this.initNet();
     this.walls();
     this.s.ex ||= null;
     this.initMe(opt);
@@ -560,8 +562,7 @@ export class Game extends World {
     return p && p.t === t ? p : null;
   }
   power(x, z) {
-    for (const q of this.live) if (q.p.t === 'turbine' && Math.hypot(q.x - x, q.z - z) <= 6.3) return true;
-    return false;
+    return this.drive1(x, z) >= LOWV;
   }
   hot(x, z) {
     const b = this.bAt(x + 0.5, z + 0.5);
@@ -1005,9 +1006,12 @@ export class Game extends World {
     this.runLogs(dt);
     this.runTrails(dt);
     this.simSacks(dt);
+    this.simNet(dt);
+    this.viewNet();
     for (const q of this.live) {
-      q.on = !PARTS[q.p.t].need || this.power(q.x, q.z);
-      if (q.led) q.led.material.color.set(q.on ? '#5fe07a' : '#e5342f');
+      q.u = PARTS[q.p.t].need ? this.drive1(q.x, q.z) : 1;
+      q.on = q.u >= LOWV;
+      if (q.led) q.led.material.color.set(q.u >= 0.85 ? '#5fe07a' : q.on ? '#ffb347' : '#e5342f');
       if (q.tick) q.tick(dt, t, q.on);
     }
     const force = this.cropT === 0; // ktoś zasiał, zebrał albo przebudował: rysuj uprawy od razu
@@ -1128,6 +1132,7 @@ for (const part of [
   Auto,
   Piles,
   Stores,
+  Grid,
 ]) {
   const { constructor: _, ...d } = Object.getOwnPropertyDescriptors(part.prototype);
   Object.defineProperties(Game.prototype, d);

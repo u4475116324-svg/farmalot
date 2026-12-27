@@ -654,7 +654,7 @@ export class Player {
         else if (p.t === 'belt' && !p.i) {
           const g = Object.keys(S.goods).find((q) => q !== 'dung');
           if (g) c(X, Z, -0.2, { label: 'Połóż', sub: 'na taśmę', time: 0.4, cmd: ['belt', x, z, g], key: k });
-        } else if (PARTS[p.t].mech) c(X, Z, -0.4, { label: 'Sprawdź', time: 0, run: () => this.check(p, x, z), once: 1 }, 0.2);
+        } else if (PARTS[p.t].mech) c(X, Z, -0.4, { label: 'Sprawdź', time: 0, run: () => this.check(p, x, z), once: 1, nk: k }, 0.2);
       }
     for (const e of S.items) {
       if (Math.abs(e.x - px) > 2.5 || Math.abs(e.z - pz) > 2.5) continue;
@@ -1117,10 +1117,7 @@ export class Player {
   }
   check(p, x, z) {
     const d = PARTS[p.t],
-      on = !d.need || this.power(x, z);
-    this.app.info({
-      name: d.n,
-      text: (d.need ? (on ? 'Ma prąd i pracuje. ' : 'Brak prądu: postaw wiatraczek w promieniu 6 kratek. ') : '') + d.d,
-    });
+      i = this.netInfo(x, z);
+    this.app.info({ name: d.n, text: (i ? i[1][0].toUpperCase() + i[1].slice(1) + '. ' : '') + d.d });
   }
 }

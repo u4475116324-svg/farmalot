@@ -67,6 +67,16 @@ export function weatherAt(tm) {
   const cold = clock(tm).snow > 0.25;
   return { rain: cold ? 0 : r, snow: cold ? r : 0, cloud: c, end };
 }
+// wiatr od 0 do około 1.3: faluje wolno, w deszczu się wzmaga. Też wynika z zegara, więc u wszystkich jest taki sam
+export function windAt(tm, rain = 0) {
+  const x = tm / DAY,
+    w = 0.52 + 0.3 * Math.sin(x * 17.3 + 1.1) + 0.2 * Math.sin(x * 41.7 + 2.3) + 0.12 * Math.sin(x * 97 + 0.4);
+  return clamp(w + 0.35 * rain, 0.04, 1.3);
+}
+export const windText = (w) => (w < 0.25 ? 'prawie bez wiatru' : w < 0.55 ? 'słaby wiatr' : w < 0.9 ? 'dobry wiatr' : 'silny wiatr');
+// ile daje panel: zależy od wysokości słońca, chmur i pory roku
+export const sunPower = (k, wx) =>
+  k.h < 5.5 || k.h > 20 ? 0 : Math.sin(((k.h - 5.5) / 14.5) * Math.PI) ** 0.7 * (1 - 0.75 * wx.cloud) * (1 - 0.45 * k.snow);
 const godz = (n) => (n < 1.5 ? 'godzinę' : Math.round(n) < 5 ? Math.round(n) + ' godziny' : Math.round(n) + ' godzin');
 export function forecast(tm) {
   // jedno zdanie: co pada teraz albo kiedy zacznie

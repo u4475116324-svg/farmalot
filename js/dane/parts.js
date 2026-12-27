@@ -231,13 +231,12 @@ export const PARTS = {
   },
   turbine: {
     n: 'Wiatraczek',
-    d: 'Daje prąd maszynom w promieniu 6 kratek.',
-    cat: 'Mechanizmy',
+    d: 'Daje prąd zależnie od wiatru. Połącz go kablem z urządzeniami.',
+    cat: 'Prąd i woda',
     pack: 1,
     price: 60,
     h: 2.6,
     solid: 1,
-    range: 6,
     mech: 1,
     draw: ({ g }, still) => {
       K.pole(g, 2.45);
@@ -248,16 +247,135 @@ export const PARTS = {
       }
     },
   },
+  solar: {
+    n: 'Panel słoneczny',
+    d: 'Daje prąd w dzień, najwięcej w południe i bez chmur. Nocą nic.',
+    cat: 'Prąd i woda',
+    pack: 1,
+    price: 90,
+    h: 0.9,
+    solid: 1,
+    mech: 1,
+    draw: ({ g }) => {
+      for (const s of [-1, 1]) {
+        g.box(s * 0.32, 0, 0.26, 0.07, 0.34, 0.07, '#8b949a', { ch: 0.01 });
+        g.box(s * 0.32, 0, -0.26, 0.07, 0.68, 0.07, '#8b949a', { ch: 0.01 });
+      }
+      g.box(0, 0.47, 0, 0.98, 0.06, 0.92, '#dfe6e8', { rx: 0.58, ch: 0.01 });
+      for (let i = 0; i < 3; i++)
+        for (let j = 0; j < 3; j++) {
+          const v = -0.28 + j * 0.28;
+          g.box(
+            -0.31 + i * 0.31,
+            0.535 - v * Math.sin(0.58),
+            v * Math.cos(0.58) + 0.02,
+            0.28,
+            0.02,
+            0.255,
+            (i + j) % 2 ? '#24508f' : '#2f64ad',
+            { rx: 0.58, ch: 0 },
+          );
+        }
+    },
+  },
+  aku: {
+    n: 'Akumulator',
+    d: 'Zbiera nadwyżkę prądu i oddaje ją, gdy nie wieje albo jest noc.',
+    cat: 'Prąd i woda',
+    pack: 1,
+    price: 120,
+    h: 0.75,
+    solid: 1,
+    mech: 1,
+    draw: ({ g }) => {
+      g.box(0, 0, 0, 0.8, 0.1, 0.6, '#6f7a80');
+      g.box(0, 0.1, 0, 0.74, 0.52, 0.54, '#3f8f8f', { ch: 0.05 });
+      g.box(0, 0.6, 0, 0.78, 0.08, 0.58, '#fff4e6', { ch: 0.02 });
+      g.box(-0.2, 0.67, 0, 0.13, 0.1, 0.13, '#e5342f');
+      g.box(0.2, 0.67, 0, 0.13, 0.1, 0.13, '#4a5257');
+      g.box(0, 0.18, 0.275, 0.56, 0.36, 0.02, '#22282b', { ch: 0 });
+    },
+  },
+  pompa: {
+    n: 'Pompa',
+    d: 'Postaw przy studni albo stawie. Potrzebuje prądu i wtłacza wodę do rur. Ze stawu weźmie więcej niż ze studni.',
+    cat: 'Prąd i woda',
+    pack: 1,
+    price: 70,
+    h: 0.7,
+    solid: 1,
+    need: 1,
+    mech: 1,
+    draw: ({ g }) => {
+      g.box(0, 0, 0, 0.82, 0.1, 0.62, '#8b8480');
+      g.cyl(-0.14, 0.1, 0, 0.26, 0.24, 0.42, '#4b93b8', 10);
+      g.box(-0.14, 0.5, 0, 0.34, 0.08, 0.34, '#dfe6e8', { ch: 0.02 });
+      g.box(0.22, 0.12, 0, 0.3, 0.26, 0.28, '#f2b92c', { ch: 0.04 });
+      g.box(0.22, 0.2, 0.2, 0.12, 0.12, 0.26, '#6f7a80');
+    },
+  },
+  zbiornik: {
+    n: 'Zbiornik na wodę',
+    d: 'Mieści zapas wody i trzyma ciśnienie w rurach, gdy pompa nie nadąża. Zbiera też deszcz.',
+    cat: 'Prąd i woda',
+    pack: 1,
+    price: 85,
+    h: 1.7,
+    solid: 1,
+    mech: 1,
+    draw: ({ g }) => {
+      for (const a of [-1, 1]) for (const b of [-1, 1]) g.box(a * 0.3, 0, b * 0.3, 0.09, 0.6, 0.09, DWOOD, { ch: 0.01 });
+      g.box(0, 0.56, 0, 0.84, 0.08, 0.84, WOOD);
+      g.cyl(0, 0.64, 0, 0.4, 0.4, 0.82, '#aab3b8', 12);
+      for (const y of [0.74, 1.3]) g.cyl(0, y, 0, 0.42, 0.42, 0.06, '#7f898f', 12);
+      g.cyl(0, 1.46, 0, 0.43, 0.08, 0.2, '#4b93b8', 12);
+    },
+  },
+  kabel: {
+    n: 'Kabel',
+    d: 'Biegnie pod ziemią, więc nie zajmuje miejsca. Wybierz go w budowaniu, wskaż początek i koniec.',
+    cat: 'Prąd i woda',
+    pack: 20,
+    price: 16,
+    h: 0.2,
+    net: 1,
+    draw: ({ g }) => {
+      for (let i = 0; i < 3; i++) g.cyl(0, i * 0.09, 0, 0.36 - i * 0.03, 0.36 - i * 0.03, 0.08, i % 2 ? '#22282b' : '#3b4145', 14);
+      g.cyl(0, 0.26, 0, 0.14, 0.14, 0.02, '#f2b92c', 10);
+      g.box(0.34, 0.1, 0.12, 0.3, 0.07, 0.07, '#f2b92c', { ry: 0.5 });
+    },
+  },
+  rura: {
+    n: 'Rura',
+    d: 'Biegnie pod ziemią i rozprowadza wodę z pompy albo zbiornika. Długie odcinki gubią trochę ciśnienia.',
+    cat: 'Prąd i woda',
+    pack: 20,
+    price: 20,
+    h: 0.2,
+    net: 1,
+    draw: ({ g }) => {
+      for (const [x, y] of [
+        [-0.2, 0.05],
+        [0, 0.05],
+        [0.2, 0.05],
+        [-0.1, 0.22],
+        [0.1, 0.22],
+      ]) {
+        g.box(x, y, 0, 0.17, 0.17, 0.9, '#4b93b8', { ch: 0.05 });
+        g.box(x, y + 0.035, 0.455, 0.1, 0.1, 0.01, '#22384a', { ch: 0 });
+      }
+    },
+  },
   sprinkler: {
     n: 'Zraszacz',
-    d: 'Podlewa grządki dwie kratki dookoła. Potrzebuje prądu.',
-    cat: 'Mechanizmy',
+    d: 'Podlewa grządki dwie kratki dookoła. Potrzebuje wody z rury, a przy słabym ciśnieniu sięga bliżej.',
+    cat: 'Prąd i woda',
     pack: 2,
     price: 50,
     h: 0.6,
     solid: 1,
     range: 2,
-    need: 1,
+    need: 2,
     mech: 1,
     draw: ({ g }, still) => {
       g.cyl(0, 0, 0, 0.3, 0.26, 0.14, '#8b8480', 8);

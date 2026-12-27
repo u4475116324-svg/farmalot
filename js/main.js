@@ -18,16 +18,17 @@ import { stado } from './okna/stado.js';
 import { budynek } from './okna/budynek.js';
 import { plant, seedKey, seedName, seedClass, qClass } from './genetyka/plants.js';
 import { check } from './genetyka/cert.js';
-import { light, paint, smoothKey, gloom, forecast, sunPath } from './gra/time.js';
+import { light, paint, smoothKey, gloom, forecast, sunPath, windText } from './gra/time.js';
 import * as TEST from './testowe/klucz.js';
 import { KINDS4, bulk } from './gra/magazyn.js';
 import { MINB } from './gra/silos.js';
+import { NETB } from './gra/instalacje.js';
 import { offers, THEMES, WAY, XB, SNACK } from './gra/wild.js';
 import { slot, unbox, homePart, MAXSLOT, slotKey } from './gra/dock.js';
 import { slug, lobby } from './siec/room-p2p.js';
 
 const UI = { n: 0 }; // ile razy zmieniło się coś na przyciskach i paskach
-const VER = '0.29.3',
+const VER = '0.30.0',
   $ = (id) => document.getElementById(id),
   cv = $('c'),
   // zmiana napisu albo widoczności każe telefonowi malować przycisk od nowa, więc ruszam stronę tylko wtedy, gdy coś się naprawdę zmienia
@@ -686,7 +687,8 @@ function tips() {
       })(S ? W.C.get(S.key) : A && A.x !== undefined && W.at(Math.floor(A.x), Math.floor(A.z)))
     ) {
       /* odmiana rośliny */
-    } else if ((pk = W.peek(A))) [n, d] = pk;
+    } else if (A && A.nk && (pk = W.netInfo(...A.nk.split(',').map(Number)))) [n, d] = pk;
+    else if ((pk = W.peek(A))) [n, d] = pk;
     else if (x && x[1] !== 'pusta') [n, d] = x;
     else if (W.docks.has(W.here)) {
       n = 'Wyspa: ' + W.docks.get(W.here).n;
@@ -768,7 +770,8 @@ function sky(dt) {
 }
 const SEAS = ['Wiosna', 'Lato', 'Jesień', 'Zima'];
 // u góry jest sama ikona słońca albo księżyca, godzinę i porę roku podaje po dotknięciu
-$('clk').onclick = () => app.toast(`${W.ck.text}, ${SEAS[W.ck.s].toLowerCase()}, dzień ${W.ck.n}. ${forecast(W.s.tm || 0)}`);
+$('clk').onclick = () =>
+  app.toast(`${W.ck.text}, ${SEAS[W.ck.s].toLowerCase()}, dzień ${W.ck.n}, ${windText(W.wnd ?? 0.5)}. ${forecast(W.s.tm || 0)}`);
 function weather(dt) {
   // śnieg i liście wokół widoku, tylko ozdoba
   const k = W.ck,
@@ -1254,8 +1257,9 @@ const second = () => {
   grab = () => {
     if (W.build && W.pA) {
       W.pA = null;
-      app.toast('Początek ścieżki skasowany.');
-    } else if (W.build && W.tc0) {
+      app.toast('Początek skasowany.');
+    } else if (W.build && W.tc0 && W.sel && NETB[W.sel.slice(2)]) W.send('netoff', W.sel.slice(2), ...W.tc0);
+    else if (W.build && W.tc0) {
       const p = W.at(...W.tc0);
       if (p && (p.t.startsWith('t_') || p.t === 'rock' || p.t === 'stump'))
         app.toast('Drzewa i skały usuwa się narzędziem, poza trybem budowania.');
@@ -1450,7 +1454,9 @@ function hud() {
         : Q
           ? W.pA
             ? `kratek ${W.pvN}, masz ${n}`
-            : 'ścieżki'
+            : NETB[W.sel.slice(2)]
+              ? 'masz ' + n
+              : 'ścieżki'
           : n
             ? P
               ? 'plac'
@@ -1477,7 +1483,7 @@ function hud() {
       $('main').style.setProperty('--p', p);
     }
   }
-  show('a1', b || !!b2);
+  show('a1', b ? !NETB[W.sel?.slice(2)] : !!b2);
   show('a2', b);
   show('au', !b && !!W.auK && W.autoFree());
   if (last.au !== W.auto) {
@@ -1579,7 +1585,9 @@ function hud() {
       L.scrollLeft = sx;
       $('kitN').textContent = st.length
         ? W.sel && W.sel[0] === 'Q'
-          ? 'Plan: ' + SHOP['C:' + W.sel.slice(2)].n.toLowerCase() + `, szerokość ${(W.rot % 3) + 1}`
+          ? NETB[W.sel.slice(2)]
+            ? SHOP['C:' + W.sel.slice(2)].n + ': wskaż początek i koniec, „Zabierz” wykopuje'
+            : 'Plan: ' + SHOP['C:' + W.sel.slice(2)].n.toLowerCase() + `, szerokość ${(W.rot % 3) + 1}`
           : SHOP[W.sel]
             ? SHOP[W.sel].n
             : ''

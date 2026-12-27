@@ -488,7 +488,7 @@ export class Commands {
   }
   c_place(pl, t, x, z, r) {
     const d = PARTS[t];
-    if (!d || !(this.s.inv[t] > 0) || d.hid || !this.okCell(x, z, t, r)) return;
+    if (!d || !(this.s.inv[t] > 0) || d.hid || d.net || !this.okCell(x, z, t, r)) return;
     if (t === 'brama') {
       for (const [i, j] of this.brama(x, z, r)) {
         this.C.set(key(i, j), i === x && j === z ? { t, r: r & 1, b: this.t } : { t: 'bramb', r: r & 1, m: [x, z] });

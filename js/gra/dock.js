@@ -45,6 +45,8 @@ const HARD = {
     nap: 1,
     path: 1,
     unpath: 1,
+    net: 1,
+    netoff: 1,
     place: 1,
     take: 1,
     site: 1,
@@ -177,6 +179,10 @@ export const homePart = (s) => ({
   veh: (s.veh || []).filter((a) => inHome(a.x, a.z)),
   bags: (s.bags || []).filter((a) => inHome(a.x, a.z)),
   s: Object.fromEntries(PK.map((k) => [k, s[k] ?? {}])),
+  nt: (Array.isArray(s.nt) ? s.nt : []).reduce(
+    (o, v, i, a) => (i % 3 === 0 && inHome(a[i], a[i + 1]) ? [...o, a[i], a[i + 1], a[i + 2]] : o),
+    [],
+  ),
   ...(s.dz ? { dz: 1 } : {}), // dzika wyspa nie ma domu ani studni na stałe
 });
 
@@ -238,7 +244,7 @@ export const Dock = {
     if (pl.x > 250) return this.ownerAt(pl.id, pl.x, pl.z);
     let p = null;
     if (XZ0[name]) p = [a[0], a[1]];
-    else if (name === 'place' || name === 'site' || name === 'path') p = [a[1], a[2]];
+    else if (name === 'place' || name === 'site' || name === 'path' || name === 'net' || name === 'netoff') p = [a[1], a[2]];
     else if ((name === 'vtill' || name === 'vsow') && Array.isArray(a[0]) && a[0][0]) p = a[0][0];
     else if (name === 'vharv' && Array.isArray(a[1]) && a[1][0]) p = a[1][0];
     else if (name === 'item') {
@@ -510,6 +516,12 @@ export const Dock = {
       this.C.set(key(a + X, b + Z), q);
       this.tc(a + X, b + Z);
     }
+    if (Array.isArray(d.nt)) {
+      for (let i = 0; i + 2 < Math.min(d.nt.length, 9000); i += 3)
+        if (inHome(d.nt[i] | 0, d.nt[i + 1] | 0) && d.nt[i + 2] & 3)
+          this.NT.set(key((d.nt[i] | 0) + X, (d.nt[i + 1] | 0) + Z), d.nt[i + 2] & 3);
+      this.netChanged();
+    }
     const id = new Map(),
       nx = () => this.s.nid++,
       li = (l, n) => (Array.isArray(l) ? l.slice(0, n) : []),
@@ -620,6 +632,8 @@ export const Dock = {
     this.s.bags = this.s.bags.filter((a) => a.f !== D.id);
     this.s.items = this.s.items.filter((a) => !at(a));
     if (this.s.logs) this.s.logs = this.s.logs.filter((a) => !at(a));
+    for (const k of [...this.NT.keys()]) if (at({ x: un(k)[0], z: un(k)[1] })) this.NT.delete(k);
+    this.netChanged();
     this.dockDrop(D);
     this.tx('d', 'a', 'b', 'i', 'v', 'g');
   },
@@ -767,6 +781,13 @@ export const Dock = {
       bags: [...out(o.bags), ...bags],
       pal,
       cert: { ...(o.cert || {}), ...(this.app.certs || {}) },
+      nt: [
+        ...(Array.isArray(o.nt) ? o.nt : []).reduce(
+          (l, v, i, a) => (i % 3 === 0 && !inHome(a[i], a[i + 1]) ? [...l, a[i], a[i + 1], a[i + 2]] : l),
+          [],
+        ),
+        ...this.packNet((x, z) => this.dockAt(x, z) === D).map((v, i) => (i % 3 === 0 ? v - X : i % 3 === 1 ? v - Z : v)),
+      ],
       me: [12, 0],
     };
     slot.write(s);

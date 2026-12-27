@@ -21,6 +21,7 @@ const ST = [
     'blk',
     'logs',
     'lt',
+    'nt',
   ],
   PART = 2300;
 const num = (v, d = 0) => (Number.isFinite(+v) ? +v : d);

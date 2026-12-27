@@ -9,6 +9,7 @@ import { Geo, SEA, clamp, lerp, smooth, turnTo } from '../grafika/engine.js';
 import { PARTS, Batch, model, cargo } from '../dane/parts.js';
 import { GOODS, worth } from '../dane/data.js';
 import { R, V3, key, DIR, SPOTS, inc } from './wspolne.js';
+import { EL } from './instalacje.js';
 
 const REST = [-Math.PI / 2, 1.5, 3.1]; // dźwig statku w podróży: złożony, wzdłuż pokładu, hak podniesiony
 export class Machines {
@@ -35,7 +36,7 @@ export class Machines {
       O.rotation.y = 0.6;
       O.add(b);
       q.tick = (dt) => {
-        b.rotation.z -= dt * 2.4;
+        b.rotation.z -= dt * (0.25 + 3.6 * (this.wnd ?? 0.6)); // kręci się tak, jak wieje
       };
     }
     if (p.t === 'sprinkler') {
@@ -44,12 +45,13 @@ export class Machines {
       O.add(h);
       q.tick = (dt, t, on) => {
         if (!on) return;
-        h.rotation.y += dt * 4;
+        h.rotation.y += dt * 4 * q.u;
         q.k += dt;
         if (q.k > 0.5) {
           q.k = 0;
-          for (let i = -2; i <= 2; i++)
-            for (let j = -2; j <= 2; j++) {
+          const far = q.u >= 0.7 ? 2 : 1; // słabe ciśnienie sięga tylko o kratkę
+          for (let i = -far; i <= far; i++)
+            for (let j = -far; j <= far; j++) {
               const w = this.find(q.x + i, q.z + j, 'plot');
               if (w) {
                 if (w.w <= 0) this.dirty = true;
@@ -60,7 +62,7 @@ export class Machines {
         for (const s of [-1, 1])
           if (R() < dt * 30) {
             const a = h.rotation.y + (s > 0 ? 0 : Math.PI),
-              v = 1.6 + R() * 1.4;
+              v = (1.6 + R() * 1.4) * (0.35 + 0.65 * q.u);
             fx.add(
               q.x + 0.5 + Math.cos(a) * 0.32,
               0.58,
@@ -74,6 +76,32 @@ export class Machines {
               4.4,
             );
           }
+      };
+    }
+    if (p.t === 'aku' || p.t === 'zbiornik') {
+      // pasek zapasu: rośnie i zmienia kolor
+      const w = p.t === 'zbiornik',
+        max = EL[p.t][w ? 'tank' : 'bat'],
+        m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 0.02), new THREE.MeshBasicMaterial({ color: w ? '#4fc3f0' : '#5fe07a' }));
+      O.add(m);
+      q.tick = () => {
+        const v = clamp((p.e || 0) / max);
+        if (w) {
+          m.scale.set(0.12, Math.max(0.02, v * 0.62), 1);
+          m.position.set(0, 0.72 + v * 0.31, 0.41);
+        } else {
+          m.scale.set(Math.max(0.02, v * 0.5), 0.2, 1);
+          m.position.set(-0.25 + v * 0.25, 0.36, 0.29);
+          m.material.color.set(v > 0.5 ? '#5fe07a' : v > 0.2 ? '#ffb347' : '#e5342f');
+        }
+      };
+    }
+    if (p.t === 'pompa') {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.05, 0.08), new THREE.MeshBasicMaterial({ color: '#4a5257' }));
+      m.position.set(-0.14, 0.61, 0);
+      O.add(m);
+      q.tick = (dt, t, on) => {
+        if (on) m.rotation.y += dt * 9 * q.u;
       };
     }
     if (p.t === 'gate') {
@@ -118,7 +146,7 @@ export class Machines {
       q.tick = (dt, t, on) => {
         p.q ||= [];
         if (on && p.q.length && !p.out) {
-          q.k += dt;
+          q.k += dt * q.u;
           if (R() < dt * 6) fx.add(q.x + 0.76, 1.55, q.z + 0.3, 0.1, 0.6, 0, '#f3f0ec', 1.4, 0.1, -0.05, 1.8);
           if (q.k > 3.2) {
             q.k = 0;
@@ -160,7 +188,7 @@ export class Machines {
       if (u === 0) {
         cur = aim(rest(), dt * 5);
         if (!on) return;
-        q.k += dt;
+        q.k += dt * q.u;
         if (q.k < 0.3) return;
         q.k = 0;
         for (let i = -1; i <= 1 && !tgt; i++)
@@ -176,7 +204,7 @@ export class Machines {
         else tgt = null;
         return;
       }
-      if (on) u += dt;
+      if (on) u += dt * q.u;
       const P = { ...ang(tgt.i, tgt.j), y: 1.0 },
         D = { ...ang(DIR[p.r][0], DIR[p.r][1]), y: 1.35 },
         up = (v) => ({ ...v, y: 1.9 });

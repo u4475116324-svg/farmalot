@@ -96,6 +96,13 @@ Dotknij zwierzęcia, a potem belki z lupą u góry, albo wybierz je z listy **St
 - **Dołóż do swoich** odkłada to, co już leży w środku. **Odłóż zapasy** zostawia przy tobie kilka smakołyków, 12 nasion i materiały na zaczętą budowę. **Weź na budowę** daje dokładnie to, czego brakuje.
 - **Taśma** wrzuca plony prosto do skrzyni.
 
+## Prąd i woda
+
+- **Prąd:** wiatraczek daje do 4 (wiatr się zmienia, w deszczu mocniej wieje), panel słoneczny do 3 w południe bez chmur. Akumulator zbiera nadwyżkę i oddaje ją, gdy brakuje. Ramię bierze 1,5, przetwórnia 3, pompa 2.
+- **Woda:** pompa przy studni albo stawie tłoczy ją do rur. Studnia ma 6 na wszystkie swoje pompy, staw 14. Zraszacz bierze 2, poidło 0,5 i napełnia się samo. Zbiornik mieści 400, wyrównuje ciśnienie i łapie deszcz.
+- **Kable i rury** leżą pod ziemią i nie zajmują miejsca. Widać je w budowaniu i przy oglądaniu urządzenia. „Zabierz” wykopuje odcinek i oddaje materiał. Urządzenia stojące obok siebie łączą się same.
+- **Napięcie i ciśnienie** to stosunek tego, co jest, do tego, czego trzeba. Długie odcinki trochę zjadają. Poniżej 85% wszystko w sieci zwalnia, a zraszacz sięga bliżej. Poniżej 35% staje. Osobne sieci sobie nie przeszkadzają.
+
 ## Dzień, noc i pory roku
 
 - Doba trwa pół godziny, każda pora roku 2 doby. W tym samym tempie rosną rośliny, niosą się kury, wraca mleko i wełna, a zwierzęta głodnieją. Godzinę pokaże ikona słońca albo księżyca u góry ekranu. W menu można ustawić, że zawsze jest jasno. Czas płynie tylko wtedy, gdy gra działa.

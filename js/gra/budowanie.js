@@ -8,6 +8,7 @@ import { PARTS, PATHS, model } from '../dane/parts.js';
 import { N, LANDS, CROPS } from '../dane/data.js';
 import * as BL from '../grafika/buildings.js';
 import { FL, H, DIR } from './wspolne.js';
+import { NETB } from './instalacje.js';
 
 const FAR = 16;
 export class Building {
@@ -16,9 +17,10 @@ export class Building {
     const s = this.v;
     return [
       ...Object.keys(PATHS).map((k) => ['Q:' + k, s.inv[k] || 0]),
+      ...Object.keys(NETB).map((k) => ['Q:' + k, s.inv[k] || 0]),
       ...Object.keys(s.plans).map((k) => ['P:' + k, s.plans[k]]),
       ...Object.keys(s.inv)
-        .filter((k) => PARTS[k] && !PATHS[k])
+        .filter((k) => PARTS[k] && !PATHS[k] && !NETB[k])
         .map((k) => ['C:' + k, s.inv[k]]),
     ];
   }
