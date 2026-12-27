@@ -26,7 +26,88 @@ const rev = (s) => (s && Number.isFinite(s.rev) ? s.rev : 0);
 let top = 0, // najwyższy znany numer zapisu
   last = {}, // kiedy była ostatnia kopia
   mine = null;
-export const status = { fail: null, at: 0 }; // main.js podpina komunikat o nieudanym zapisie
+export const status = { fail: null, late: null, back: null, at: 0 }; // main.js podpina komunikaty: nieudany zapis, spóźnione odzyskanie, przywrócone budynki
+
+/* ---------- dziennik: krótka historia zapisów, żeby dało się ustalić, co i kiedy zginęło ---------- */
+const LOG = 'farmalot-dziennik';
+export const journal = () => {
+  try {
+    return JSON.parse(get(LOG)) || [];
+  } catch (e) {
+    return [];
+  }
+};
+export function note(t) {
+  const l = journal(),
+    d = new Date();
+  l.push(`${d.toLocaleDateString('pl-PL', { day: 'numeric', month: 'numeric' })} ${d.toTimeString().slice(0, 8)} ${t}`);
+  try {
+    localStorage.setItem(LOG, JSON.stringify(l.slice(-60)));
+  } catch (e) {
+    /* nic */
+  }
+}
+const houses = (s) => (s && s.bld ? s.bld.filter((b) => b.s >= 4) : []),
+  names = (l) => l.map((b) => `${b.t} ${b.x},${b.z}`).join('; ') || 'brak';
+
+/* ---------- strażnik budynków ----------
+   Gotowego budynku nie da się w grze rozebrać. Jeśli więc jakiś był w zapisie, a teraz go nie ma, to jest to błąd:
+   budynek wraca, a dziennik notuje, kiedy zniknął. Lista leży w tej samej pewnej bazie co zapis. */
+const guard = {}, // wyspa -> lista gotowych budynków
+  at = (b) => `${b.t},${b.x},${b.z}`,
+  slim = (b) => ({
+    t: b.t,
+    x: b.x,
+    z: b.z,
+    r: b.r,
+    s: 4,
+    w: 0,
+    m: {},
+    ...(b.lv ? { lv: b.lv } : {}),
+    ...(b.du !== undefined ? { du: b.du } : {}),
+  });
+export function mend(k, s) {
+  // dopisuje do stanu s brakujące budynki; zwraca te, które przywrócił
+  const l = guard[k];
+  if (!l || !l.length || !Array.isArray(s.bld)) return [];
+  const have = new Set(houses(s).map(at)),
+    miss = l.filter((b) => !have.has(at(b)));
+  if (!miss.length) return [];
+  const out = [];
+  for (const b of miss) {
+    // w tym samym miejscu może stać plac budowy z tego budynku albo coś nowego
+    s.bld = s.bld.filter((q) => q.s >= 4 || Math.abs(q.x - b.x) > 1 || Math.abs(q.z - b.z) > 1);
+    if (s.bld.some((q) => Math.abs(q.x - b.x) < 3 && Math.abs(q.z - b.z) < 3)) continue;
+    const n = { ...slim(b), i: (s.nid = Math.max(s.nid | 0, 10) + 1) };
+    s.nid++;
+    s.bld.push(n);
+    out.push(n);
+  }
+  if (out.length) note(`BRAK W ZAPISIE nr ${rev(s)}: ${names(out)}. Przywrócone.`);
+  return out;
+}
+export const forget = (k) => {
+  guard[k] = [];
+};
+function watch(k, s) {
+  const l = houses(s).map(slim),
+    t = JSON.stringify(l.map((b) => [at(b), b.lv || 1]));
+  if (guard[k] && guard[k].key === t) return;
+  guard[k] = l;
+  guard[k].key = t;
+  note(`zapis nr ${rev(s)}, budynki: ${names(l)}`);
+  safe
+    .then(open)
+    .then((d) =>
+      d
+        .transaction('teraz', 'readwrite', { durability: 'strict' })
+        .objectStore('teraz')
+        .put({ k: k + '#domy', l }),
+    )
+    .catch(() => {});
+}
+let safeOk,
+  safe = new Promise((r) => (safeOk = r)); // do pewnej bazy piszę dopiero, gdy wiadomo, co w niej jest
 
 /* ---------- kto może zapisywać ---------- */
 export const claim = (k) => {
@@ -45,15 +126,19 @@ export const stale = (k = mine) => {
 /* ---------- zapis i odczyt ---------- */
 export function write(k, s) {
   if (stale(k)) return false;
+  const lost = mend(k, s);
   s.rev = top = Math.max(top, rev(s)) + 1;
   const t = JSON.stringify(s);
   try {
     localStorage.setItem(k, t);
     localStorage.setItem(COPY(k), t);
   } catch (e) {
+    note(`zapis nieudany: ${e.name || e}`);
     status.fail && status.fail();
     return false;
   }
+  watch(k, s);
+  if (lost.length && status.back) status.back(k, lost);
   keep(k, t, s.rev);
   if (Date.now() - (last[k] || 0) > EVERY) backup(k, t, 'w trakcie gry');
   return true;
@@ -62,7 +147,8 @@ export function write(k, s) {
    localStorage trafia na dysk z opóźnieniem, po dłuższej grze nawet kilkuminutowym. Gdy telefon ubije wtedy przeglądarkę,
    wraca stary stan. Dlatego każdy zapis idzie też do IndexedDB z trybem strict, który od razu ląduje na dysku. */
 function keep(k, t, n) {
-  open()
+  safe
+    .then(open)
     .then((d) => {
       const x = d.transaction('teraz', 'readwrite', { durability: 'strict' });
       x.objectStore('teraz').put({ k, t, rev: n, at: Date.now() });
@@ -73,19 +159,32 @@ function keep(k, t, n) {
 }
 // Przed startem gry: jeśli w pewnym zapisie jest nowszy stan niż w localStorage, przywraca go. Zwraca listę naprawionych wysp.
 export async function heal() {
-  const fixed = [],
-    work = (async () => {
-      const d = await open(),
-        l = await ask(d.transaction('teraz').objectStore('teraz').getAll());
-      for (const e of l) {
-        const now = Math.max(rev(parse(get(e.k))), rev(parse(get(COPY(e.k)))));
-        if (!parse(e.t) || e.rev <= now) continue;
-        localStorage.setItem(e.k, e.t);
-        localStorage.setItem(COPY(e.k), e.t);
-        fixed.push(e.k);
+  const fixed = [];
+  let late = false;
+  const work = (async () => {
+    const d = await open(),
+      l = await ask(d.transaction('teraz').objectStore('teraz').getAll());
+    for (const e of l) {
+      if (String(e.k).endsWith('#domy')) {
+        guard[e.k.slice(0, -5)] = e.l || [];
+        continue;
       }
-    })().catch(() => {});
-  await Promise.race([work, new Promise((r) => setTimeout(r, 2500))]);
+      const now = Math.max(rev(parse(get(e.k))), rev(parse(get(COPY(e.k)))));
+      if (!parse(e.t) || e.rev <= now) continue;
+      note(`pamięć przeglądarki cofnęła się: był zapis nr ${now}, wraca nr ${e.rev}`);
+      localStorage.setItem(e.k, e.t);
+      localStorage.setItem(COPY(e.k), e.t);
+      fixed.push(e.k);
+    }
+  })()
+    .catch((e) => note(`pewna baza nie odpowiada: ${e && e.name}`))
+    .then(() => {
+      // telefon odpowiedział za późno, gra już ruszyła ze starszego stanu: trzeba wczytać ją od nowa
+      if (late && fixed.length && status.late) return status.late();
+      safeOk();
+    });
+  await Promise.race([work, new Promise((r) => setTimeout(r, 7000))]);
+  late = true;
   return fixed;
 }
 export function read(k) {
@@ -108,6 +207,7 @@ export function read(k) {
   return s;
 }
 export function drop(k) {
+  forget(k);
   const t = get(COPY(k)) || get(k);
   if (parse(t)) backup(k, t, 'przed usunięciem');
   try {
@@ -116,7 +216,11 @@ export function drop(k) {
     /* nic */
   }
   open()
-    .then((d) => d.transaction('teraz', 'readwrite', { durability: 'strict' }).objectStore('teraz').delete(k))
+    .then((d) => {
+      const o = d.transaction('teraz', 'readwrite', { durability: 'strict' }).objectStore('teraz');
+      o.delete(k);
+      o.delete(k + '#domy');
+    })
     .catch(() => {});
 }
 
@@ -187,4 +291,18 @@ export async function copies(k) {
   } catch (e) {
     return [];
   }
+}
+
+// Pierwszy start po dodaniu strażnika: budynki, które zginęły wcześniej, odzyskuję z kopii. Kopie sprzed świadomego wczytania
+// innego stanu albo zaczęcia od nowa się nie liczą.
+export async function rescue(k) {
+  if (guard[k]) return;
+  const m = new Map();
+  for (const c of await copies(k)) {
+    if (String(c.why).startsWith('przed ')) break;
+    for (const b of houses(parse(c.t))) if (!m.has(at(b))) m.set(at(b), slim(b));
+  }
+  const s = parse(get(k));
+  for (const b of houses(s)) m.set(at(b), slim(b));
+  guard[k] = [...m.values()];
 }

@@ -25,7 +25,7 @@ import { slot, unbox, homePart, MAXSLOT, slotKey } from './gra/dock.js';
 import { slug, lobby } from './siec/room-p2p.js';
 
 const UI = { n: 0 }; // ile razy zmieniło się coś na przyciskach i paskach
-const VER = '0.24.0',
+const VER = '0.24.1',
   $ = (id) => document.getElementById(id),
   cv = $('c'),
   // zmiana napisu albo widoczności każe telefonowi malować przycisk od nowa, więc ruszam stronę tylko wtedy, gdy coś się naprawdę zmienia
@@ -389,6 +389,7 @@ const app = {
     if (net.role === 'd') {
       const o = slot.read();
       if (o && Array.isArray(o.cells)) {
+        SCH.note(`dopłynięcie wyspą do pokoju, zapis nr ${o.rev | 0}`);
         try {
           localStorage.setItem('farmalot-kopia', JSON.stringify(o));
         } catch (e) {
@@ -405,7 +406,14 @@ const app = {
     setTimeout(() => part && net.mode === 'g' && net.upload(part), 600);
     load('gra', { guest: 1, s, id: me });
     if (openN === 'crew' && !OWN) openSheet(null);
-    app.toast(OWN ? 'Dołączasz do wspólnej wyspy.' : 'Jesteś na wyspie znajomego. Wszystko, co zrobicie, jest wspólne.');
+    const zostaly = part && app.dockOrig.bld ? app.dockOrig.bld.length - part.bld.length : 0;
+    app.toast(
+      OWN
+        ? 'Dołączasz do wspólnej wyspy.'
+        : zostaly
+          ? `Dopływasz główną częścią wyspy. Pozostałe działki i budynki na nich (${zostaly}) czekają w domu.`
+          : 'Jesteś na wyspie znajomego. Wszystko, co zrobicie, jest wspólne.',
+    );
   },
   takeover() {
     const t = W.dump(true);
@@ -413,6 +421,7 @@ const app = {
     app.toast('Prowadzący wyszedł. Teraz ty prowadzisz wspólną wyspę.');
   },
   back(why) {
+    SCH.note('powrót z pokoju na swoją wyspę');
     app.joining = false;
     app.dockOrig = null;
     if (W && W.isGame && !W.auth) load('gra', {});
@@ -2376,6 +2385,15 @@ $('svC').onclick = async () => {
     app.toast('Zaznaczyłem zapis. Skopiuj go ręcznie.');
   }
 };
+$('svJ').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(`Farmalot ${VER}\n` + SCH.journal().join('\n'));
+    app.toast('Dziennik skopiowany.');
+  } catch (e) {
+    getSelection().selectAllChildren($('svD'));
+    app.toast('Zaznaczyłem dziennik. Skopiuj go ręcznie.');
+  }
+};
 $('svL').onclick = () => {
   let s = null;
   try {
@@ -2397,6 +2415,8 @@ function restore(s, why) {
   W.save();
   SCH.backup(slotKey(), JSON.stringify(W.dump(false)), why);
   W.nosave = 1;
+  SCH.forget(slotKey());
+  SCH.note(why);
   load('gra', { s, reset: 1 });
   W.save();
   openSheet(null);
@@ -2406,6 +2426,7 @@ function restore(s, why) {
 async function copies() {
   const l = await SCH.copies(slotKey()),
     L = $('svK');
+  $('svD').textContent = SCH.journal().slice(-12).reverse().join('\n') || 'Jeszcze pusty.';
   L.replaceChildren(
     ...l.map((c) => {
       const e = el('div', 'isle'),
@@ -2825,6 +2846,18 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden && !OWN && W && W.isGame && SCH.stale()) location.reload();
 });
 let failN = 0;
+// strażnik oddał budynki, których zabrakło w stanie gry: stawiam je też na żywej wyspie
+const domki = (l) => l.map((t) => (BUILDS[t.t || t] || { n: 'Budynek' }).n.toLowerCase()).join(', ');
+SCH.status.back = (k, l) => {
+  if (!W || !W.isGame || !W.auth || k !== slotKey()) return;
+  for (const b of l) if (!W.s.bld.some((q) => q.t === b.t && q.x === b.x && q.z === b.z)) W.s.bld.push({ ...b, i: W.s.nid++ });
+  W.tx('b');
+  app.toast(`Zniknął budynek (${domki(l)}), więc gra postawiła go z powrotem. Szczegóły: menu, Zapis i kopie.`);
+};
+SCH.status.late = () => {
+  if (W) W.nosave = 1;
+  location.reload();
+};
 SCH.status.fail = () => failN++ % 10 === 0 && app.toast('Nie udało się zapisać gry. Skopiuj zapis w menu, żeby go nie stracić.');
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 if (window.claude && window.claude.hot && window.claude.hot.snapshot)
@@ -3082,8 +3115,16 @@ async function boot() {
       /* świeży świat */
     }
   const healed = OWN ? [] : await SCH.heal();
+  if (!OWN) {
+    SCH.note(`start gry ${VER}`);
+    await Promise.race([SCH.rescue(slotKey()), new Promise((q) => setTimeout(q, 3000))]);
+  }
   load('gra', s && s.v === 3 ? { s } : {});
   if (healed.includes(slotKey())) app.toast('Telefon zamknął grę przed zapisem na dysk. Wczytałem ostatni pewny stan.');
+  if (W.s.oddane) {
+    app.toast(`W zapisie brakowało budynku (${domki(W.s.oddane)}). Gra postawiła go z powrotem.`);
+    delete W.s.oddane;
+  }
   step(0.016);
   draw();
   $('load').remove();
@@ -3099,6 +3140,7 @@ async function boot() {
   if (OWN && !who.n) openSheet('crew');
   if (window.__manual)
     window.__k = {
+      SCH,
       sky: () => {
         ckT = 0;
         ckK = '';

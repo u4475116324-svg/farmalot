@@ -29,7 +29,12 @@ export function fresh() {
 }
 export function readSave() {
   const now = SCH.read(slotKey());
-  if (now) return now;
+  if (now) {
+    SCH.note(`wczytana wyspa ${slotKey()}, zapis nr ${now.rev | 0}, budynków ${(now.bld || []).length}`);
+    const l = SCH.mend(slotKey(), now);
+    if (l.length) now.oddane = l.map((b) => b.t);
+    return now;
+  }
   if (slotKey() !== 'kepa-3') return null;
   try {
     // wersja 0.2: monety, wyspy i sprzęt przechodzą, klocki zamieniają się w materiały
@@ -120,6 +125,15 @@ export class Saving {
   }
   save() {
     if (this.nosave) return;
+    try {
+      this.save1();
+    } catch (e) {
+      console.error(e);
+      SCH.note(`błąd przy zapisie: ${e.message}`);
+      SCH.status.fail && SCH.status.fail();
+    }
+  }
+  save1() {
     if (!this.auth) {
       this.saveDock();
       return;

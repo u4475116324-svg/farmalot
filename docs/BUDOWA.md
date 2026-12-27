@@ -68,7 +68,7 @@ Przed takim wydaniem sprawdź:
 
 ## Zapis
 
-Wyspy zapisuje i czyta tylko `js/gra/schowek.js`. Nie używaj `localStorage` do wysp nigdzie indziej.
+Wyspy zapisuje i czyta tylko `js/gra/schowek.js`. Pilnuje też listy gotowych budynków (`mend`, `forget`): świadome wczytanie innego stanu musi wołać `forget`, inaczej strażnik dostawi budynki ze starego. Nie używaj `localStorage` do wysp nigdzie indziej.
 
 - Zapisuje wyłącznie karta, w której wyspę otwarto ostatnio. Stara karta pokazuje komunikat i nic nie nadpisuje.
 - Każdy zapis ma numer `rev` i drugą kopię (`…-kopia`). Przy wczytaniu wygrywa wyższy numer, a przegrany stan trafia do kopii.

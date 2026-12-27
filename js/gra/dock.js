@@ -7,6 +7,7 @@ import { Kit, M, clamp } from '../grafika/engine.js';
 import { PARTS, SHOP } from '../dane/parts.js';
 import { VEH } from '../grafika/vehicles.js';
 import { cleanLoad } from './ladunki.js';
+import * as BL from '../grafika/buildings.js';
 import { N, KINDS, BUILDS, GOODS, LANDS, COLORS } from '../dane/data.js';
 
 const H = N / 2,
@@ -24,6 +25,12 @@ export const PK = ['coins', 'inv', 'mat', 'goods', 'seeds', 'tools', 'plans', 's
 const nat = (t) => t.startsWith('t_') || t === 'rock' || t === 'stump' || t === 'mown',
   num = (v, d = 0) => (Number.isFinite(+v) ? +v : d),
   inHome = (x, z) => x >= -H && x < H && z >= -H && z < H,
+  // budynek na granicy działek należy do tej, na której ma środek
+  homeB = (b) => {
+    if (!BUILDS[b.t]) return false;
+    const [w, d] = BL.size(b.t, b.r || 0);
+    return inHome(b.x + w / 2, b.z + d / 2);
+  },
   grid = (v) => FL((v + H) / N);
 const HARD = { name: 1, order: 1, sell: 1, sells: 1, sellani: 1, sellbags: 1, bulk: 1, upg: 1, buy: 1, nap: 1, place: 1, take: 1, site: 1 },
   XZ0 = {
@@ -146,7 +153,7 @@ export function unbox(s) {
 }
 export const homePart = (s) => ({
   cells: s.cells.filter(([x, z]) => inHome(x, z)),
-  bld: (s.bld || []).filter((b) => inHome(b.x, b.z)),
+  bld: (s.bld || []).filter(homeB),
   ani: (s.ani || []).filter((a) => inHome(a.x, a.z)),
   items: (s.items || []).filter((a) => inHome(a.x, a.z)),
   veh: (s.veh || []).filter((a) => inHome(a.x, a.z)),
@@ -484,7 +491,8 @@ export const Dock = {
       li = (l, n) => (Array.isArray(l) ? l.slice(0, n) : []),
       ok = (q) => inHome(num(q.x, 99), num(q.z, 99));
     for (const b of li(d.bld, 30))
-      if (BUILDS[b.t] && ok(b)) this.s.bld.push({ ...b, i: nx(), x: (b.x | 0) + X, z: (b.z | 0) + Z, m: b.m || {}, f: peer });
+      if (homeB({ ...b, x: num(b.x, 99), z: num(b.z, 99) }))
+        this.s.bld.push({ ...b, i: nx(), x: (b.x | 0) + X, z: (b.z | 0) + Z, m: b.m || {}, f: peer });
     for (const a of li(d.ani, 90))
       if (KINDS[a.k] && ok(a)) {
         const q = this.unpackAni({ ...a });
@@ -671,7 +679,7 @@ export const Dock = {
       }),
       // gotowych budynków nie da się rozebrać: jeśli któregoś nie ma w danych z pokoju, to nie doszły, a nie zniknął
       lost = (o.bld || [])
-        .filter((b) => inHome(b.x, b.z) && b.s >= 4 && !bld.some((q) => q.t === b.t && q.x === b.x && q.z === b.z))
+        .filter((b) => homeB(b) && b.s >= 4 && !bld.some((q) => q.t === b.t && q.x === b.x && q.z === b.z))
         .map((b) => ({ ...b, i: nid++ })),
       items = this.s.items
         .filter((e) => this.dockAt(e.x, e.z) === D)
@@ -718,7 +726,7 @@ export const Dock = {
       nid,
       cells: [...o.cells.filter(([x, z]) => !inHome(x, z)), ...cells],
       ani: [...out(o.ani), ...ani],
-      bld: [...out(o.bld), ...bld, ...lost],
+      bld: [...(o.bld || []).filter((b) => !homeB(b)), ...bld, ...lost],
       items: [...out(o.items), ...items],
       veh: [...out(o.veh), ...veh],
       bags: [...out(o.bags), ...bags],

@@ -563,10 +563,12 @@ export class Game extends World {
   }
   okSite(t, x, z, r) {
     if (t === 'silo' && !(r % 4 === 0 && this.siloSpot(x, z))) return false;
-    const [w, d] = BL.size(t, r);
+    const [w, d] = BL.size(t, r),
+      f = this.farmAt(x, z);
     for (let i = 0; i < w; i++)
       for (let j = 0; j < d; j++) {
         const L = this.isLand(x + i, z + j);
+        if (this.farmAt(x + i, z + j) !== f) return false; // budynek nie może stać na dwóch wyspach różnych graczy
         if (!L || L === 'quay' || L[0] === 'x' || (this.at(x + i, z + j) && this.at(x + i, z + j).t !== 'mown')) return false;
       }
     if (this.R0.some((q) => x < q[2] && x + w > q[0] && z < q[3] && z + d > q[1])) return false;
