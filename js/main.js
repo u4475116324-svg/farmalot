@@ -23,7 +23,7 @@ import { slot, unbox, homePart, MAXSLOT, slotKey } from './gra/dock.js';
 import { slug, lobby } from './siec/room-p2p.js';
 
 const UI = { n: 0 }; // ile razy zmieniło się coś na przyciskach i paskach
-const VER = '0.19.0',
+const VER = '0.20.0',
   $ = (id) => document.getElementById(id),
   cv = $('c'),
   // zmiana napisu albo widoczności każe telefonowi malować przycisk od nowa, więc ruszam stronę tylko wtedy, gdy coś się naprawdę zmienia
@@ -1073,7 +1073,7 @@ function tap(x, y) {
   }
   if (W.isGame) {
     closePick();
-    const busy = W.me.sit || W.held() || W.s.bags.some((q) => q.on === 'p' + W.myId);
+    const busy = W.me.sit || W.held() || W.pushed() || W.loadOn('p' + W.myId);
     ray.setFromCamera(new THREE.Vector2((x / w) * 2 - 1, 1 - (y / h) * 2), cam);
     if (!ray.ray.intersectPlane(pl, hit)) return;
     // z konia i z pełnymi rękami da się tylko otwierać łódź, tablicę, Skup i skrzynie
@@ -1309,7 +1309,7 @@ function hud() {
     if (last.hv !== hot) {
       last.hv = hot;
       $('bag').classList.toggle('heavy', hot);
-      if (hot) app.toast('Torba jest za ciężka, idziesz wolniej. Odłóż coś do skrzyni albo magazynu.');
+      if (hot) app.toast('Niesiesz za dużo i idziesz wolniej. Odłóż coś do skrzyni, na paletę albo weź taczkę.');
     }
   }
   if (W.goal) quest(W.goal, W.s.q);
@@ -1892,7 +1892,10 @@ const weight = () => {
   b.style.width = Math.min(100, (n / m) * 100) + '%';
   const w = el('div');
   w.append(b);
-  e.append(el('span', '', `Niesiesz ${n} z ${m}${n > m ? '. Za ciężko, idziesz wolniej. Odłóż coś do skrzyni.' : ''}`), w);
+  e.append(
+    el('span', '', `Niesiesz ${n} z ${m}${m > 40 ? ' (z taczką albo przyczepką)' : ''}${n > m ? '. Za ciężko, idziesz wolniej.' : ''}`),
+    w,
+  );
   return e;
 };
 function bags() {
@@ -1908,6 +1911,15 @@ function bags() {
   if (box) {
     const b = el('button', 'one1 wide', 'Przełóż rzeczy: ' + box.n.toLowerCase());
     b.onclick = () => app.open('box', box.at);
+    L.append(b);
+  }
+  const over = W.me.G.position.x < XB ? W.surplus() : [];
+  if (over.length) {
+    const b = el('button', 'one1 wide', 'Odłóż zapasy na paletę');
+    b.onclick = () => {
+      openSheet(null);
+      W.send('pack', over);
+    };
     L.append(b);
   }
   const plain = { ...S, seeds: Object.fromEntries(Object.entries(S.seeds).filter(([k]) => seedClass(k) < 0)) };

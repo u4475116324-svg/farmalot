@@ -11,7 +11,30 @@ const { part } = K,
   RIM = '#f2b92c';
 // acc: przyspieszenie, hamowanie i toczenie bez gazu (m/s²)
 // sp: szybkość, turn: najszybszy obrót na sekundę, arc: najmniejszy promień skrętu
+// hold: ile sztuk dokłada do udźwigu, gdy stoi obok, cap: ile mieści dużych ładunków, bed: wysokość podłogi, push: pchana ręcznie, tak daleko przed tobą
 export const VEH = {
+  barrow: {
+    n: 'Taczka',
+    d: 'Pchasz ją przed sobą. Gdy jest obok, udźwigniesz 40 sztuk więcej, a nadmiar zostaje na niej. Przewiezie też jeden duży ładunek.',
+    price: 45,
+    rad: 0.4,
+    push: 0.85,
+    hold: 40,
+    cap: 1,
+    bed: 0.42,
+    bz: 0.05,
+  },
+  cart: {
+    n: 'Przyczepka do quada',
+    d: 'Mieści 120 sztuk: plony, materiały i części. Gdy stoi obok ciebie, działa jak większa torba.',
+    price: 150,
+    tow: 1,
+    len: 1.25,
+    rad: 0.5,
+    hold: 120,
+    cap: 1,
+    bed: 0.4,
+  },
   quad: {
     n: 'Quad',
     d: 'Najszybszy środek transportu po wyspach.',
@@ -22,6 +45,7 @@ export const VEH = {
     arc: 1.25,
     rad: 0.5,
     seat: [0, 0.3, -0.12],
+    hitch: 0.66,
   },
   tractor: {
     n: 'Ciągnik',
@@ -37,7 +61,7 @@ export const VEH = {
   },
   loader: {
     n: 'Ładowarka',
-    d: 'Podnosi big bagi, ładuje je na przyczepę i zgarnia całe sterty obornika.',
+    d: 'Widłami podnosi baloty, palety i big bagi, łyżką zbiera obornik i hałdy. Układa wszystko na przyczepie.',
     price: 640,
     sp: 4.6,
     acc: [2.8, 6.5, 2.6],
@@ -59,8 +83,25 @@ export const VEH = {
     seat: [0, 0.9, 0.2],
     tank: 60,
   },
-  trailer: { n: 'Przyczepa', d: 'Mieści cztery big bagi. Podepnij ją do ciągnika.', price: 260, tow: 1, len: 2.0, rad: 0.7, cap: 4 },
+  trailer: {
+    n: 'Przyczepa',
+    d: 'Mieści cztery big bagi albo palety, a balotów osiem. Podepnij ją do ciągnika.',
+    price: 260,
+    tow: 1,
+    len: 2.0,
+    rad: 0.7,
+    cap: 4,
+  },
   plough: { n: 'Pług', d: 'Podpięty do ciągnika orze pas trzech kratek.', price: 180, tow: 1, len: 1.25, rad: 0.5, wide: 3 },
+  baler: {
+    n: 'Prasa do siana',
+    d: 'Podpięta do ciągnika kosi trawę i zwija ją w baloty po 16 siana.',
+    price: 320,
+    tow: 1,
+    len: 1.55,
+    rad: 0.6,
+    wide: 3,
+  },
   seeder: {
     n: 'Siewnik',
     d: 'Sieje wybrane nasiona na zaoranej ziemi, trzy rzędy naraz.',
@@ -211,10 +252,38 @@ export function vehicle(t) {
         0,
       ),
     );
+    const forks = F.children[0],
+      B = part(
+        (g) => {
+          g.box(0, -0.42, 0.06, 1.3, 0.56, 0.07, YEL, { ch: 0.02 });
+          g.box(0, -0.42, 0.42, 1.3, 0.07, 0.75, YEL, { ch: 0.02 });
+          for (const s of [-1, 1]) g.box(s * 0.64, -0.42, 0.34, 0.06, 0.42, 0.62, '#d9971a', { ch: 0.02 });
+          g.box(0, -0.42, 0.82, 1.32, 0.05, 0.1, GRY);
+        },
+        0,
+        0,
+        0,
+      ),
+      H = heap('#6b4630');
+    B.visible = false;
+    H.position.set(0, -0.36, 0.42);
+    B.add(H);
+    F.add(B);
+    let tilt = 0;
+    G.gear = (b, n, c) => {
+      forks.visible = !b;
+      B.visible = b;
+      H.visible = n > 0;
+      tilt = b && n > 0 ? 0.3 : 0;
+      if (n > 0) {
+        H.scale.set(0.62, 0.35 + 0.5 * n, 0.4);
+        H.paint(c);
+      }
+    };
     G.lift = (k) => {
       const a = 0.52 - k * 0.85;
       A.rotation.x = a;
-      F.rotation.x = -a;
+      F.rotation.x = -a - tilt * Math.min(1, k * 4);
     };
     G.lift(0);
     G.tip = (k) => 0.95 - Math.sin(0.52 - k * 0.85) * 1.28 - 0.28;
@@ -222,6 +291,88 @@ export function vehicle(t) {
     const C = K.combine();
     G.add(C);
     G.drive0 = C.drive;
+  } else if (t === 'barrow') {
+    G.add(barrow());
+    const H = heap('#c9a06a');
+    H.position.set(0, 0.5, 0.1);
+    G.add(H);
+    G.fill = (n) => {
+      H.visible = n > 0;
+      H.scale.set(0.36, 0.3 + 0.35 * n, 0.46);
+    };
+    G.fill(0);
+  } else if (t === 'cart') {
+    G.add(
+      part(
+        (g) => {
+          g.box(0, 0.32, 0, 0.98, 0.08, 1.3, K.WOOD);
+          for (const s of [-1, 1]) {
+            g.box(s * 0.5, 0.36, 0, 0.06, 0.32, 1.3, '#3f8f8f', { ch: 0.02 });
+            g.box(0, 0.36, s * 0.64, 0.98, 0.32, 0.06, '#3f8f8f', { ch: 0.02 });
+          }
+          g.box(0, 0.28, 0.9, 0.07, 0.07, 0.7, DK);
+          g.box(0, 0.03, 0.95, 0.06, 0.28, 0.06, DK);
+        },
+        0,
+        0,
+        0,
+      ),
+    );
+    W.push(wheel(G, 0.25, 0.16, -0.58, -0.05), wheel(G, 0.25, 0.16, 0.58, -0.05));
+    const L = [1, 2, 3].map((n) =>
+      part(
+        (g) => {
+          if (n === 1) {
+            g.box(-0.22, 0.38, 0.28, 0.42, 0.34, 0.5, '#c98f5a', { ch: 0.03 });
+            g.box(0.24, 0.38, 0.3, 0.38, 0.26, 0.42, '#e3cf9a', { ch: 0.08 });
+          } else if (n === 2) {
+            g.box(0.2, 0.38, -0.28, 0.46, 0.36, 0.5, '#d9ab77', { ch: 0.03 });
+            g.box(-0.24, 0.38, -0.3, 0.38, 0.3, 0.46, '#e3cf9a', { ch: 0.08 });
+          } else {
+            g.box(-0.05, 0.74, 0.1, 0.55, 0.32, 0.5, '#c98f5a', { ch: 0.03 });
+            g.box(0.1, 0.72, -0.35, 0.4, 0.26, 0.36, '#e3cf9a', { ch: 0.08 });
+          }
+        },
+        0,
+        0,
+        0,
+      ),
+    );
+    G.add(...L);
+    G.fill = (n) => L.forEach((m, i) => (m.visible = n > [0, 0.35, 0.7][i]));
+    G.fill(0);
+  } else if (t === 'baler') {
+    const P = new THREE.Group();
+    G.add(
+      part(
+        (g) => {
+          g.box(0, 0.42, -0.1, 1.15, 0.75, 1.05, '#4f9a3f', { ch: 0.16 });
+          g.box(0, 0.62, -0.68, 1.05, 0.55, 0.16, '#3f7f33', { ch: 0.06 });
+          g.box(0, 1.15, -0.1, 0.8, 0.08, 0.7, '#f2b92c', { ch: 0.03 });
+          g.box(0, 0.45, 0.95, 0.12, 0.1, 1.25, DK);
+        },
+        0,
+        0,
+        0,
+      ),
+      P,
+    );
+    P.add(
+      part(
+        (g) => {
+          g.box(0, 0.12, 0.55, 2.3, 0.14, 0.2, RED);
+          for (let i = 0; i < 9; i++) g.box(-1.08 + i * 0.27, 0.02, 0.66, 0.04, 0.18, 0.12, GRY);
+        },
+        0,
+        0,
+        0,
+      ),
+    );
+    W.push(wheel(G, 0.34, 0.2, -0.7, -0.15), wheel(G, 0.34, 0.2, 0.7, -0.15));
+    G.low = (k) => {
+      P.position.y = 0.22 - k * 0.2;
+    };
+    G.low(0);
   } else if (t === 'trailer') {
     G.add(
       part(
@@ -278,6 +429,52 @@ export function vehicle(t) {
   };
   return G;
 }
+// balot siana: walec na boku
+export const bale = () =>
+  part(
+    (g) => {
+      g.st.push(new THREE.Matrix4().makeRotationZ(Math.PI / 2).setPosition(0.42, 0.42, 0));
+      g.cyl(0, 0, 0, 0.42, 0.42, 0.84, '#d9b84e', 12);
+      for (const y of [0.18, 0.42, 0.66]) g.cyl(0, y - 0.03, 0, 0.435, 0.435, 0.06, '#f3ead0', 12);
+      g.cyl(0, -0.015, 0, 0.27, 0.27, 0.87, '#c49f3c', 10);
+      g.cyl(0, -0.03, 0, 0.12, 0.12, 0.9, '#b08c30', 8);
+      g.pop();
+    },
+    0,
+    0,
+    0,
+  );
+// hałda luzem: niski stożek, kolor zależy od towaru
+export const heap = (c) => {
+  const o = new THREE.Group(),
+    m = new Map();
+  o.paint = (c) => {
+    if (o.c === c) return;
+    o.c = c;
+    let q = m.get(c);
+    if (!q) {
+      q = part(
+        (g) => {
+          g.cyl(0, 0, 0, 0.98, 0.72, 0.24, c, 9);
+          g.cyl(0.03, 0.22, -0.02, 0.74, 0.4, 0.26, c, 8);
+          g.cyl(-0.02, 0.46, 0.03, 0.42, 0.1, 0.2, c, 7);
+          for (let i = 0; i < 9; i++)
+            g.box(Math.cos(i * 2.4) * (0.35 + i * 0.06), 0.42 - i * 0.045, Math.sin(i * 2.4) * (0.35 + i * 0.06), 0.13, 0.1, 0.13, c, {
+              ry: i,
+            });
+        },
+        0,
+        0,
+        0,
+      );
+      m.set(c, q);
+    }
+    o.clear();
+    o.add(q);
+  };
+  o.paint(c);
+  return o;
+};
 export function bigbag(k) {
   return part(
     (g) => {

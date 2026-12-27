@@ -14,7 +14,11 @@ import { seatY } from '../grafika/fauna.js';
 import { plant, seedName } from '../genetyka/plants.js';
 import { look } from '../genetyka/genes.js';
 import { PORT } from './dock.js';
+import { loadName } from './ladunki.js';
 import { R, key, FL, H, SPOTS, small, tree, xz, HOUSE } from './wspolne.js';
+
+// czynności, po których przybywa rzeczy do niesienia
+const GET = { harv: 1, chop: 1, stump: 1, mine: 1, apple: 1, item: 1, milk: 1, shear: 1, mow: 1, unpack: 1 };
 
 export class Player {
   /* ================= ludzie ================= */
@@ -161,9 +165,11 @@ export class Player {
           this.towSlow(horse)
         : this.held()
           ? 0.85
-          : this.s.bags.some((b) => b.on === 'p' + this.myId)
-            ? 0.72
-            : this.heavy();
+          : this.loadOn('p' + this.myId)
+            ? 0.8
+            : this.pushed()
+              ? (this.loadOn('v' + this.pushed().i) ? 0.72 : 0.92) * this.heavy()
+              : this.heavy();
       vx *= k;
       vz *= k;
       v *= k;
@@ -205,7 +211,7 @@ export class Player {
     this.air(dt, q, b, horse);
     q.y = this.fy + this.jy;
     const act = this.runJob(dt, t);
-    me.act = horse ? 3 : this.held() || this.s.bags.some((b) => b.on === 'p' + this.myId) ? 2 : act;
+    me.act = horse ? 3 : this.held() || this.loadOn('p' + this.myId) || this.pushed() ? 2 : act;
     this.sit(me, dt, t, me.act);
   }
   runJob(dt, t) {
@@ -339,6 +345,10 @@ export class Player {
       this.app.toast(d.miss);
       return;
     }
+    if (d.cmd && GET[d.cmd[0]] && this.tired()) {
+      this.app.toast(`Więcej nie udźwigniesz (${this.bagMax()}). Podstaw taczkę albo przyczepkę, odłóż coś do skrzyni lub na paletę.`);
+      return;
+    }
     if (!d.time) {
       if (d.run) d.run();
       if (d.cmd) this.send(...d.cmd);
@@ -467,20 +477,8 @@ export class Player {
         },
         tack && tack.label === 'Odepnij' ? { ...tack, x: m.x, z: m.z } : null,
       ];
-    const bg = S.bags.find((b) => b.on === 'p' + this.myId);
-    if (bg) {
-      const X = m.x + fx * 1.05,
-        Z = m.z + fz * 1.05,
-        tr = S.veh.find((u) => {
-          const g = u.t === 'trailer' && this.VV?.get(u.i)?.G.position;
-          return g && Math.hypot(g.x - X, g.z - Z) < 1.9;
-        }),
-        dn = { x: X, z: Z, label: 'Odłóż', sub: 'big bag', time: 0.4, cmd: ['bagdown', bg.i, X, Z], once: 1 };
-      if (this.atSale())
-        return [{ x: X, z: Z, label: 'Sprzedaj', sub: 'big bag', time: 1.4, cmd: ['sellbags', 'p' + this.myId], once: 1 }, dn];
-      if (tr) return [{ x: X, z: Z, label: 'Na przyczepę', time: 1.6, cmd: ['bagon', bg.i, tr.i], once: 1 }, dn];
-      return [dn, null];
-    }
+    const hands = this.scanHands(m, fx, fz);
+    if (hands) return hands;
     const treat = (a) => {
       const g = [this.hand, ...KINDS[a.k].like].find((q) => S.goods[q] > 0 && KINDS[a.k].like.includes(q)); // najpierw to, co w ręce
       return g ? this.mk('treat', 'Poczęstuj', ['treat', a.i, g], { sub: GOODS[g].n, ai: a.i, act: 2 }) : null;
@@ -888,7 +886,7 @@ export class Player {
         if (g) add('a' + a.i, g.x, g.z, KINDS[a.k].big ? 0.6 : 0.25, KINDS[a.k].big ? 34 : 24, aniName(a));
       }
     for (const e of this.s.items) add(xz(e.x, e.z), e.x, e.z, 0.15, 24, e.k === 'dung' ? 'Obornik ' + (e.n || 1) : 'Jajko');
-    for (const b of this.s.bags) if (!b.on) add(xz(b.x, b.z), b.x, b.z, 0.4, 28, 'Big bag: ' + GOODS[b.k].n);
+    for (const b of this.s.bags) if (!b.on) add(xz(b.x, b.z), b.x, b.z, 0.4, 28, loadName(b)[0].toUpperCase() + loadName(b).slice(1));
     for (const v of this.s.veh)
       if (!v.dr) {
         const g = this.VV.get(v.i)?.G.position;

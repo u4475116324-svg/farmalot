@@ -16,7 +16,6 @@ export const TOOLS = {
   fork: { n: 'Widły', d: 'Ładują obornik ponad dwa razy szybciej i po pięć porcji naraz.', price: 26, craft: { wood: 2, stone: 2 } },
   scythe: { n: 'Kosa', d: 'Kosisz nią trawę na siano, czyli karmę dla zwierząt.', price: 32, craft: { wood: 3, stone: 2 } },
   brush: { n: 'Szczotka', d: 'Czyste zwierzę ma lepszą kondycję, więcej daje i jest więcej warte.', price: 14, craft: { wood: 2 } },
-  barrow: { n: 'Taczka', d: 'Przewieziesz nią big baga bez ładowarki, tylko wolniej.', price: 45, craft: { wood: 6, stone: 2 } },
   lupa: {
     n: 'Lupa hodowcy',
     d: 'Dokładnie mierzy zwierzę, przy którym stoisz: siłę, szybkość, wydajność, długość życia i resztę. Pobiera też próbkę dla gabinetu.',
@@ -85,8 +84,6 @@ export const WORK = {
   pour: { can: 1.6 },
   sellani: { hand: 2.2 },
   feed: { hand: 1 },
-  bag: { barrow: 1.4 },
-  scoop: { hand: 1.2 },
   pet: { hand: 1.4 },
   milk: { bucket: 4 },
   shear: { shears: 4.5 },

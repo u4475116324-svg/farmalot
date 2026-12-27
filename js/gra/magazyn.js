@@ -1,18 +1,29 @@
 // Skrzynie i magazyn: co w nich leży i sprytne przekładanie między torbą a schowkiem.
 // Schowek trzyma rzeczy w polu st: { goods, gq, seeds, mat, inv }, tak samo jak torba (this.s albo this.v).
 import * as BL from '../grafika/buildings.js';
+import { VEH } from '../grafika/vehicles.js';
 import { clamp } from '../grafika/engine.js';
 import { inc } from './wspolne.js';
 
 export const KINDS4 = ['goods', 'seeds', 'mat', 'inv'];
-const SIZE = { goods: 1, seeds: 0.1, mat: 1, inv: 1 }, // ile miejsca zajmuje jedna sztuka
-  CHEST = 120,
+export const SIZE = { goods: 1, seeds: 0.1, mat: 1, inv: 1 }; // ile miejsca zajmuje jedna sztuka
+const CHEST = 120,
   STORE = 1000,
   KEEP = { goods: { apple: 6, carrot: 6, hay: 10 }, seeds: 12 }; // tyle zostaje w torbie przy „Odłóż zapasy”
-export const BAG = 150; // tyle niesiesz bez zwalniania
+export const BAG = 40; // tyle uniesie jedna osoba; więcej tylko z taczką albo przyczepką obok
 export const bulk = (o) =>
   Math.ceil(KINDS4.reduce((s, t) => s + Object.values((o && o[t]) || {}).reduce((x, y) => x + (y > 0 ? y : 0), 0) * SIZE[t], 0) - 1e-6);
 
+// dokłada towar do schowka; klasa plonu to średnia z tego, co się miesza
+export function stPut(T, t, k, n, q) {
+  T[t] ||= {};
+  if (t === 'goods') {
+    const h = T.goods[k] || 0;
+    T.gq ||= {};
+    T.gq[k] = +(((T.gq[k] ?? q ?? 0.5) * h + (q ?? 0.5) * n) / (h + n)).toFixed(3);
+  }
+  inc(T[t], k, n);
+}
 export class Storage {
   boxAt(x, z) {
     const p = this.at(x, z);
@@ -23,13 +34,13 @@ export class Storage {
     return { p: b, cap: STORE, n: 'Magazyn', x: X, z: Z, r: 6, b };
   }
   // torba jest wspólna dla ludzi z jednej wyspy, więc im was więcej, tym więcej uniesiecie
-  bagMax() {
-    let n = 1;
-    for (const [id, { G }] of this.O) if (this.ownerAt(id, G.position.x, G.position.z) === this.here) n++;
-    return BAG * (1 + (n - 1) * 0.5);
+  bagMax(f = this.here) {
+    let n = this.ownerAt(this.myId, this.me.G.position.x, this.me.G.position.z) === f ? 1 : 0;
+    for (const [id, { G }] of this.O) if (this.ownerAt(id, G.position.x, G.position.z) === f) n++;
+    return BAG * (1 + (Math.max(1, n) - 1) * 0.5) + this.carts(f).reduce((s, v) => s + VEH[v.t].hold, 0);
   }
   heavy() {
-    return clamp(1.18 - 0.18 * (bulk(this.v) / this.bagMax()), 0.6, 1);
+    return clamp(1.25 - 0.25 * (bulk(this.v) / this.bagMax()), 0.5, 1);
   }
   c_stow(pl, x, z, l, back) {
     // back: ze schowka do torby

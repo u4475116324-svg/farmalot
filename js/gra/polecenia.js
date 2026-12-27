@@ -215,7 +215,7 @@ export class Commands {
     if (n < 0) return;
     const e = this.s.items[n];
     if (e.k === 'egg' && !this.s.tools.basket) return;
-    const q = e.k === 'dung' ? Math.min(this.s.tools.fork ? 5 : 1, e.n || 1) : 1;
+    const q = Math.min(e.k === 'dung' ? (this.s.tools.fork ? 5 : 1) : 1, e.n || 1);
     if ((e.n || 1) > q) e.n -= q;
     else this.s.items.splice(n, 1);
     inc(this.s.goods, e.k, q);
@@ -410,6 +410,7 @@ export class Commands {
     this.s.pal.splice(n, 1);
     const got = [],
       give = (id, q, dna) => {
+        if (id === 'T:barrow') id = 'V:barrow'; // stare zamówienia
         const [t, k, g] = id.split(':');
         if (t === 'V') {
           if (VEH[k]) this.spawnVeh(k);

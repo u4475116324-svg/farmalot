@@ -51,7 +51,11 @@ Pokój działa, dopóki gospodarz ma grę otwartą i na wierzchu. Gospodarzem na
 - **Konie** szkolisz, jeżdżąc na ujeżdżalni.
 - **Jazda:** pojazd jedzie tam, gdzie wychylisz gałkę, i skręca tylko w ruchu, po łuku. Gałka do tyłu hamuje, a potem cofa. Każdy pojazd rozpędza się i hamuje inaczej, a z przyczepą wolniej.
 - **Potrącenia:** zwierzęta uciekają spod kół, ale przy szybkiej jeździe nie zawsze zdążą. Potrącone traci zdrowie i zaufanie, a małe albo słabe może zginąć. Psy i koty zawsze wychodzą z tego żywe.
-- **Maszyny:** ciągnik ciągnie pług, siewnik i przyczepę; kombajn kosi pszenicę i kukurydzę do big bagów; ładowarka wozi big bagi i zgarnia obornik.
+- **Maszyny:** ciągnik ciągnie pług, siewnik i przyczepę; kombajn kosi pszenicę i kukurydzę do big bagów.
+- **Prasa do siana** za ciągnikiem kosi trawę i zostawia baloty po 16 siana.
+- **Ładowarka** ma widły i łyżkę, zmieniasz je małym przyciskiem. Widły podnoszą baloty, palety i big bagi: na przyczepę, do magazynu, do koryta albo na ziemię. Łyżka sama zbiera obornik i hałdy, w które wjedziesz, a potem wysypuje je na ziemię, na wózek, do skrzyni albo rozrzuca obornik po grządkach.
+- **Palety:** skrzynie i materiały ze statku można podnieść razem z paletą. W torbie jest też przycisk, który odkłada zapasy na nową paletę.
+- **Rękami** podniesiesz balot i wskoczysz z nim na przyczepę.
 
 ## Badanie zwierząt
 
@@ -63,7 +67,7 @@ Dotknij zwierzęcia, a potem belki z lupą u góry, albo wybierz je z listy **St
 
 ## Torba, skrzynie i magazyn
 
-- **Torba** (koszyk u góry) mieści 150 sztuk bez zwalniania. Cięższa spowalnia cię na piechotę. Każda dodatkowa osoba na tej samej wyspie zwiększa limit o połowę. Dziesięć nasion liczy się jak jedna sztuka, narzędzia nic nie ważą.
+- **Torba** (koszyk u góry) mieści 40 sztuk. Pełna nie przyjmie więcej, a przeładowana cię spowalnia. **Taczka** obok ciebie dodaje 40, a **przyczepka do quada** 120. Gdy odejdziesz, nadmiar zostaje na nich. Każda dodatkowa osoba na tej samej wyspie zwiększa limit o połowę. Dziesięć nasion liczy się jak jedna sztuka, narzędzia nic nie ważą.
 - **Skrzynia** (120 sztuk) i **Magazyn** (budynek, 1000 sztuk) są przy tablicy zamówień. Dotknięcie rzeczy przekłada ją w drugą stronę: po 1, po 10 albo całość.
 - **Dołóż do swoich** odkłada to, co już leży w środku. **Odłóż zapasy** zostawia przy tobie kilka smakołyków, 12 nasion i materiały na zaczętą budowę. **Weź na budowę** daje dokładnie to, czego brakuje.
 - **Taśma** wrzuca plony prosto do skrzyni.

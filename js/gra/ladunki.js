@@ -1,0 +1,747 @@
+// Ładunki: big bagi, baloty, palety i hałdy, a do tego łyżka i widły ładowarki, taczka i przyczepka.
+// Ładunek leży w this.s.bags: { i, ty, x, z, on, f } i treść: k, n, q (jeden towar) albo l (lista [rodzaj, co, ile, klasa] na palecie).
+// ty: brak = big bag, 'bale' balot siana, 'pal' paleta, 'heap' hałda luzem. on: 'v12' na maszynie 12, 'p…' w rękach gracza.
+// Metody trafiają do klasy Game (patrz game.js).
+import { GOODS, MATS, FEED } from '../dane/data.js';
+import { PARTS, SHOP, cargo } from '../dane/parts.js';
+import { VEH, bigbag, bale, heap } from '../grafika/vehicles.js';
+import * as BL from '../grafika/buildings.js';
+import { clamp } from '../grafika/engine.js';
+import { FL, inc, key, SPOTS } from './wspolne.js';
+import { bulk, stPut, SIZE } from './magazyn.js';
+
+const LT = ['goods', 'seeds', 'mat', 'inv', 'tools', 'plans'],
+  CODE = { T: 'tools', S: 'seeds', P: 'plans', M: 'mat', C: 'inv', F: 'goods' },
+  BUCKET = 40, // tyle mieści łyżka
+  HEAP = 80,
+  PALLET = 60,
+  BALE = 16;
+const num = (v, d = 0) => (Number.isFinite(+v) ? +v : d);
+
+// sprawdza ładunek z zapisu albo od gościa
+export function cleanLoad(b) {
+  const o = { x: num(b.x), z: num(b.z), on: typeof b.on === 'string' ? b.on : null };
+  if (b.ty === 'pal') {
+    o.ty = 'pal';
+    o.l = (Array.isArray(b.l) ? b.l : [])
+      .slice(0, 40)
+      .filter((e) => Array.isArray(e) && LT.includes(e[0]) && typeof e[1] === 'string' && e[1].length < 60 && e[2] > 0)
+      .map(([t, k, n, q]) => [t, k, clamp(n | 0, 1, 200), ...(q === undefined ? [] : [clamp(num(q, 0.5))])]);
+    o.lk = typeof b.lk === 'string' && (b.lk === 'box' || SHOP[b.lk]) ? b.lk : 'box';
+    return o.l.length ? o : null;
+  }
+  if (!GOODS[b.k]) return null;
+  if (b.ty === 'bale' || b.ty === 'heap') o.ty = b.ty;
+  o.k = b.k;
+  o.n = clamp(b.n | 0, 1, b.ty === 'heap' ? HEAP : 20);
+  o.q = clamp(num(b.q, 0.5));
+  return o;
+}
+const stuff = (b) => (b.l ? b.l : [['goods', b.k, b.n, b.q ?? 0.5]]);
+const partName = ([t, k]) =>
+  t === 'goods'
+    ? GOODS[k.replace('*', '')]?.n
+    : t === 'mat'
+      ? MATS[k]?.n
+      : t === 'seeds'
+        ? 'nasiona'
+        : t === 'inv'
+          ? PARTS[k]?.n.toLowerCase()
+          : 'narzędzia';
+export const loadKind = (b) => (b.ty === 'bale' ? 'balot' : b.ty === 'pal' ? 'paleta' : b.ty === 'heap' ? 'hałda' : 'big bag');
+export const loadName = (b) => {
+  const l = stuff(b);
+  return `${loadKind(b)}: ${partName(l[0])} ${l[0][2]}${l.length > 1 ? ' i inne' : ''}`;
+};
+
+export class Loads {
+  /* ---------- udźwig: taczka i przyczepka obok ciebie działają jak większa torba ---------- */
+  carts(f) {
+    const l = [],
+      m = this.me.G.position;
+    for (const v of this.s.veh) {
+      if (!VEH[v.t].hold || (v.f || null) !== f || this.farmAt(v.x, v.z) !== f) continue;
+      let ok = Math.hypot(m.x - v.x, m.z - v.z) < 6;
+      if (!ok) for (const { G } of this.O.values()) if (Math.hypot(G.position.x - v.x, G.position.z - v.z) < 6) ok = true;
+      if (ok) l.push(v);
+    }
+    return l;
+  }
+  simCarts(dt) {
+    if ((this.crT = (this.crT || 0) - dt) > 0) return;
+    this.crT = 0.35;
+    if (this.s.tools.barrow) {
+      // dawniej taczka była narzędziem w torbie
+      delete this.s.tools.barrow;
+      this.spawnVeh('barrow');
+      this.tx('v', 's');
+      this.say('toast', 'Taczka stoi teraz na dworze, przy porcie. Podejdź i weź ją za rączki.');
+    }
+    const all = this.s.veh.filter((v) => VEH[v.t].hold);
+    if (!all.length) return;
+    const by = new Map();
+    for (const v of all) {
+      const f = v.f || null;
+      if (!by.has(f)) by.set(f, new Set(this.carts(f)));
+      const near = by.get(f).has(v);
+      if (near && v.st && bulk(v.st))
+        this.withF(f, () => {
+          // wracasz do wózka: to, co na nim leży, znów masz pod ręką
+          for (const [t, k, n] of this.all(v.st)) this.take1(t, k, n, v.st.gq?.[k]);
+          v.st = null;
+          this.tx('s', 'v');
+        });
+      if (!near && v.nr)
+        this.withF(f, () => {
+          // odchodzisz: nadmiar zostaje na wózku
+          let over = bulk(this.s) - this.bagMax(f);
+          const T = (v.st ||= {}),
+            l = this.all(this.s).sort((a, b) => b[2] * SIZE[b[0]] - a[2] * SIZE[a[0]]);
+          for (const [t, k, n] of l) {
+            const room = VEH[v.t].hold - bulk(T),
+              q = Math.min(n, Math.ceil(Math.min(over, room) / SIZE[t]));
+            if (over <= 0 || room <= 0 || q < 1) break;
+            stPut(T, t, k, q, this.s.gq[k]);
+            inc(this.s[t], k, -q);
+            over -= q * SIZE[t];
+          }
+          if (!bulk(T)) v.st = null;
+          this.tx('s', 'v');
+        });
+      v.nr = near;
+    }
+  }
+  take1(t, k, n, q) {
+    if (t === 'goods') this.gain(k, n, q ?? 0.5);
+    else inc(this.s[t], k, n);
+  }
+  tired() {
+    return this.me.G.position.x < 250 && bulk(this.v) >= this.bagMax();
+  }
+  /* ---------- wózek ręczny ---------- */
+  pushed(id = this.myId) {
+    return this.s.veh.find((v) => v.pu === id);
+  }
+  c_push(pl, i) {
+    const v = this.veh(i);
+    if (!v || !VEH[v.t].push || v.pu || Math.hypot(v.x - pl.x, v.z - pl.z) > 3 || this.pushed(pl.id)) return;
+    if (this.s.ani.some((a) => a.held === pl.id || a.ride === pl.id) || this.loadOn('p' + pl.id)) return;
+    v.pu = pl.id;
+    this.tx('v');
+  }
+  c_unpush(pl) {
+    const v = this.pushed(pl.id);
+    if (!v) return;
+    v.pu = null;
+    this.tx('v');
+  }
+  /* ---------- ładunki ---------- */
+  bag(i) {
+    return this.s.bags.find((b) => b.i === i);
+  }
+  loadOn(on) {
+    return this.s.bags.find((b) => b.on === on);
+  }
+  // zajęte miejsca: balot to pół miejsca, bo baloty układa się w dwie warstwy
+  used(i) {
+    return this.s.bags.reduce((s, b) => s + (b.on === 'v' + i ? (b.ty === 'bale' ? 0.5 : 1) : 0), 0);
+  }
+  addLoad(o, x, z) {
+    const f = this.farmAt(x, z);
+    const b = { i: this.s.nid++, ...o, x, z, on: o.on || null, ...(f ? { f } : {}) };
+    this.s.bags.push(b);
+    this.tx('g', 's');
+    return b;
+  }
+  dropLoad(b) {
+    const i = this.s.bags.indexOf(b);
+    if (i >= 0) this.s.bags.splice(i, 1);
+  }
+  lifter(pl) {
+    // czym gracz może teraz podnieść ładunek: [gdzie trafi, czy wszystko]
+    const v = this.s.veh.find((q) => q.dr === pl.id);
+    if (v) return v.t === 'loader' && v.at !== 'l' ? ['v' + v.i, 1] : null;
+    const w = this.pushed(pl.id);
+    return w ? ['v' + w.i, 1] : ['p' + pl.id, 0];
+  }
+  where(b) {
+    const v = b.on && b.on[0] === 'v' && this.veh(+b.on.slice(1));
+    return v ? [v.x, v.z] : [b.x, b.z];
+  }
+  c_bag(pl, i) {
+    const b = this.bag(i),
+      L = this.lifter(pl);
+    if (!b || !L || b.ty === 'heap' || (!L[1] && b.ty !== 'bale') || this.loadOn(L[0])) return;
+    if (b.on && !(b.on[0] === 'v' && VEH[this.veh(+b.on.slice(1))?.t]?.cap > 1)) return;
+    const [x, z] = this.where(b);
+    if (Math.hypot(x - pl.x, z - pl.z) > 4.5) return;
+    b.on = L[0];
+    this.tx('g');
+  }
+  c_lift(pl, n) {
+    // paleta ze statku na widły albo taczkę
+    const p = this.s.pal.find((q) => q.i === n),
+      L = this.lifter(pl);
+    if (!p || !L || !L[1] || this.loadOn(L[0]) || p.t[0] === 'A' || p.t[0] === 'V') return;
+    const l = (p.t === 'box' ? p.l : [[p.t, p.n]])
+      .map(([id, q]) => {
+        const [t, k] = id.split(':');
+        return CODE[t] && [CODE[t], k, q, ...(t === 'F' ? [0.45] : [])];
+      })
+      .filter(Boolean);
+    this.s.pal.splice(this.s.pal.indexOf(p), 1);
+    this.s.bags.push({ i: this.s.nid++, ty: 'pal', l, lk: p.t, x: pl.x, z: pl.z, on: L[0], ...(p.f ? { f: p.f } : {}) });
+    inc(this.st, 'unp');
+    this.tx('p', 'g', 's');
+  }
+  c_bagdown(pl, i, x, z) {
+    const b = this.bag(i);
+    if (!b || !b.on || Math.hypot(x - pl.x, z - pl.z) > 4) return;
+    b.on = null;
+    const ok = this.isLand(FL(x), FL(z));
+    b.x = ok ? x : pl.x;
+    b.z = ok ? z : pl.z;
+    this.tx('g');
+  }
+  c_bagon(pl, i, t) {
+    const b = this.bag(i),
+      v = this.veh(t);
+    if (!b || !b.on || !v || !(VEH[v.t].cap > 0) || this.used(t) + (b.ty === 'bale' ? 0.5 : 1) > VEH[v.t].cap) return;
+    b.on = 'v' + t;
+    this.tx('g');
+  }
+  // ile gracz jeszcze udźwignie
+  spare() {
+    return Math.max(0, this.bagMax(this.cf) - bulk(this.s));
+  }
+  c_bagtake(pl, i) {
+    const b = this.bag(i);
+    if (!b || (b.on && b.on[0] === 'p')) return;
+    const [x, z] = this.where(b);
+    if (Math.hypot(x - pl.x, z - pl.z) > 4.5) return;
+    let free = this.spare(),
+      got = 0,
+      say = '';
+    for (const e of [...stuff(b)]) {
+      const s = SIZE[e[0]] || 0,
+        q = Math.min(e[2], b.l ? 999 : 10, s ? Math.floor(free / s + 1e-6) : 999);
+      if (q < 1) continue;
+      this.take1(e[0], e[1], q, e[3]);
+      free -= q * s;
+      got += q;
+      say ||= `+${q} ${partName(e)}`;
+      if (b.l) {
+        e[2] -= q;
+        if (e[2] <= 0) b.l.splice(b.l.indexOf(e), 1);
+      } else b.n -= q;
+    }
+    if (!got) return this.say('to', pl.id, 'Więcej nie udźwigniesz. Podstaw taczkę albo odłóż coś.');
+    if (b.l ? !b.l.length : b.n <= 0) this.dropLoad(b);
+    this.tx('g', 's');
+    this.say('pop', x, 1.3, z, say);
+  }
+  c_pack(pl, l) {
+    // z torby na paletę, którą można potem podnieść
+    if (!Array.isArray(l) || pl.x > 250) return;
+    const o = [];
+    let room = PALLET;
+    for (const e of l.slice(0, 40)) {
+      if (!Array.isArray(e) || !SIZE[e[0]]) continue;
+      const [t, k] = e;
+      if (typeof k !== 'string' || !Object.hasOwn(this.s[t], k)) continue;
+      const q = Math.min(FL(num(e[2])), this.s[t][k], Math.floor(room / SIZE[t] + 1e-6));
+      if (q < 1) continue;
+      o.push([t, k, q, ...(t === 'goods' ? [this.s.gq[k] ?? 0.5] : [])]);
+      inc(this.s[t], k, -q);
+      room -= q * SIZE[t];
+    }
+    if (!o.length) return;
+    o.sort((a, b) => b[2] - a[2]);
+    const [t, k] = o[0];
+    let x = pl.x + Math.sin(pl.r) * 1.1,
+      z = pl.z + Math.cos(pl.r) * 1.1;
+    if (!this.free(x, z, 0.35, 0)) [x, z] = [pl.x + Math.cos(pl.r), pl.z - Math.sin(pl.r)];
+    if (!this.isLand(FL(x), FL(z))) [x, z] = [pl.x, pl.z];
+    this.addLoad({ ty: 'pal', l: o, lk: t === 'mat' ? 'M:' + k : t === 'inv' && SHOP['C:' + k] ? 'C:' + k : 'box' }, x, z);
+    this.say('fx', x, 0.3, z, 8, '#d3a06c', 1.3, 0.1);
+  }
+  c_bagin(pl, i, x, z) {
+    // cały ładunek prosto do skrzyni albo magazynu
+    const b = this.bag(i),
+      B = Number.isInteger(x) && Number.isInteger(z) && this.boxAt(x, z);
+    if (!b || !B || (b.f || null) !== this.cf || Math.hypot(pl.x - B.x, pl.z - B.z) > B.r + 3) return;
+    const T = (B.p.st ||= {});
+    let n = 0;
+    for (const e of [...stuff(b)]) {
+      if (!SIZE[e[0]]) {
+        this.take1(e[0], e[1], e[2]);
+        b.l.splice(b.l.indexOf(e), 1);
+        n++;
+        continue;
+      }
+      const q = Math.min(e[2], Math.floor((B.cap - bulk(T)) / SIZE[e[0]] + 1e-6));
+      if (q < 1) continue;
+      stPut(T, e[0], e[1], q, e[3]);
+      n += q;
+      if (b.l) {
+        e[2] -= q;
+        if (e[2] <= 0) b.l.splice(b.l.indexOf(e), 1);
+      } else b.n -= q;
+    }
+    if (!n) return this.say('to', pl.id, `${B.n}: brak miejsca.`);
+    if (b.l ? !b.l.length : b.n <= 0) this.dropLoad(b);
+    if (B.b) this.tx('b');
+    else this.tc(x, z);
+    this.tx('g', 's');
+    this.say('pop', B.x, 1.8, B.z, `${B.n}: +${n}`);
+  }
+  c_bagfeed(pl, i, x, z) {
+    // karma z ładunku albo z łyżki do koryta lub żłobu
+    const v = i < 0 ? this.veh(-i) : null,
+      b = v ? v.bk : this.bag(i),
+      h = this.feeder(x, z);
+    if (!b || !b.k || !h || !FEED.includes(b.k) || Math.hypot(pl.x - x, pl.z - z) > 5) return;
+    const per = b.k === 'hay' ? 2 : 4,
+      n = Math.min(b.n, Math.ceil((h.cap - (h.p.f || 0)) / per));
+    if (n < 1) return;
+    const q = this.s.gq[b.k];
+    this.s.gq[b.k] = b.q ?? 0.5;
+    this.pourFeed(h.p, b.k, n, h.cap, pl);
+    if (q === undefined) delete this.s.gq[b.k];
+    else this.s.gq[b.k] = q;
+    b.n -= n;
+    if (b.n <= 0) {
+      if (v) v.bk = null;
+      else this.dropLoad(b);
+    }
+    inc(this.st, 'feed');
+    if (h.b) this.tx('b');
+    else this.tc(h.x, h.z);
+    this.tx('g', 'v', 's');
+    this.say('pop', x, 1.4, z, 'karma');
+  }
+  feeder(x, z, r = 1.2) {
+    // koryto w pobliżu albo budynek ze żłobem
+    for (let i = -1; i <= 1; i++)
+      for (let j = -1; j <= 1; j++) {
+        const X = FL(x) + i,
+          Z = FL(z) + j,
+          p = this.find(X, Z, 'trough');
+        if (p && Math.hypot(X + 0.5 - x, Z + 0.5 - z) < r) return { p, x: X, z: Z, cap: 40 };
+      }
+    const b = this.s.bld.find((q) => q.s >= 4 && { coop: 1, barn: 1, stable: 1 }[q.t] && BL.inside(q, x, z, 0.7));
+    return b ? { p: b, b, cap: 60 } : null;
+  }
+  loadValue(b) {
+    return stuff(b).reduce((s, [t, k, n, q]) => s + (t === 'goods' ? n * this.price(k, q ?? 0.5) : 0), 0);
+  }
+  c_sellbags(pl, on) {
+    if (typeof on !== 'string' || Math.hypot(pl.x - this.saleAt[0], pl.z - this.saleAt[1]) > 9) return;
+    let v = 0,
+      n = 0;
+    if (on[0] === 'b') {
+      const w = this.veh(+on.slice(1));
+      if (!w || w.dr !== pl.id || !w.bk) return;
+      v = w.bk.n * this.price(w.bk.k, w.bk.q ?? 0.5);
+      w.bk = null;
+      this.tx('v');
+    } else {
+      const l = this.s.bags.filter((b) => b.on === on && (b.f || null) === this.cf);
+      if (!l.length) {
+        this.say('to', pl.id, 'Ten ładunek należy do innej wyspy.');
+        return;
+      }
+      for (const b of l) {
+        const w = this.loadValue(b);
+        if (!w) continue;
+        v += w;
+        n++;
+        if (b.l) b.l = b.l.filter((e) => e[0] !== 'goods');
+        if (!b.l || !b.l.length) this.dropLoad(b);
+      }
+      if (!v) return this.say('to', pl.id, 'Skup nie przyjmuje materiałów ani części.');
+    }
+    this.s.coins += v;
+    inc(this.st, 'sold');
+    inc(this.st, 'soldbag', n);
+    this.tx('g', 's');
+    this.say('pop', this.saleAt[0], 2.6, this.saleAt[1], '+' + v);
+    this.say('fx', this.saleAt[0], 1.2, this.saleAt[1] + 0.6, 12, '#f2b92c', 1.8, 0.12);
+  }
+  /* ---------- łyżka ---------- */
+  c_vtool(pl, i) {
+    const v = this.veh(i);
+    if (!v || v.t !== 'loader' || v.dr !== pl.id || this.loadOn('v' + i)) return;
+    if (v.bk) return this.say('to', pl.id, 'Najpierw wysyp łyżkę.');
+    if (v.at === 'l') delete v.at;
+    else v.at = 'l';
+    this.tx('v');
+  }
+  // co leży przed łyżką: obornik albo hałda
+  loose(x, z, k) {
+    for (const e of this.s.items) if (e.k === 'dung' && (!k || k === 'dung') && Math.hypot(e.x - x, e.z - z) < 1.05) return e;
+    for (const b of this.s.bags) if (b.ty === 'heap' && (!k || b.k === k) && Math.hypot(b.x - x, b.z - z) < 1.15) return b;
+    return null;
+  }
+  c_scoop(pl, x, z, i) {
+    const v = this.veh(i);
+    if (!v || v.dr !== pl.id || v.at !== 'l' || Math.hypot(x - pl.x, z - pl.z) > 3.5) return;
+    let got = 0;
+    for (let j = 0; j < 6; j++) {
+      const free = BUCKET - (v.bk ? v.bk.n : 0),
+        e = free > 0 && this.loose(x, z, v.bk && v.bk.k);
+      if (!e) break;
+      const n = Math.min(free, e.n || 1, 14 - got);
+      if (n < 1) break;
+      const q = e.q ?? 0.5;
+      v.bk ||= { k: e.k, n: 0, q };
+      v.bk.q = +((v.bk.q * v.bk.n + q * n) / (v.bk.n + n)).toFixed(3);
+      v.bk.n += n;
+      got += n;
+      if (e.ty) {
+        e.n -= n;
+        if (e.n <= 0) this.dropLoad(e);
+      } else if ((e.n || 1) > n) e.n -= n;
+      else this.s.items.splice(this.s.items.indexOf(e), 1);
+    }
+    if (!got) return;
+    this.tx('i', 'g', 'v');
+    if (v.bk.n >= BUCKET) this.say('pop', x, 1.2, z, 'łyżka pełna');
+    this.say('fx', x, 0.2, z, 5, GOODS[v.bk.k].c || '#7d5237', 1, 0.1);
+  }
+  // hałda: dosypuje do tej, która już leży obok
+  addHeap(k, n, q, x, z) {
+    const f = this.farmAt(x, z);
+    while (n > 0) {
+      const h = this.s.bags.find(
+        (b) => b.ty === 'heap' && b.k === k && b.n < HEAP && (b.f || null) === f && Math.hypot(b.x - x, b.z - z) < 1.6,
+      );
+      if (!h) {
+        const m = Math.min(n, HEAP);
+        for (let j = 0; j < 12 && this.s.bags.some((b) => b.ty === 'heap' && Math.hypot(b.x - x, b.z - z) < 1.4); j++) {
+          x += Math.sin(j * 2.4) * 0.7;
+          z += Math.cos(j * 2.4) * 0.7;
+        }
+        this.addLoad({ ty: 'heap', k, n: m, q }, x, z);
+        n -= m;
+        continue;
+      }
+      const m = Math.min(n, HEAP - h.n);
+      h.q = +(((h.q ?? 0.5) * h.n + q * m) / (h.n + m)).toFixed(3);
+      h.n += m;
+      n -= m;
+    }
+    this.tx('g');
+  }
+  c_tipb(pl, i, w, a, b) {
+    // opróżnia łyżkę: g na ziemię, c na wózek, b do skrzyni, p rozrzuca obornik po grządkach
+    const v = this.veh(i),
+      B = v && v.bk;
+    if (!B || v.dr !== pl.id) return;
+    const x = pl.x + Math.sin(pl.r) * 1.8,
+      z = pl.z + Math.cos(pl.r) * 1.8;
+    if (w === 'c') {
+      const u = this.veh(a);
+      if (!u || Math.hypot(u.x - pl.x, u.z - pl.z) > 5) return;
+      if (VEH[u.t].bulk) {
+        if (!this.pour(u, B, pl)) return;
+      } else {
+        const T = (u.st ||= {}),
+          n = Math.min(B.n, FL(VEH[u.t].hold - bulk(T)));
+        if (!(VEH[u.t].hold > 0) || n < 1) return this.say('to', pl.id, 'Tu już nic się nie zmieści.');
+        stPut(T, 'goods', B.k, n, B.q);
+        B.n -= n;
+      }
+    } else if (w === 'b') {
+      const S = Number.isInteger(a) && Number.isInteger(b) && this.boxAt(a, b);
+      if (!S || Math.hypot(pl.x - S.x, pl.z - S.z) > S.r + 3) return;
+      const T = (S.p.st ||= {}),
+        n = Math.min(B.n, FL(S.cap - bulk(T)));
+      if (n < 1) return this.say('to', pl.id, `${S.n}: brak miejsca.`);
+      stPut(T, 'goods', B.k, n, B.q);
+      B.n -= n;
+      if (S.b) this.tx('b');
+      else this.tc(a, b);
+    } else if (w === 'p') {
+      if (B.k !== 'dung') return;
+      let n = 0;
+      for (const [X, Z] of this.poorPlots(x, z)) {
+        if (B.n < 1) break;
+        const p = this.at(X, Z);
+        p.q = Math.min(1, p.q + 0.45);
+        B.n--;
+        n++;
+        this.tc(X, Z);
+      }
+      if (!n) return;
+      this.say('pop', x, 1.2, z, `nawiezione grządki: ${n}`);
+    } else {
+      const ok = this.isLand(FL(x), FL(z));
+      this.addHeap(B.k, B.n, B.q ?? 0.5, ok ? x : pl.x, ok ? z : pl.z);
+      B.n = 0;
+    }
+    if (B.n < 1) v.bk = null;
+    this.tx('v', 's');
+    this.say('fx', x, 0.7, z, 8, GOODS[B.k].c || '#7d5237', 1.1, 0.11);
+  }
+  poorPlots(x, z) {
+    const l = [];
+    for (let i = -2; i <= 2; i++)
+      for (let j = -2; j <= 2; j++) {
+        const p = this.find(FL(x) + i, FL(z) + j, 'plot');
+        if (p && p.q < 0.8) l.push([FL(x) + i, FL(z) + j]);
+      }
+    return l;
+  }
+  /* ---------- prasa: kosi trawę i zwija ją w baloty ---------- */
+  c_vmow(pl, i, l) {
+    const v = this.veh(i);
+    if (!v || v.t !== 'baler' || !Array.isArray(l) || !this.s.veh.some((q) => q.dr === pl.id && q.h === i)) return;
+    if (this.ck.snow > 0.4) return this.say('to', pl.id, 'Pod śniegiem nie ma trawy na siano.');
+    const T = (v.tk ||= { k: 'hay', n: 0, q: 0.5 });
+    for (const [a, b] of l.slice(0, 5)) {
+      const x = a | 0,
+        z = b | 0;
+      if (this.at(x, z) || !this.okCell(x, z, 'plot') || this.grassAt(x, z) < 0.3) continue;
+      this.C.set(key(x, z), { t: 'mown', r: 0, back: 110 });
+      this.tc(x, z);
+      T.n += this.ck.s === 2 ? 1 : 2;
+      this.say('fx', x + 0.5, 0.2, z + 0.5, 3, '#8ccb54', 1, 0.08);
+    }
+    if (T.n >= BALE) {
+      T.n -= BALE;
+      const r = v.r,
+        x = v.x - Math.sin(r) * 1.5,
+        z = v.z - Math.cos(r) * 1.5,
+        ok = this.isLand(FL(x), FL(z));
+      this.addLoad({ ty: 'bale', k: 'hay', n: BALE, q: 0.55 }, ok ? x : v.x, ok ? z : v.z);
+      inc(this.st, 'bale');
+      this.say('pop', x, 1.2, z, 'balot siana');
+    }
+    this.tx('v');
+  }
+  /* ================= podpowiedzi ================= */
+  nearVeh(x, z, r, fn) {
+    let b = null,
+      bd = r;
+    for (const u of this.s.veh) {
+      const g = fn(u) && this.VV?.get(u.i)?.G.position;
+      if (!g) continue;
+      const d = Math.hypot(g.x - x, g.z - z);
+      if (d < bd) {
+        bd = d;
+        b = u;
+      }
+    }
+    return b;
+  }
+  nearLoad(x, z, r, fn = () => true) {
+    let b = null,
+      bd = r;
+    for (const q of this.s.bags) {
+      if (q.on && (q.on[0] === 'p' || !(VEH[this.veh(+q.on.slice(1))?.t]?.cap > 1))) continue;
+      if (!fn(q)) continue;
+      const g = q.on ? this.BG?.get(q.i)?.position : q,
+        d = g ? Math.hypot(g.x - x, g.z - z) - (q.on ? 0.5 : 0) : 99;
+      if (d < bd) {
+        bd = d;
+        b = q;
+      }
+    }
+    return b;
+  }
+  nearBoxAt(x, z) {
+    for (let i = -1; i <= 1; i++)
+      for (let j = -1; j <= 1; j++) {
+        const B = this.boxAt(FL(x) + i, FL(z) + j);
+        if (B) return [FL(x) + i, FL(z) + j, B];
+      }
+    return null;
+  }
+  // co zrobić z niesionym ładunkiem w punkcie x, z
+  scanLoad(b, x, z, o = {}) {
+    const s = loadKind(b),
+      A = { x, z, once: 1 },
+      dn = { ...A, label: 'Odłóż', sub: s, time: 0.5, cmd: ['bagdown', b.i, x, z] },
+      on = b.on;
+    if (this.atSale(o.sale || 4.5) && this.loadValue(b)) return [{ ...A, label: 'Sprzedaj', sub: s, time: 1.2, cmd: ['sellbags', on] }, dn];
+    const t = this.nearVeh(x, z, 2.3, (u) => VEH[u.t].cap > 0 && 'v' + u.i !== on && !u.pu);
+    if (t) {
+      const full = this.used(t.i) + (b.ty === 'bale' ? 0.5 : 1) > VEH[t.t].cap;
+      return [
+        {
+          ...A,
+          label: 'Na przyczepę',
+          sub: full ? 'brak miejsca' : `${s}, zajęte ${this.used(t.i)} z ${VEH[t.t].cap}`,
+          time: 0.9,
+          cmd: ['bagon', b.i, t.i],
+          miss: full ? 'Przyczepa jest pełna.' : null,
+          ...(o.hop ? { run: () => this.jump() } : {}),
+        },
+        dn,
+      ];
+    }
+    const h = b.k && FEED.includes(b.k) && this.feeder(x, z);
+    if (h && (h.p.f || 0) < h.cap - 4)
+      return [{ ...A, label: 'Do koryta', sub: `${Math.ceil(h.p.f || 0)} z ${h.cap}`, time: 1, cmd: ['bagfeed', b.i, x, z] }, dn];
+    const B = this.nearBoxAt(x, z);
+    if (B) return [{ ...A, label: 'Do środka', sub: B[2].n.toLowerCase(), time: 1, cmd: ['bagin', b.i, B[0], B[1]] }, dn];
+    return [dn, null];
+  }
+  scanLoader(v) {
+    const m = this.me.G.position,
+      fx = Math.sin(this.vr),
+      fz = Math.cos(this.vr),
+      x = m.x + fx * 1.75,
+      z = m.z + fz * 1.75,
+      A = { x, z, once: 1 },
+      sw = { ...A, label: v.at === 'l' ? 'Widły' : 'Łyżka', sub: 'zmień', time: 0.6, cmd: ['vtool', v.i] };
+    if (v.at === 'l') {
+      const B = v.bk;
+      if (!B) return [{ ...A, label: 'Łyżka', sub: 'wjedź w obornik albo hałdę', time: 0 }, sw];
+      const s = `${GOODS[B.k].n} ${B.n}`,
+        dn = { ...A, label: 'Wysyp', sub: s, time: 0.6, cmd: ['tipb', v.i, 'g'] };
+      if (this.atSale(5.5) && B.k !== 'dung') return [{ ...A, label: 'Sprzedaj', sub: s, time: 1, cmd: ['sellbags', 'b' + v.i] }, dn];
+      const u = this.nearVeh(x, z, 2.2, (q) => VEH[q.t].hold > 0 || VEH[q.t].bulk > 0);
+      if (u) return [{ ...A, label: 'Na wózek', sub: s, time: 0.8, cmd: ['tipb', v.i, 'c', u.i] }, dn];
+      const h = FEED.includes(B.k) && this.feeder(x, z);
+      if (h && (h.p.f || 0) < h.cap - 4) return [{ ...A, label: 'Do koryta', sub: s, time: 0.8, cmd: ['bagfeed', -v.i, x, z] }, dn];
+      const q = this.nearBoxAt(x, z);
+      if (q) return [{ ...A, label: 'Do środka', sub: s, time: 0.8, cmd: ['tipb', v.i, 'b', q[0], q[1]] }, dn];
+      if (B.k === 'dung' && this.poorPlots(x, z).length)
+        return [{ ...A, label: 'Nawieź', sub: 'grządki przed łyżką', time: 0.8, cmd: ['tipb', v.i, 'p'] }, dn];
+      return [dn, null];
+    }
+    const c = this.loadOn('v' + v.i);
+    if (c) return this.scanLoad(c, x, z, { sale: 5.5 });
+    const b = this.nearLoad(x, z, 1.7, (q) => q.ty !== 'heap');
+    if (b) return [{ x: b.x, z: b.z, once: 1, label: b.on ? 'Zdejmij' : 'Podnieś', sub: loadName(b), time: 0.8, cmd: ['bag', b.i] }, sw];
+    const p = this.palNear(x, z);
+    if (p) return [{ ...A, label: 'Podnieś', sub: 'paleta ze statku', time: 0.8, cmd: ['lift', p.i] }, sw];
+    return [{ ...A, label: 'Widły', sub: 'podjedź do balotu, palety albo big baga', time: 0 }, sw];
+  }
+  palNear(x, z) {
+    return this.s.pal.find((p) => p.t[0] !== 'A' && p.t[0] !== 'V' && Math.hypot(SPOTS[p.i][0] + 0.5 - x, SPOTS[p.i][1] + 0.5 - z) < 1.35);
+  }
+  // na piechotę z ładunkiem w rękach albo z taczką; null, gdy masz wolne ręce
+  scanHands(m, fx, fz) {
+    const w = this.pushed(),
+      b = this.loadOn(w ? 'v' + w.i : 'p' + this.myId);
+    if (!w && !b) return null;
+    const d = w ? 1.75 : 1,
+      x = m.x + fx * d,
+      z = m.z + fz * d,
+      off = { x, z, label: 'Puść taczkę', time: 0, cmd: ['unpush'], once: 1 };
+    if (b) {
+      const l = this.scanLoad(b, x, z, { hop: !w });
+      if (w && l[0].label === 'Odłóż') l[1] = off;
+      return l;
+    }
+    const q = this.nearLoad(x, z, 1.4, (e) => e.ty !== 'heap');
+    if (q) return [{ x: q.x, z: q.z, label: 'Na taczkę', sub: loadName(q), time: 1.2, cmd: ['bag', q.i], once: 1 }, off];
+    const p = this.palNear(x, z);
+    if (p) return [{ x, z, label: 'Na taczkę', sub: 'paleta', time: 1.2, cmd: ['lift', p.i], once: 1 }, off];
+    return [{ ...off, sub: `niesiesz ${bulk(this.v)} z ${this.bagMax()}` }, null];
+  }
+  scanLoads(c, px, pz) {
+    // wolne ręce: co można wziąć z ładunków leżących i stojących na przyczepach
+    for (const b of this.s.bags) {
+      const g = b.on ? this.BG?.get(b.i)?.position : b;
+      if (!g || (b.on && b.on[0] === 'p') || Math.abs(g.x - px) > 2.5 || Math.abs(g.z - pz) > 2.5) continue;
+      if (b.on && !(VEH[this.veh(+b.on.slice(1))?.t]?.cap > 0)) continue;
+      const l = stuff(b),
+        tk = { label: b.l ? 'Weź z palety' : 'Weź', sub: loadName(b), time: 0.8, cmd: ['bagtake', b.i] };
+      if (b.ty === 'bale')
+        c(
+          g.x,
+          g.z,
+          b.on ? 0.35 : 0.05,
+          { label: b.on ? 'Zdejmij' : 'Weź balot', sub: 'na ręce', time: 1, cmd: ['bag', b.i], once: 1 },
+          0.5,
+          tk,
+        );
+      else if (l.length) c(g.x, g.z, b.on ? 0.3 : 0, tk, 0.45);
+    }
+  }
+  /* ================= wygląd ================= */
+  viewLoads() {
+    const bs = new Set(),
+      sl = {};
+    for (const b of this.s.bags) {
+      bs.add(b.i);
+      let m = this.BG.get(b.i);
+      const lk = b.ty === 'pal' ? b.lk + (b.l.length ? Math.min(8, b.l[0][2]) : 0) : 0;
+      if (m && m.lk !== lk) {
+        this.root.remove(m);
+        m = null;
+      }
+      if (!m) {
+        m =
+          b.ty === 'bale'
+            ? bale()
+            : b.ty === 'heap'
+              ? heap(GOODS[b.k].c || '#7d5237')
+              : b.ty === 'pal'
+                ? cargo({ t: b.lk, n: b.l.length ? b.l[0][2] : 1 })
+                : bigbag(b.k);
+        m.lk = lk;
+        this.root.add(m);
+        this.BG.set(b.i, m);
+      }
+      if (!b.on) {
+        const o = this.mvN ? this.dOff(b.x, b.z) : [0, 0];
+        m.position.set(b.x + o[0], 0, b.z + o[1]);
+        m.rotation.set(0, (b.i % 7) * 0.2, 0);
+        if (b.ty === 'heap') {
+          const k = 0.45 + 0.75 * Math.cbrt(b.n / HEAP);
+          m.scale.set(k, k * 0.9, k);
+        } else m.scale.setScalar(b.ty ? 1 : 0.7 + 0.3 * clamp(b.n / 20));
+        continue;
+      }
+      if (b.on[0] === 'v') {
+        const V = this.VV.get(+b.on.slice(1)),
+          v = this.veh(+b.on.slice(1));
+        if (!V || !v) continue;
+        const S = VEH[v.t],
+          r = V.G.rotation.y;
+        let p;
+        if (v.t === 'loader') p = [0, V.G.tip(V.k) - 0.22, S.fork + 0.2, 0.85];
+        else if (S.cap > 1) {
+          // najpierw pełne miejsca, baloty po dwa jeden na drugim
+          const s = (sl[b.on] ||= { n: 0, half: -1 });
+          let i, up;
+          if (b.ty === 'bale' && s.half >= 0) {
+            i = s.half;
+            up = 0.62;
+            s.half = -1;
+          } else {
+            i = s.n++;
+            up = 0;
+            if (b.ty === 'bale') s.half = i;
+          }
+          p = [i % 2 ? 0.33 : -0.33, 0.5 + up, i > 1 ? -0.5 : 0.5, 0.74];
+        } else p = [0, S.bed, S.bz || 0, S.push ? 0.62 : 0.8];
+        m.scale.setScalar(p[3]);
+        m.position.set(
+          V.G.position.x + Math.cos(r) * p[0] + Math.sin(r) * p[2],
+          p[1],
+          V.G.position.z - Math.sin(r) * p[0] + Math.cos(r) * p[2],
+        );
+        m.rotation.set(0, r, 0);
+      } else {
+        const id = b.on.slice(1),
+          g = id === this.myId ? this.me.G : this.O.get(id)?.G;
+        if (!g) continue;
+        const r = g.rotation.y;
+        m.scale.setScalar(0.72);
+        m.position.set(g.position.x + Math.sin(r) * 0.52, g.position.y + 0.62, g.position.z + Math.cos(r) * 0.52);
+        m.rotation.set(0, r, 0);
+      }
+    }
+    for (const [i, m] of this.BG)
+      if (!bs.has(i)) {
+        this.root.remove(m);
+        this.BG.delete(i);
+      }
+  }
+}

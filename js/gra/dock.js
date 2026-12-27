@@ -6,6 +6,7 @@ import * as K from '../grafika/models.js';
 import { Kit, M, clamp } from '../grafika/engine.js';
 import { PARTS, SHOP } from '../dane/parts.js';
 import { VEH } from '../grafika/vehicles.js';
+import { cleanLoad } from './ladunki.js';
 import { N, KINDS, BUILDS, GOODS, LANDS, COLORS } from '../dane/data.js';
 
 const H = N / 2,
@@ -507,13 +508,14 @@ export const Dock = {
       if (VEH[v.t] && ok(v)) {
         const i = nx();
         id.set(v.i, i);
-        this.s.veh.push({ ...v, i, x: v.x + X, z: v.z + Z, r: num(v.r), dr: null, f: peer });
+        this.s.veh.push({ ...v, i, x: v.x + X, z: v.z + Z, r: num(v.r), dr: null, pu: null, f: peer });
       }
     for (const v of this.s.veh) if (v.f === peer) v.h = v.h ? id.get(v.h) || null : null;
     for (const b of li(d.bags, 40))
-      if (GOODS[b.k] && ok(b)) {
-        const o = b.on && b.on[0] === 'v' ? id.get(+b.on.slice(1)) : 0;
-        this.s.bags.push({ i: nx(), k: b.k, n: clamp(b.n | 0, 1, 20), x: b.x + X, z: b.z + Z, on: o ? 'v' + o : null, f: peer });
+      if (ok(b)) {
+        const o = b.on && b.on[0] === 'v' ? id.get(+b.on.slice(1)) : 0,
+          q = cleanLoad(b);
+        if (q) this.s.bags.push({ ...q, i: nx(), x: b.x + X, z: b.z + Z, on: o ? 'v' + o : null, f: peer });
       }
     this.tx('d', 'a', 'b', 'i', 'v', 'g');
     this.say('toast', `Na horyzoncie widać wyspę gracza ${D.n}.`);

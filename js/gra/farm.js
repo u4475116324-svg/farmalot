@@ -1,7 +1,8 @@
 // Zagrody, potrzeby i rozmnażanie zwierząt, jazda konna, pojazdy i big bagi. Rozszerza klasę Game.
 import { clamp, lerp } from '../grafika/engine.js';
 import { PARTS } from '../dane/parts.js';
-import { VEH, vehicle, bigbag, barrow } from '../grafika/vehicles.js';
+import { bulk, BAG } from './magazyn.js';
+import { VEH, vehicle } from '../grafika/vehicles.js';
 import { CROPS, GOODS, KINDS, KG, FEED, PASZE, raw, rawMix, likes, aniName, cleanName, aniLow } from '../dane/data.js';
 import * as BL from '../grafika/buildings.js';
 import { look, randomDna, okDna, cross, diet, coat, furName, sizeName, kgOf, TIER, TIERV, KL, oneIn, gear } from '../genetyka/genes.js';
@@ -145,6 +146,10 @@ export const Farm = {
       if (live && v.dr) o.dr = v.dr;
       if (v.h) o.h = v.h;
       if (v.f) o.f = v.f;
+      if (live && v.pu) o.pu = v.pu;
+      if (v.at) o.at = v.at;
+      if (v.bk) o.bk = v.bk;
+      if (v.st) o.st = v.st;
       if (v.tk && v.tk.n) o.tk = { ...v.tk, q: +(v.tk.q ?? 0.5).toFixed(2) };
       if (live && v.sv > this.t) o.svl = Math.round(v.sv - this.t);
       return o;
@@ -152,7 +157,8 @@ export const Farm = {
   },
   bagData(live) {
     return this.s.bags.map((b) => {
-      const o = { i: b.i, k: b.k, n: b.n, x: +b.x.toFixed(2), z: +b.z.toFixed(2), ...(b.q !== undefined ? { q: b.q } : {}) };
+      const o = { i: b.i, x: +b.x.toFixed(2), z: +b.z.toFixed(2) };
+      for (const k of ['k', 'n', 'q', 'ty', 'l', 'lk']) if (b[k] !== undefined) o[k] = b[k];
       if (b.on && (live || b.on[0] === 'v')) o.on = b.on;
       if (b.f) o.f = b.f;
       return o;
@@ -824,12 +830,14 @@ export const Farm = {
   },
   c_in(pl, i) {
     const v = this.veh(i);
-    if (!v || v.dr || VEH[v.t].tow || Math.hypot(v.x - pl.x, v.z - pl.z) > 3.6 || this.s.veh.some((q) => q.dr === pl.id)) return;
+    if (!v || v.dr || VEH[v.t].tow || VEH[v.t].push || Math.hypot(v.x - pl.x, v.z - pl.z) > 3.6 || this.s.veh.some((q) => q.dr === pl.id))
+      return;
     for (const a of this.s.ani) {
       if (a.held === pl.id) a.held = null;
       if (a.ride === pl.id) a.ride = null;
       if (a.rope && a.rope.p === pl.id) a.rope = null;
     }
+    this.c_unpush(pl);
     v.dr = pl.id;
     this.tx('v', 'a');
   },
@@ -847,9 +855,13 @@ export const Farm = {
   c_hitch(pl, i, u) {
     const v = this.veh(i),
       w = this.veh(u);
-    if (!v || !w || v.dr !== pl.id || v.h || !VEH[w.t].tow || this.s.veh.some((q) => q.h === u)) return;
+    if (!v || !w || v.dr !== pl.id || v.h || !this.pulls(v, w) || this.s.veh.some((q) => q.h === u)) return;
     v.h = u;
     this.tx('v');
+  },
+  // quad uciągnie tylko lekką przyczepkę, ciągnik wszystko
+  pulls(v, w) {
+    return !!VEH[w.t].tow && (v.t === 'tractor' || (v.t === 'quad' && w.t === 'cart'));
   },
   c_unhitch(pl, i) {
     const v = this.veh(i);
@@ -937,6 +949,18 @@ export const Farm = {
           v.r = p.r;
         }
       }
+    for (const v of this.s.veh)
+      if (v.pu) {
+        const p = this.pl(v.pu);
+        if (!p || p.x > 250) {
+          v.pu = null;
+          this.tx('v');
+          continue;
+        }
+        v.x = p.x + Math.sin(p.r) * VEH[v.t].push;
+        v.z = p.z + Math.cos(p.r) * VEH[v.t].push;
+        v.r = p.r;
+      }
     for (const b of this.s.bags)
       if (b.on && b.on[0] === 'p') {
         const p = this.pl(b.on.slice(1));
@@ -949,78 +973,6 @@ export const Farm = {
         }
       }
   },
-  bag(i) {
-    return this.s.bags.find((b) => b.i === i);
-  },
-  c_bag(pl, i) {
-    const b = this.bag(i);
-    if (!b || b.on) return;
-    const v = this.s.veh.find((q) => q.dr === pl.id);
-    if (v ? v.t !== 'loader' : !this.s.tools.barrow) return;
-    const on = v ? 'v' + v.i : 'p' + pl.id;
-    if (this.s.bags.some((q) => q.on === on)) return;
-    b.on = on;
-    this.tx('g');
-  },
-  c_bagdown(pl, i, x, z) {
-    const b = this.bag(i);
-    if (!b || !b.on || Math.hypot(x - pl.x, z - pl.z) > 4) return;
-    b.on = null;
-    const ok = this.isLand(FL(x), FL(z));
-    b.x = ok ? x : pl.x;
-    b.z = ok ? z : pl.z;
-    this.tx('g');
-  },
-  c_bagon(pl, i, t) {
-    const b = this.bag(i),
-      v = this.veh(t);
-    if (!b || !b.on || !v || v.t !== 'trailer' || this.s.bags.filter((q) => q.on === 'v' + t).length >= VEH.trailer.cap) return;
-    b.on = 'v' + t;
-    this.tx('g');
-  },
-  c_sellbags(pl, on) {
-    if (Math.hypot(pl.x - this.saleAt[0], pl.z - this.saleAt[1]) > 9) return;
-    const l = this.s.bags.filter((b) => b.on === on && (b.f || null) === this.cf);
-    if (!l.length) {
-      this.say('to', pl.id, 'Ten ładunek należy do innej wyspy.');
-      return;
-    }
-    let v = 0;
-    for (const b of l) {
-      v += b.n * this.price(b.k, b.q ?? 0.5);
-      this.s.bags.splice(this.s.bags.indexOf(b), 1);
-    }
-    this.s.coins += v;
-    inc(this.st, 'sold');
-    inc(this.st, 'soldbag', l.length);
-    this.tx('g', 's');
-    this.say('pop', this.saleAt[0], 2.6, this.saleAt[1], '+' + v);
-    this.say('fx', this.saleAt[0], 1.2, this.saleAt[1] + 0.6, 12, '#f2b92c', 1.8, 0.12);
-  },
-  c_bagtake(pl, i) {
-    const b = this.bag(i);
-    if (!b || b.on) return;
-    const n = Math.min(5, b.n);
-    b.n -= n;
-    this.gain(b.k, n, b.q ?? 0.5);
-    if (b.n <= 0) this.s.bags.splice(this.s.bags.indexOf(b), 1);
-    this.tx('g', 's');
-    this.say('pop', b.x, 1.3, b.z, `+${n} ${GOODS[b.k].n}`);
-  },
-  c_scoop(pl, x, z) {
-    let n = 0;
-    for (let i = this.s.items.length; i--;) {
-      const e = this.s.items[i];
-      if (e.k === 'dung' && Math.hypot(e.x - x, e.z - z) < 2) {
-        n += e.n || 1;
-        this.s.items.splice(i, 1);
-      }
-    }
-    if (!n) return;
-    inc(this.s.goods, 'dung', n);
-    this.tx('i', 's');
-    this.say('pop', x, 1.4, z, `+${n} obornik`);
-  },
   /* ================= prowadzenie ================= */
   drv() {
     return this.s.veh.find((v) => v.dr === this.myId);
@@ -1029,6 +981,11 @@ export const Farm = {
     return this.s.ani.find((a) => a.ride === this.myId);
   },
   vpose(v) {
+    if (v.pu) {
+      const g = v.pu === this.myId ? this.me.G : this.O.get(v.pu)?.G,
+        d = VEH[v.t].push;
+      if (g) return [g.position.x + Math.sin(g.rotation.y) * d, g.position.z + Math.cos(g.rotation.y) * d, g.rotation.y];
+    }
     if (v.dr) {
       const o = this.O.get(v.dr),
         g = v.dr === this.myId ? (this.dvi === v.i ? this.me.G : null) : o && (o.act | 0) === 3 ? o.G : null;
@@ -1066,14 +1023,18 @@ export const Farm = {
       if (Math.abs(d) > (this.gear < 0 ? 1.3 : 2)) this.gear = -1;
       else this.gear = 1;
       const sp =
-        S.sp * (v.sv > this.t ? 1.2 : 1) * (tow ? 0.85 : 1) * (this.low ? 0.6 : 1) * (v.t === 'combine' && this.cutT > t ? 0.62 : 1);
+        S.sp *
+        (v.sv > this.t ? 1.2 : 1) *
+        (tow ? (tow.t === 'cart' ? 0.92 : 0.85) : 1) *
+        (this.low ? 0.6 : 1) *
+        (v.t === 'combine' && this.cutT > t ? 0.62 : 1);
       e = this.gear < 0 ? wrap(a + Math.PI - this.vr) : d;
       want = this.gear < 0 ? -sp * 0.55 * m * Math.max(0.6, Math.cos(e)) : sp * m * Math.max(0.42, Math.cos(e));
     } else if (Math.abs(this.vs) < 0.3) this.gear = 1;
     {
       // rozpędzanie, toczenie i hamowanie mają własną siłę zależną od pojazdu, a samo przyspieszenie narasta płynnie
       const [ac, br, roll] = S.acc,
-        hv = tow ? 0.72 : 1,
+        hv = tow ? (tow.t === 'cart' ? 0.88 : 0.72) : 1,
         v0 = this.vs,
         back = want * v0 < 0,
         lim = back
@@ -1129,6 +1090,7 @@ export const Farm = {
     }
     this.runJob(dt, t);
     this.sit(this.me, dt, t, 3);
+    this.scoopStep(v, q, t);
     // praca maszyny: kratki pod narzędziem
     const fw = Math.sin(this.vr),
       fz = Math.cos(this.vr),
@@ -1167,6 +1129,9 @@ export const Farm = {
         } else if (tow.t === 'plough') {
           l = l.filter(([x, z]) => this.okCell(x, z, 'plot'));
           if (l.length) this.send('vtill', l);
+        } else if (tow.t === 'baler') {
+          l = l.filter(([x, z]) => !this.at(x, z) && this.okCell(x, z, 'plot'));
+          if (l.length) this.send('vmow', tow.i, l);
         } else {
           l = l.filter(([x, z]) => {
             const p = this.find(x, z, 'plot');
@@ -1176,6 +1141,15 @@ export const Farm = {
         }
       }
     }
+  },
+  scoopStep(v, q, t) {
+    // łyżka sama zbiera to, w co wjedzie
+    if (v.t !== 'loader' || v.at !== 'l' || this.vs < 0.15 || (this.scT || 0) > t || (v.bk && v.bk.n >= 40)) return;
+    const x = q.x + Math.sin(this.vr) * 1.75,
+      z = q.z + Math.cos(this.vr) * 1.75;
+    if (!this.loose(x, z, v.bk && v.bk.k)) return;
+    this.scT = t + 0.3;
+    this.send('scoop', x, z, v.i);
   },
   sit(p, dt, t, act) {
     const g = p.G,
@@ -1267,9 +1241,13 @@ export const Farm = {
         m.G.rotation.x = m.lean;
       }
       if (v.t === 'loader') {
-        m.k = lerp(m.k, this.s.bags.some((b) => b.on === 'v' + v.i) ? 1 : 0, Math.min(1, dt * 3));
+        const B = v.at === 'l',
+          up = B ? (v.dr && m.sp > 0.1 && (!v.bk || v.bk.n < 40) ? 0 : v.bk ? 0.5 : 0.25) : this.loadOn('v' + v.i) ? 1 : 0;
+        m.k = lerp(m.k, up, Math.min(1, dt * 3));
         m.G.lift(m.k);
+        m.G.gear(B, v.bk ? v.bk.n / 40 : 0, v.bk && (GOODS[v.bk.k].c || '#7d5237'));
       }
+      if (m.G.fill) this.viewFill(v, m, t);
       if (v.dr && Math.abs(m.sp) > 0.4 && v.t !== 'quad' && R() < dt * 7)
         this.app.fx.add(x + Math.cos(r) * 0.2, 1.5, z - Math.sin(r) * 0.2, 0, 0.8, 0, '#d8d2cb', 1, 0.09, -0.1, 1.4);
       if (Math.abs(m.sp) > 1.5 && R() < dt * 9)
@@ -1307,6 +1285,7 @@ export const Farm = {
         g.set(hx - Math.sin(a) * L, 0, hz - Math.cos(a) * L);
         m.G.rotation.y = a;
         m.G.drive((g.x - ox) * Math.sin(a) + (g.z - oz) * Math.cos(a));
+        if (m.G.fill) this.viewFill(u, m, t);
         if (this.auth) {
           u.x = g.x;
           u.z = g.z;
@@ -1328,61 +1307,16 @@ export const Farm = {
         this.root.remove(m.G);
         this.VV.delete(i);
       }
-    const bs = new Set(),
-      sl = {};
-    for (const b of this.s.bags) {
-      bs.add(b.i);
-      let m = this.BG.get(b.i);
-      if (!m) {
-        m = bigbag(b.k);
-        this.root.add(m);
-        this.BG.set(b.i, m);
-      }
-      if (!b.on) {
-        const o = this.mvN ? this.dOff(b.x, b.z) : [0, 0];
-        m.position.set(b.x + o[0], 0, b.z + o[1]);
-        m.rotation.set(0, (b.i % 7) * 0.2, 0);
-        m.scale.setScalar(0.7 + 0.3 * clamp(b.n / 20));
-        continue;
-      }
-      if (b.on[0] === 'v') {
-        const V = this.VV.get(+b.on.slice(1)),
-          v = this.veh(+b.on.slice(1));
-        if (!V || !v) continue;
-        const r = V.G.rotation.y,
-          i = (sl[b.on] = (sl[b.on] ?? -1) + 1),
-          [lx, ly, lz] =
-            v.t === 'trailer' ? [i % 2 ? 0.33 : -0.33, 0.5, i > 1 ? -0.5 : 0.5] : [0, V.G.tip(V.k) - 0.22, VEH.loader.fork + 0.2];
-        m.scale.setScalar(v.t === 'trailer' ? 0.74 : 0.85);
-        m.position.set(V.G.position.x + Math.cos(r) * lx + Math.sin(r) * lz, ly, V.G.position.z - Math.sin(r) * lx + Math.cos(r) * lz);
-        m.rotation.set(0, r, 0);
-      } else {
-        const id = b.on.slice(1),
-          g = id === this.myId ? this.me.G : this.O.get(id)?.G;
-        if (!g) continue;
-        const r = g.rotation.y;
-        m.scale.setScalar(0.62);
-        m.position.set(g.position.x + Math.sin(r) * 0.85, 0.42, g.position.z + Math.cos(r) * 0.85);
-        m.rotation.set(0, r, 0);
-        if (!m.bw) {
-          m.bw = barrow();
-          this.root.add(m.bw);
-        }
-        m.bw.position.set(g.position.x + Math.sin(r) * 0.8, 0, g.position.z + Math.cos(r) * 0.8);
-        m.bw.rotation.y = r;
-      }
-    }
-    for (const [i, m] of this.BG) {
-      const b = this.bag(i);
-      if (m.bw && (!b || !b.on || b.on[0] !== 'p')) {
-        this.root.remove(m.bw);
-        m.bw = null;
-      }
-      if (!bs.has(i)) {
-        this.root.remove(m);
-        this.BG.delete(i);
-      }
-    }
+    this.viewLoads();
+  },
+  viewFill(v, m, t) {
+    // ile leży na taczce albo przyczepce: to, co na niej zostało, a gdy stoisz obok, wszystko ponad twój udźwig
+    if ((m.fT || 0) > t) return;
+    m.fT = t + 0.4 + R() * 0.2;
+    const S = VEH[v.t];
+    let n = v.st ? bulk(v.st) : 0;
+    if (!n && (v.f || null) === this.here && this.carts(this.here).includes(v)) n = Math.max(0, bulk(this.v) - BAG);
+    m.G.fill(clamp(n / S.hold));
   },
   spawnVeh(t) {
     const S = VEH[t],
@@ -1414,17 +1348,20 @@ export const Farm = {
       tow = v.h && this.veh(v.h);
     let A = null,
       B = null;
-    if (v.t === 'tractor') {
+    if (VEH[v.t].hitch) {
       if (!tow) {
         let b = null,
           bd = 2.6;
         for (const u of this.s.veh)
-          if (VEH[u.t].tow && !this.s.veh.some((q) => q.h === u.i)) {
+          if (this.pulls(v, u) && !this.s.veh.some((q) => q.h === u.i)) {
             const g = this.VV.get(u.i)?.G;
             if (!g) continue;
             const L = VEH[u.t].len,
               r = g.rotation.y,
-              d = Math.hypot(g.position.x + Math.sin(r) * L - (m.x - fx * 1.15), g.position.z + Math.cos(r) * L - (m.z - fz * 1.15));
+              d = Math.hypot(
+                g.position.x + Math.sin(r) * L - (m.x - fx * VEH[v.t].hitch),
+                g.position.z + Math.cos(r) * L - (m.z - fz * VEH[v.t].hitch),
+              );
             if (d < bd) {
               bd = d;
               b = u;
@@ -1432,18 +1369,27 @@ export const Farm = {
           }
         A = b
           ? { label: 'Podepnij', sub: VEH[b.t].n.toLowerCase(), time: 0.8, cmd: ['hitch', v.i, b.i], x: b.x, z: b.z, once: 1 }
-          : { label: 'Ciągnik', sub: 'podjedź tyłem do maszyny', time: 0, once: 1 };
+          : { label: VEH[v.t].n, sub: v.t === 'quad' ? 'pełny gaz' : 'podjedź tyłem do maszyny', time: 0, once: 1 };
       } else {
         if (tow.t === 'trailer') {
           const n = this.s.bags.filter((b) => b.on === 'v' + tow.i).length;
           A =
             n && this.atSale(8)
               ? { label: 'Sprzedaj', sub: 'ładunek: ' + n, time: 1.5, cmd: ['sellbags', 'v' + tow.i], once: 1 }
-              : { label: 'Przyczepa', sub: `big bagi ${n} z 4`, time: 0, once: 1 };
-        } else
+              : { label: 'Przyczepa', sub: `zajęte ${this.used(tow.i)} z ${VEH.trailer.cap}`, time: 0, once: 1 };
+          const B = n && !this.atSale(8) && this.nearBoxAt(tow.x, tow.z),
+            l = B && this.s.bags.find((b) => b.on === 'v' + tow.i);
+          if (l) A = { label: 'Do środka', sub: B[2].n.toLowerCase(), time: 1, cmd: ['bagin', l.i, B[0], B[1]] };
+        } else if (tow.t === 'cart') A = { label: 'Przyczepka', sub: `niesiesz ${bulk(this.v)} z ${this.bagMax()}`, time: 0, once: 1 };
+        else
           A = {
             label: this.low ? 'Podnieś' : 'Opuść',
-            sub: tow.t === 'plough' ? 'pług' : `siewnik: ${seedName(this.seed)} ${this.s.seeds[this.seed] || 0}`,
+            sub:
+              tow.t === 'plough'
+                ? 'pług'
+                : tow.t === 'baler'
+                  ? `prasa, siano ${tow.tk ? tow.tk.n : 0} z 16`
+                  : `siewnik: ${seedName(this.seed)} ${this.s.seeds[this.seed] || 0}`,
             time: 0,
             run: () => {
               this.low = !this.low;
@@ -1461,63 +1407,38 @@ export const Farm = {
           ? { label: 'Wysyp', sub: `ziarno ${n} z 60`, time: 1.4, cmd: ['dump', v.i], once: 1 }
           : { label: 'Kombajn', sub: 'wjedź w dojrzałe zboże', time: 0, once: 1 };
     }
-    if (v.t === 'loader') {
-      const c = this.s.bags.find((b) => b.on === 'v' + v.i),
-        x = m.x + fx * 1.75,
-        z = m.z + fz * 1.75;
-      if (c) {
-        const t = this.s.veh
-          .filter((u) => u.t === 'trailer')
-          .map((u) => [u, this.VV.get(u.i)?.G.position])
-          .find(([u, g]) => g && Math.hypot(g.x - x, g.z - z) < 2.3);
-        if (this.atSale(5.5)) A = { label: 'Sprzedaj', sub: 'big bag', time: 1.2, cmd: ['sellbags', 'v' + v.i], once: 1 };
-        else if (t) A = { label: 'Na przyczepę', time: 0.9, cmd: ['bagon', c.i, t[0].i], once: 1 };
-        else A = { label: 'Odłóż', time: 0.6, cmd: ['bagdown', c.i, x, z], x, z, once: 1 };
-      } else {
-        let b = null,
-          bd = 1.7;
-        for (const q of this.s.bags)
-          if (!q.on) {
-            const d = Math.hypot(q.x - x, q.z - z);
-            if (d < bd) {
-              bd = d;
-              b = q;
-            }
-          }
-        const dn = this.s.items.some((e) => e.k === 'dung' && Math.hypot(e.x - x, e.z - z) < 2);
-        A = b
-          ? { label: 'Podnieś', sub: `big bag, ${GOODS[b.k].n} ${b.n}`, time: 0.8, cmd: ['bag', b.i], x: b.x, z: b.z, once: 1 }
-          : dn
-            ? { label: 'Zgarnij', sub: 'obornik', time: 1.2, cmd: ['scoop', x, z], x, z }
-            : { label: 'Ładowarka', sub: 'podjedź do big baga', time: 0, once: 1 };
-      }
-    }
-    if (v.t === 'quad') A = { label: 'Quad', sub: 'pełny gaz', time: 0, once: 1 };
+    if (v.t === 'loader') return this.scanLoader(v);
     return [A && { x: m.x, z: m.z, still: 1, ...A }, B && { x: m.x, z: m.z, still: 1, ...B }];
   },
   scanFarm(c, px, pz, m) {
     // na piechotę: maszyny, big bagi, koryta, zwierzęta domowe
     for (const v of this.s.veh) {
-      if (v.dr) continue;
+      if (v.dr || v.pu) continue;
       const g = this.VV.get(v.i)?.G.position;
       if (!g) continue;
-      const S = VEH[v.t];
+      const S = VEH[v.t],
+        n = v.st ? bulk(v.st) : 0;
+      if (S.push) {
+        c(g.x, g.z, 0.2, { label: 'Weź taczkę', sub: n ? `leży ${n}` : `udźwig +${S.hold}`, time: 0, cmd: ['push', v.i], once: 1 }, 0.5);
+        continue;
+      }
       if (S.tow)
         c(
           g.x,
           g.z,
           -0.35,
-          { label: S.n, sub: 'podepnij ciągnikiem', time: 0, run: () => this.app.info({ name: S.n, text: S.d }), once: 1 },
+          {
+            label: S.n,
+            sub: v.t === 'cart' ? 'podepnij quadem' : 'podepnij ciągnikiem',
+            time: 0,
+            run: () => this.app.info({ name: S.n, text: S.d }),
+            once: 1,
+          },
           0.5,
         );
       else c(g.x, g.z, 0.5, { label: 'Wsiądź', sub: S.n.toLowerCase(), time: 0, cmd: ['in', v.i], once: 1 }, 0.7);
     }
-    for (const b of this.s.bags)
-      if (!b.on) {
-        const tk = { label: 'Weź ziarno', sub: `${b.n} w worku`, time: 0.8, cmd: ['bagtake', b.i] };
-        if (this.s.tools.barrow) c(b.x, b.z, 0.05, this.mk('bag', 'Na taczkę', ['bag', b.i], { once: 1 }), 0.4, tk);
-        else c(b.x, b.z, 0, tk, 0.4);
-      }
+    this.scanLoads(c, px, pz);
   },
   cellFarm(c, p, x, z, X, Z) {
     if (p.t === 'chest') {

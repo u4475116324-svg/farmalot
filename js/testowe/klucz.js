@@ -1,6 +1,6 @@
 // TYLKO DO TESTÓW. Klucz daje nieskończone monety w jednej wersji gry. W repo leży wyłącznie skrót klucza (SHA-256).
 // Skrót ustawia narzedzia/wydanie.py. Wydanie komercyjne (--komercyjne) zostawia go pustego: wtedy okno klucza w ogóle się nie pokazuje.
-export const SKROT = '7b44b82065dee1aa6d54dfe5c2342ec524a32ce5e4c708bbbf366cf08e4c0113';
+export const SKROT = '061f7623a297e57a5dc5e89ac0f4af95cd053442f919da5a3d1cd2ab97e65f48';
 export const MOZNA = SKROT.length === 64;
 const LS = 'farmalot-klucz',
   DUZO = 1e6;
