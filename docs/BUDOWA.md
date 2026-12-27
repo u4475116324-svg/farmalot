@@ -34,6 +34,7 @@ Gra to zwykłe moduły JavaScript i Three.js. Nie ma kroku budowania: to, co le�
 | `silos.js` | wywrotka, silos, hurtowy załadunek statku (`s.blk`) |
 | `zderzenia.js` | zderzenia pojazdów i przyczep; bryły w `BOX` (`vehicles.js`) |
 | `teren.js` | ziemia działek: sąsiednie parcele bez krawędzi, mieszanie kolorów (`toneAt`), układana od nowa po dokupieniu |
+| `../grafika/trawa.js` | gęsta trawa: płaskie obrazki kępek przodem do kamery, jedna partia liczona na karcie graficznej |
 | `slady.js` | trawa odchylana przez graczy, zwierzęta i pojazdy, wydeptywanie (`wear`, w zapisie `s.tr`) |
 | `drzewa.js` | powalanie drzew, leżące pnie (`s.logs`) i rąbanie |
 | `sciezki.js` | plan ścieżki, układanie, przyspieszenie (`roadAt`) |

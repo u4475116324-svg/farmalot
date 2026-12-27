@@ -26,7 +26,7 @@ import { slot, unbox, homePart, MAXSLOT, slotKey } from './gra/dock.js';
 import { slug, lobby } from './siec/room-p2p.js';
 
 const UI = { n: 0 }; // ile razy zmieniło się coś na przyciskach i paskach
-const VER = '0.25.0',
+const VER = '0.25.1',
   $ = (id) => document.getElementById(id),
   cv = $('c'),
   // zmiana napisu albo widoczności każe telefonowi malować przycisk od nowa, więc ruszam stronę tylko wtedy, gdy coś się naprawdę zmienia

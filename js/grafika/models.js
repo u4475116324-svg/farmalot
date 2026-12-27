@@ -80,7 +80,7 @@ export function tuft(k, x, z, color) {
 }
 export function flower(k, x, z, color) {
   k.l.at(x, 0, z, k.r() * 3, (l) => {
-    l.box(0, 0, 0, 0.04, 0.24, 0.04, '#4f8f3a', { ch: 0, sw: 0.2 });
+    l.box(0, 0, 0, 0.04, 0.24, 0.04, '#4a8f52', { ch: 0, sw: 0.2 });
     l.box(0, 0.22, 0, 0.17, 0.06, 0.17, color, { ch: 0.02, sw: 0.2 });
     l.box(0, 0.27, 0, 0.06, 0.04, 0.06, '#f7d23e', { ch: 0, sw: 0.2 });
   });

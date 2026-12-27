@@ -112,6 +112,7 @@ export class Game extends World {
     this.walls();
     this.s.ex ||= null;
     this.initMe(opt);
+    if (this.auth && this.s.dz) this.gift();
     this.initShip();
     this.initUi();
     this.syncPals();
@@ -1031,7 +1032,7 @@ export class Game extends World {
     if (!this.job) this.many = !this.build && !this.me.sit && sc[0] ? this.around().length : 0;
     if (this.act && this.act.x !== undefined) {
       this.mark.visible = true;
-      this.mark.position.set(this.act.x, 0.08, this.act.z);
+      this.mark.position.set(this.act.x, U.dense.value ? 0.14 : 0.08, this.act.z);
       this.mark.material.color.set(this.sel1 || (this.trk && this.act.ai === this.trk) ? '#ffd64a' : '#ffffff');
       this.mark.scale.setScalar(1.05 + Math.sin(t * 6) * 0.05);
     } else if (!this.build) this.mark.scale.setScalar(1);

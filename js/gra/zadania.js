@@ -148,7 +148,7 @@ export class Quests {
       0,
       11,
       [
-        'Rozpakuj skrzynie na nabrzeżu. Są w nich narzędzia, plan domu i płot',
+        'Rozpakuj skrzynie na nabrzeżu. Kury mogą poczekać w klatkach, aż zbudujesz zagrodę',
         () => S.tools.axe && (S.plans.dom > 0 || S.bld.length > 0),
         () => '',
         () => (pal ? V3(SPOTS[pal.i][0] + 0.5, 1.2, SPOTS[pal.i][1] + 0.5) : V3(18, 1, 0)),
@@ -168,7 +168,7 @@ export class Quests {
       ['Zbierz plony i sprzedaj je w skupie', () => (s.sold || 0) >= 1, () => '', () => V3(13, 2.8, 7.5)],
       ['Ogrodź zagrodę płotem i wstaw furtkę', () => this.pens.some((P) => !P.b), () => '', null],
       [
-        'Zamów przy tablicy kury i koszyk, a potem podnieś jajko',
+        'Wpuść kury i koguta do zagrody, zamów koszyk i podnieś pierwsze jajko',
         () => (s.egg || 0) >= 1,
         () => '',
         () => (S.tools.basket ? null : V3(13, 2.3, -7.5)),

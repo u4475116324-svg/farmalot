@@ -66,7 +66,9 @@ export class Trails {
         else {
           c = this.toneAt(x + 0.5, z + 0.5, (i + j) % 2 ? 0 : 1);
           n = LUSH[this.GD.get(L)?.bio] ?? 1;
-          if (L === 'home' && x >= 10 && x < 16 && z >= -9 && z < 9) n = 0; // plac przy porcie
+          // plac przy porcie: wydeptany, z nieregularnym brzegiem
+          if (L === 'home')
+            n *= clamp((Math.hypot(Math.max(0, 13.6 - x), Math.max(0, Math.abs(z) - 5.5)) - 0.6 + Math.sin(z * 1.7 + x) * 0.7) / 3.2);
         }
         if (this.R0.some((q) => x + 1 > q[0] - 0.4 && x < q[2] + 0.4 && z + 1 > q[1] - 0.4 && z < q[3] + 0.4)) n = 0;
         const k = (j * MASK + i) * 4;
@@ -138,6 +140,8 @@ export class Trails {
       if (l.length >= PUSH) break;
       l.push([n[1], n[2], n[3], 0.9]);
     }
+    // wskazane miejsce też się rozchyla, żeby znacznik nie ginął w trawie
+    if (this.mark?.visible) l.splice(2, 0, [this.mark.position.x, this.mark.position.z, 1, 0.75]);
     for (let i = 0; i < PUSH; i++) {
       const q = l[i];
       q ? push[i].set(q[0], q[1], q[2], q[3]) : push[i].set(0, 0, 0, 0);

@@ -11,7 +11,7 @@ import * as BL from '../grafika/buildings.js';
 import { VEH } from '../grafika/vehicles.js';
 import { plant, plain, crossPlant, seedKey, quality, qClass, qPrice } from '../genetyka/plants.js';
 import { look, randomDna } from '../genetyka/genes.js';
-import { R, key, un, FL, SOIL, SPOTS, small, tree, nat, inc, MAXVAR } from './wspolne.js';
+import { R, key, un, FL, SOIL, SPOTS, small, tree, nat, inc, MAXVAR, HENS } from './wspolne.js';
 
 export class Commands {
   /* ================= polecenia: wykonuje je tylko gospodarz ================= */
@@ -604,6 +604,19 @@ export class Commands {
       } else this.say('pop', x, 2, z, STAGES[b.s - 1] + ' gotowe');
     }
     this.tx('b', 's');
+  }
+  // prezent na start dzikiej wyspy; dostają go też wyspy założone, zanim był
+  gift() {
+    const S = this.s;
+    if (S.k3) return;
+    const l = HENS.map((t) => ({ t, n: 1, d: randomDna(t.split(':')[1]) }));
+    if (S.order) S.order.push(...l);
+    else {
+      const free = SPOTS.map((_, i) => i).filter((i) => !S.pal.some((p) => p.i === i));
+      if (free.length < l.length) return;
+      l.forEach((p, j) => S.pal.push({ ...p, i: free[j] }));
+    }
+    S.k3 = 1;
   }
   ready(b) {
     b.s = 4;

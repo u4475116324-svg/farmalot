@@ -15,6 +15,7 @@ export const GZ = MASK / 4,
 U.graze = { value: new THREE.DataTexture(graze, GZ, GZ, THREE.RedFormat) };
 U.graze.value.magFilter = U.graze.value.minFilter = THREE.LinearFilter;
 
+U.dense = { value: 0 }; // 1, gdy rośnie gęsta trawa: pojedyncze stare kępki są wtedy niepotrzebne
 U.wear = { value: null }; // wydeptana trawa, wypełnia ją trawa.js
 
 export function rng(a) {
@@ -405,11 +406,12 @@ M.deco.onBeforeCompile = (sh) => {
   sh.uniforms.uM = U.mask;
   sh.uniforms.uGz = U.graze;
   sh.uniforms.uWr = U.wear;
+  sh.uniforms.uDn = U.dense;
   sh.vertexShader =
-    'uniform sampler2D uM,uGz,uWr;\n' +
+    'uniform float uDn;uniform sampler2D uM,uGz,uWr;\n' +
     sh.vertexShader.replace(
       'float wk=sway*uW;',
-      `float wk=sway*uW; if(texture2D(uWr,(wq.xz+${(MASK / 2).toFixed(1)})/${MASK.toFixed(1)}).r>.4||texture2D(uM,(floor(wq.xz)+${(MASK / 2 + 0.5).toFixed(1)})/${MASK.toFixed(1)}).r>.5||texture2D(uGz,(wq.xz+${(MASK / 2).toFixed(1)})/${MASK.toFixed(1)}).r>.25+.7*fract(wq.x*.61+wq.z*.29)||uS.y>.45+.4*fract(wq.x*.37+wq.z*.71)) transformed.y=-3.;`,
+      `float wk=sway*uW; if((uDn>.5&&abs(wq.x)<80.&&color.g>color.r*1.25&&color.g>color.b*4.)||texture2D(uWr,(wq.xz+${(MASK / 2).toFixed(1)})/${MASK.toFixed(1)}).r>.4||texture2D(uM,(floor(wq.xz)+${(MASK / 2 + 0.5).toFixed(1)})/${MASK.toFixed(1)}).r>.5||texture2D(uGz,(wq.xz+${(MASK / 2).toFixed(1)})/${MASK.toFixed(1)}).r>.25+.7*fract(wq.x*.61+wq.z*.29)||uS.y>.45+.4*fract(wq.x*.37+wq.z*.71)) transformed.y=-3.;`,
     );
 };
 M.glow.onBeforeCompile = (sh) => {

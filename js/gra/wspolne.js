@@ -107,6 +107,7 @@ export const START2 = [
   },
   { t: 'C:fence', n: 20 },
 ];
+export const HENS = ['A:hen', 'A:hen2', 'A:hen:m']; // dwie kury i kogut na początek, czekają w klatkach na nabrzeżu
 export const HOUSE = { i: 0, t: 'dom', x: -12, z: -14, r: 0, s: 4 };
 export const PEN = [-12, 4, -5, 10]; // zagroda startowa: kratki płotu
 export const MAXVAR = 8; // tyle odmian jednej rośliny mieści magazyn
