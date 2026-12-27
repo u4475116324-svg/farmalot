@@ -867,8 +867,19 @@ export class Player {
       B = { x: e.sx, z: e.sz, label: 'Kup ziemię', sub: `nieznaną, za ${this.landPrice()}`, time: 0, cmd: ['buy', e.L.id], once: 1 };
       B2 = B3 = null;
     }
-    if (led && !B2) B2 = treat(led);
-    if (led && !B && !P) B = { x: m.x, z: m.z, label: 'Puść linę', time: 0.5, cmd: ['free', led.i], once: 1 };
+    if (led) {
+      // trzymam linę: puścić ją można zawsze, cokolwiek innego jest obok
+      const fr = { x: m.x, z: m.z, label: 'Puść linę', sub: aniLow(led).split(' ')[0], time: 0.5, cmd: ['free', led.i], once: 1 };
+      if (![B, B2, B3].some((q) => q && q.cmd && q.cmd[0] === 'free')) {
+        if (!B && !P) B = fr;
+        else if (B) {
+          B3 = B2 || B3; // zawsze to samo miejsce: drugi przycisk
+          B2 = fr;
+        }
+      }
+      if (B && !B2) B2 = treat(led);
+      else if (B && !B3) B3 = treat(led);
+    }
     if (!B) {
       const x = FL(P ? P.x : m.x + fx * 0.95),
         z = FL(P ? P.z : m.z + fz * 0.95);

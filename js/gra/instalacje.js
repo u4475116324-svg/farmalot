@@ -2,7 +2,7 @@
 // Każda połączona sieć ma swoje napięcie albo ciśnienie: ile dają źródła do tego, ile chcą odbiorniki. Gdy brakuje, wszystko w tej sieci zwalnia.
 // Metody trafiają do klasy Game (patrz game.js).
 import * as THREE from 'three';
-import { PARTS } from '../dane/parts.js';
+import { PARTS, PATHS } from '../dane/parts.js';
 import { clamp } from '../grafika/engine.js';
 import { FL, key, un, inc } from './wspolne.js';
 import { windAt, sunPower } from './time.js';
@@ -120,13 +120,14 @@ export class Grid {
     if (no) this.say('to', pl.id, `Zabrakło: ${PARTS[t].n.toLowerCase()} ${no}. Zamów przy tablicy.`);
     else if (n) this.say('to', pl.id, `Ułożone pod ziemią: ${n} kratek.`);
   }
-  // wykopuje odcinek od rozgałęzienia do rozgałęzienia, materiał wraca do torby
-  c_netoff(pl, t, x, z) {
+  // odcinek od rozgałęzienia do rozgałęzienia: zbiór kratek
+  netRun(t, x, z) {
     const b = NETB[t],
-      has = (i, j) => (this.NT.get(key(i, j)) || 0) & b;
-    if (!b || !has(x, z)) return;
-    const st = [[x, z]],
-      go = new Set([key(x, z)]);
+      has = (i, j) => (this.NT.get(key(i, j)) || 0) & b,
+      go = new Set();
+    if (!b || !has(x, z)) return go;
+    const st = [[x, z]];
+    go.add(key(x, z));
     while (st.length && go.size < 200) {
       const [i, j] = st.pop(),
         l = N4.map(([u, v]) => [i + u, j + v]).filter((q) => has(...q));
@@ -140,6 +141,53 @@ export class Grid {
           st.push(q);
         }
     }
+    return go;
+  }
+  // co wykopie przycisk w budowaniu: [kabel albo rura, x, z]. Palec nie musi trafić co do kratki
+  digAt() {
+    if (!this.build || !this.tc0 || this.pA) return null;
+    const t = this.sel && this.sel[0] === 'Q' ? this.sel.slice(2) : '',
+      [x, z] = this.tc0;
+    if (t && !NETB[t]) return null;
+    for (const [i, j] of [[0, 0], ...N4]) {
+      const X = x + i,
+        Z = z + j,
+        p = this.at(X, Z);
+      // pod grządką i ścieżką też; płot czy maszynę zabiera się najpierw, chyba że w ręku jest kabel albo rura
+      if (!t && p && !(p.t === 'plot' || PATHS[p.t] || p.t === 'sc_plan' || p.t === 'mown')) {
+        if (!i && !j) return null;
+        continue;
+      }
+      const w = t ? (this.netAt(X, Z, t) ? t : null) : this.netAt(X, Z);
+      if (w) return [w, X, Z];
+    }
+    return null;
+  }
+  // zaznacza odcinek, który zostanie wykopany
+  digView(d) {
+    const M = this.planM(),
+      k = 'k' + this.netV + d.join();
+    M.visible = true;
+    if (k === this.pvK) return;
+    this.pvK = k;
+    const m = new THREE.Matrix4(),
+      c = new THREE.Color('#ffd64a');
+    let n = 0;
+    for (const q of this.netRun(...d)) {
+      const [x, z] = un(q);
+      m.makeTranslation(x + 0.5, 0.1, z + 0.5);
+      M.setMatrixAt(n, m);
+      M.setColorAt(n++, c);
+    }
+    M.count = n;
+    M.instanceMatrix.needsUpdate = true;
+    if (M.instanceColor) M.instanceColor.needsUpdate = true;
+  }
+  // wykopuje odcinek, materiał wraca do torby
+  c_netoff(pl, t, x, z) {
+    const b = NETB[t],
+      go = this.netRun(t, x, z);
+    if (!go.size) return;
     for (const k of go) {
       const v = this.NT.get(k) & ~b;
       if (v) this.NT.set(k, v);

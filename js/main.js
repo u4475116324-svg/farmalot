@@ -29,7 +29,7 @@ import { slot, unbox, homePart, MAXSLOT, slotKey } from './gra/dock.js';
 import { slug, lobby } from './siec/room-p2p.js';
 
 const UI = { n: 0 }; // ile razy zmieniło się coś na przyciskach i paskach
-const VER = '0.31.1',
+const VER = '0.31.2',
   $ = (id) => document.getElementById(id),
   cv = $('c'),
   // zmiana napisu albo widoczności każe telefonowi malować przycisk od nowa, więc ruszam stronę tylko wtedy, gdy coś się naprawdę zmienia
@@ -1265,7 +1265,7 @@ const second = () => {
     if (W.build && W.pA) {
       W.pA = null;
       app.toast('Początek skasowany.');
-    } else if (digNet()) W.send('netoff', digNet(), ...W.tc0);
+    } else if (W.digAt()) W.send('netoff', ...W.digAt());
     else if (W.build && W.tc0) {
       const p = W.at(...W.tc0);
       if (p && (p.t.startsWith('t_') || p.t === 'rock' || p.t === 'stump'))
@@ -1273,12 +1273,6 @@ const second = () => {
       else W.send('take', ...W.tc0);
     }
   };
-// co wykopie „Zabierz”: wybrany kabel albo rura, a gdy na kratce nic nie stoi, to, co leży pod nią
-const digNet = () => {
-  if (!W.build || !W.tc0) return null;
-  const t = W.sel && W.sel[0] === 'Q' && W.sel.slice(2);
-  return NETB[t] ? (W.netAt(...W.tc0, t) ? t : null) : W.at(...W.tc0) ? null : W.netAt(...W.tc0);
-};
 let rep = 0;
 const btn = (e, fn, off, again) => {
   const end = () => {
@@ -1500,8 +1494,8 @@ function hud() {
   }
   show('a1', b ? !NETB[W.sel?.slice(2)] : !!b2);
   show('a2', b);
-  if (b) txt('a2t', W.pA ? 'Anuluj' : digNet() ? 'Wykop' : 'Zabierz');
-  $('a2').classList.toggle('dig', b && !W.pA && !!digNet());
+  if (b) txt('a2t', W.pA ? 'Anuluj' : W.digAt() ? 'Wykop' : 'Zabierz');
+  $('a2').classList.toggle('dig', b && !!W.digAt());
   show('au', !b && !!W.auK && W.autoFree());
   if (last.au !== W.auto) {
     last.au = W.auto;
@@ -1523,8 +1517,9 @@ function hud() {
   }
   txt('a1t', b ? 'Obróć' : b2 ? b2.label : '');
   txt('a1s', b ? '' : (b2 && b2.sub) || '');
-  const b3 = !b && !(a && (a.seed || a.feed)) ? W.act3 : null;
+  const b3 = b ? null : W.act3;
   show('a4', !!b3);
+  $('a4').classList.toggle('up', !!(a && (a.seed || a.feed)));
   if (b3) txt('a4t', b3.label);
   {
     const q = !!(W.drv() || W.mount());

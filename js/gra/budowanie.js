@@ -185,8 +185,15 @@ export class Building {
     this.ghostG.visible = on;
     this.ring.visible = false;
     this.tc0 = this.build ? this.aim() : null;
+    // w budowaniu znacznik widać na wszystkim: w trawie, na grządkach i w budynku
+    this.mark.material.depthTest = !this.build;
+    this.mark.renderOrder = this.build ? 12 : 0;
+    if (this.pvM) this.pvM.visible = false;
     if (!this.build) return;
-    const [x, z] = this.tc0;
+    const [x, z] = this.tc0,
+      dig = this.digAt();
+    this.mark.material.color.set(dig ? '#ffd64a' : '#ffffff');
+    if (dig) this.digView(dig);
     if (!on) {
       this.mark.visible = true;
       this.mark.position.set(x + 0.5, 0.05, z + 0.5);
@@ -194,13 +201,12 @@ export class Building {
       return;
     }
     const [t, k] = this.sel.split(':');
-    if (this.pvM) this.pvM.visible = false;
     if (t === 'Q') {
       this.ghostG.visible = false;
       this.gk = '';
       this.mark.visible = true;
       this.mark.position.set(x + 0.5, 0.06, z + 0.5);
-      this.pathView(x, z);
+      if (!dig) this.pathView(x, z);
       this.okPut = !!this.pA || this.pathOk(x, z, k) || this.netAt(x, z, k);
       return;
     }

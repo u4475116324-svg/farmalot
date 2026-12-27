@@ -188,18 +188,23 @@ export class Paths {
     else this.send('path', t, ...this.pA, x, z, (this.rot % 4) + 1);
     this.pA = null;
   }
-  pathView(x, z) {
-    // podgląd kratek od początku do celownika
-    const M = (this.pvM ||= (() => {
+  // kratki podglądu; widać je też na grządkach i w wysokiej trawie
+  planM() {
+    return (this.pvM ||= (() => {
       const m = new THREE.InstancedMesh(
         new THREE.PlaneGeometry(0.9, 0.9).rotateX(-Math.PI / 2),
-        new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.6, depthWrite: false }),
+        new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.55, depthWrite: false, depthTest: false }),
         900,
       );
       m.frustumCulled = false;
+      m.renderOrder = 5;
       this.root.add(m);
       return m;
     })());
+  }
+  pathView(x, z) {
+    // podgląd kratek od początku do celownika
+    const M = this.planM();
     M.visible = true;
     const t = this.sel.slice(2),
       a = this.pA || [x, z],
