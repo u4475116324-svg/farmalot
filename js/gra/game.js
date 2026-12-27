@@ -1,7 +1,7 @@
 // Świat gry. Gospodarz (albo gra solo) liczy wszystko; goście wysyłają polecenia i dostają wyniki.
 import * as THREE from 'three';
 import * as K from '../grafika/models.js';
-import { Kit, M, U, MASK, mask, road, clamp, lerp, smooth, turnTo, rng, instDepth, putY } from '../grafika/engine.js';
+import { Kit, M, U, MASK, mask, roadGeo, clamp, lerp, smooth, turnTo, rng, instDepth, putY } from '../grafika/engine.js';
 import { World } from '../grafika/scenes.js';
 import { PARTS, Batch, flushParts } from '../dane/parts.js';
 import { N, CROPS, BUILDS, LANDS, KINDS } from '../dane/data.js';
@@ -702,6 +702,7 @@ export class Game extends World {
         D.B[id].set(D.L[id] || []);
       }
     }
+    if (!view) this.layRoads();
     this.dirty = hot;
     this.cropT = 0;
     if (view) return;
@@ -713,9 +714,42 @@ export class Game extends World {
     }
     this.hide();
   }
+  // warstwa ścieżek: buduję ją od nowa tylko wtedy, gdy zmieniła się jakaś ścieżka albo ruszyła wyspa gościa
+  layRoads() {
+    const by = new Map([[null, new Map()]]);
+    let sg = '';
+    for (const [ks, p] of this.C) {
+      const c = p.t === 'sc_zwir' ? 0 : p.t === 'sc_kam' ? 1 : p.t === 'sc_des' ? 2 : -1;
+      if (c < 0) continue;
+      const [x, z] = un(ks),
+        D = this.moving(x, z) || null;
+      if (!by.has(D)) by.set(D, new Map());
+      by.get(D).set(ks, [+(c === 0), +(c === 1), +(c === 2)]);
+      sg += ks + c + (D ? 'm' : '') + ';';
+    }
+    sg += this.own.size;
+    if (sg === this.rdS) return;
+    this.rdS = sg;
+    for (const m of this.rdM || []) {
+      m.removeFromParent();
+      m.geometry.dispose();
+    }
+    this.rdM = [];
+    for (const [D, cells] of by) {
+      if (!cells.size) continue;
+      const m = new THREE.Mesh(
+        roadGeo(cells, (x, z) => !!this.isLand(x, z)),
+        M.road,
+      );
+      if (D) m.position.set(-D.x, 0, -D.z);
+      m.receiveShadow = true;
+      m.renderOrder = -1;
+      (D ? D.G : this.root).add(m);
+      this.rdM.push(m);
+    }
+  }
   hide() {
     mask.fill(0);
-    road.fill(0);
     const on = (x, z) => {
       const i = x + MASK / 2,
         j = z + MASK / 2;
@@ -727,15 +761,7 @@ export class Game extends World {
         const [w, d] = BL.size(b.t, b.r);
         for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) on(b.x + i, b.z + j);
       }
-    for (const [k, p] of this.C) {
-      const c = p.t === 'sc_zwir' ? 0 : p.t === 'sc_kam' ? 1 : p.t === 'sc_des' ? 2 : -1;
-      if (c < 0) continue;
-      const [x, z] = un(k),
-        i = x + MASK / 2,
-        j = z + MASK / 2;
-      if (i >= 0 && j >= 0 && i < MASK && j < MASK) road[(j * MASK + i) * 4 + c] = 255;
-    }
-    U.mask.value.needsUpdate = U.road.value.needsUpdate = true;
+    U.mask.value.needsUpdate = true;
   }
   crops() {
     this.did |= 4;

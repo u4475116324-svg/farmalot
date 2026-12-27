@@ -9,10 +9,6 @@ export const U = { time: { value: 0 }, wind: { value: 0 }, glow: { value: 0.35 }
 export const MASK = 160,
   mask = new Uint8Array(MASK * MASK);
 U.mask = { value: new THREE.DataTexture(mask, MASK, MASK, THREE.RedFormat) };
-// gdzie leżą ścieżki: czerwony żwir, zielony kamień, niebieski deski; ziemia rozmywa ich brzegi i zaokrągla zakręty
-export const road = new Uint8Array(MASK * MASK * 4);
-U.road = { value: new THREE.DataTexture(road, MASK, MASK, THREE.RGBAFormat) };
-U.road.value.magFilter = U.road.value.minFilter = THREE.LinearFilter;
 // wyjedzona trawa: jeden punkt na kwadrat 4×4 m, 255 to goła ziemia
 export const GZ = MASK / 4,
   graze = new Uint8Array(GZ * GZ);
@@ -388,31 +384,97 @@ M.ground.onBeforeCompile = (sh) => {
   sh.uniforms.uGz = U.graze;
   sh.uniforms.uWr = U.wear;
   sh.uniforms.uMd = U.mud;
-  sh.uniforms.uPa = U.road;
   sh.vertexShader =
-    'varying vec4 vGz;\n' +
+    'varying vec3 vGz;\n' +
     sh.vertexShader.replace(
       '#include <begin_vertex>',
-      '#include <begin_vertex>\n vGz=vec4((modelMatrix*vec4(position,1.)).xz,smoothstep(.0,.08,color.g-color.r)*step(.5,normal.y),step(.5,normal.y));',
+      '#include <begin_vertex>\n vGz=vec3((modelMatrix*vec4(position,1.)).xz,smoothstep(.0,.08,color.g-color.r)*step(.5,normal.y));',
     );
   sh.fragmentShader =
-    'uniform sampler2D uGz,uWr,uPa;uniform float uMd;varying vec4 vGz;\n' +
+    'uniform sampler2D uGz,uWr;uniform float uMd;varying vec3 vGz;\n' +
     sh.fragmentShader.replace(
       '#include <color_fragment>',
       `#include <color_fragment>
  { float q=texture2D(uGz,(vGz.xy+${(MASK / 2).toFixed(1)})/${MASK.toFixed(1)}).r*vGz.z, wr=smoothstep(.12,.8,texture2D(uWr,(vGz.xy+${(MASK / 2).toFixed(1)})/${MASK.toFixed(1)}).r)*vGz.z, l=dot(diffuseColor.rgb,vec3(.3,.6,.1)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.60,.43,.23)*(l*1.35+.1),max(q*.82,wr*.88));
   // po deszczu ziemia ciemnieje, a wyjeżdżone miejsca zamieniają się w błoto z kałużami
   if(uMd>.01){ float b=max(q*.6,wr); diffuseColor.rgb*=1.-.15*uMd; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.30,.20,.12)*(l*1.1+.2),b*smoothstep(.1,.7,uMd)*.8);
-   float n=sin(vGz.x*2.9+sin(vGz.y*3.1+1.)*1.3)*sin(vGz.y*2.5+sin(vGz.x*2.2)); diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.17,.14,.11),vec3(.36,.45,.49),smoothstep(.62,.8,n)),smoothstep(.45,.6,n)*smoothstep(.3,.6,wr)*smoothstep(.35,.7,uMd)*.8); }
-  // ścieżki: żwir i fuga mają miękki, nierówny brzeg, a dookoła jest pas gołej ziemi
-  vec4 pa=texture2D(uPa,(vGz.xy+${(MASK / 2).toFixed(1)})/${MASK.toFixed(1)})*vGz.w; float ps=pa.r+pa.g+pa.b;
-  if(ps>.01){ vec2 e=vGz.xy; float wv=sin(e.x*3.1+sin(e.y*2.3))*sin(e.y*2.7+sin(e.x*3.7)), gr=fract(sin(dot(floor(e*11.),vec2(12.99,78.23)))*43758.5)-.5, g2=fract(sin(dot(floor(e*5.+3.),vec2(39.3,11.1)))*43758.5)-.5;
-   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.33,.225,.125)*(1.-.3*uMd)*(1.+gr*.18),smoothstep(.1,.5,ps+wv*.12+gr*.16)*.85);
-   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.56,.465,.315)*(1.-.22*uMd)*(1.+gr*.3+g2*.16),smoothstep(.36,.6,pa.r+wv*.13+gr*.2));
-   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.27,.255,.235)*(1.-.2*uMd)*(1.+gr*.2),smoothstep(.4,.58,pa.g+wv*.08+gr*.14)); } }`,
+   float n=sin(vGz.x*2.9+sin(vGz.y*3.1+1.)*1.3)*sin(vGz.y*2.5+sin(vGz.x*2.2)); diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.17,.14,.11),vec3(.36,.45,.49),smoothstep(.62,.8,n)),smoothstep(.45,.6,n)*smoothstep(.3,.6,wr)*smoothstep(.35,.7,uMd)*.8); } }`,
     );
 };
 M.ground.customProgramCacheKey = () => 'ziemia';
+// Ścieżki to osobna cienka warstwa, rysowana tylko tam, gdzie leżą: miękki, nierówny brzeg i pas gołej ziemi dookoła.
+// Nie może trafić do materiału ziemi, bo wtedy liczyłby ją każdy piksel wyspy, a na telefonie to dużo kosztuje.
+M.road = new THREE.MeshLambertMaterial({
+  transparent: true,
+  depthWrite: false,
+  polygonOffset: true,
+  polygonOffsetFactor: -1,
+  polygonOffsetUnits: -2,
+});
+M.road.onBeforeCompile = (sh) => {
+  sh.uniforms.uMd = U.mud;
+  sh.vertexShader =
+    'attribute vec3 pa;varying vec3 vPa;varying vec2 vRd;\n' +
+    sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vPa=pa; vRd=(modelMatrix*vec4(position,1.)).xz;');
+  sh.fragmentShader =
+    'uniform float uMd;varying vec3 vPa;varying vec2 vRd;\n' +
+    sh.fragmentShader.replace(
+      '#include <color_fragment>',
+      `#include <color_fragment>
+ { vec2 e=vRd; float wv=sin(e.x*3.1+sin(e.y*2.3))*sin(e.y*2.7+sin(e.x*3.7)), gr=fract(sin(dot(floor(e*11.),vec2(12.99,78.23)))*43758.5)-.5, g2=fract(sin(dot(floor(e*5.+3.),vec2(39.3,11.1)))*43758.5)-.5;
+  float a=smoothstep(.1,.5,vPa.r+vPa.g+vPa.b+wv*.12+gr*.16)*.85, z=smoothstep(.36,.6,vPa.r+wv*.13+gr*.2), k=smoothstep(.4,.58,vPa.g+wv*.08+gr*.14);
+  vec3 c=mix(vec3(.33,.225,.125)*(1.-.3*uMd)*(1.+gr*.18)*a,vec3(.56,.465,.315)*(1.-.22*uMd)*(1.+gr*.3+g2*.16),z); a=mix(a,1.,z);
+  c=mix(c,vec3(.27,.255,.235)*(1.-.2*uMd)*(1.+gr*.2),k); a=mix(a,1.,k);
+  if(a<.02) discard; diffuseColor=vec4(c/a,a); }`,
+    );
+};
+M.road.customProgramCacheKey = () => 'droga';
+// cells: Map „x,z” -> [żwir, kamień, deski]; land(x, z) mówi, czy kratka jest lądem, żeby warstwa nie wisiała nad wodą
+export function roadGeo(cells, land) {
+  const P = [],
+    A = [],
+    I = [],
+    ZERO = [0, 0, 0],
+    seen = new Set(),
+    at = (x, z) => cells.get(x + ',' + z) || ZERO;
+  // wartość w dowolnym punkcie: przejście liniowe między środkami kratek
+  const val = (x, z) => {
+    const i = Math.floor(x - 0.5),
+      j = Math.floor(z - 0.5),
+      u = x - 0.5 - i,
+      v = z - 0.5 - j,
+      a = at(i, j),
+      b = at(i + 1, j),
+      c = at(i, j + 1),
+      d = at(i + 1, j + 1);
+    for (let q = 0; q < 3; q++) A.push((a[q] * (1 - u) + b[q] * u) * (1 - v) + (c[q] * (1 - u) + d[q] * u) * v);
+  };
+  for (const k of cells.keys()) {
+    const [x, z] = k.split(',').map(Number);
+    for (let i = x - 1; i <= x + 1; i++)
+      for (let j = z - 1; j <= z + 1; j++) {
+        const id = i + ',' + j;
+        if (seen.has(id)) continue;
+        seen.add(id);
+        if (!cells.has(id) && !land(i, j)) continue;
+        const n = P.length / 3;
+        for (let v = 0; v < 3; v++)
+          for (let u = 0; u < 3; u++) {
+            P.push(i + u / 2, 0.012, j + v / 2);
+            val(i + u / 2, j + v / 2);
+          }
+        for (const o of [0, 1, 3, 4]) I.push(n + o, n + o + 3, n + o + 1, n + o + 1, n + o + 3, n + o + 4);
+      }
+  }
+  const g = new THREE.BufferGeometry(),
+    N = new Float32Array(P.length);
+  for (let i = 1; i < N.length; i += 3) N[i] = 1;
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+  g.setAttribute('pa', new THREE.Float32BufferAttribute(A, 3));
+  g.setIndex(I);
+  return g;
+}
 M.top = new THREE.MeshLambertMaterial({ vertexColors: true });
 M.top.onBeforeCompile = (sh) => seasonal(sh, 2);
 M.top.customProgramCacheKey = () => 'dach';

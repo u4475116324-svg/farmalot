@@ -33,7 +33,7 @@ import { _t, DOT, LOC, EN, setLang, page } from './jezyk/t.js';
 page(); // napisy z index.html
 
 const UI = { n: 0 }; // ile razy zmieniło się coś na przyciskach i paskach
-const VER = '0.33.1',
+const VER = '0.33.2',
   $ = (id) => document.getElementById(id),
   cv = $('c'),
   // zmiana napisu albo widoczności każe telefonowi malować przycisk od nowa, więc ruszam stronę tylko wtedy, gdy coś się naprawdę zmienia
