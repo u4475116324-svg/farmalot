@@ -16,7 +16,6 @@ import { look } from '../genetyka/genes.js';
 import { PORT } from './dock.js';
 import { loadName } from './ladunki.js';
 import { bulk } from './magazyn.js';
-import { canGrow } from './poziomy.js';
 import { R, key, FL, H, SPOTS, small, tree, xz } from './wspolne.js';
 import { _t } from '../jezyk/t.js';
 
@@ -1115,7 +1114,7 @@ export class Player {
         out.push({ key: 's' + b.i, x: hx, z: hz, n: _t('Budowa: ') + BUILDS[b.t].n.toLowerCase(), d: 4 });
     if (!out.length)
       for (const b of this.s.bld)
-        if (b.s >= 4 && BL.inside(b, hx, hz, 0) && !BL.inside(b, m.x, m.z, 0) && (b.f || null) === this.here && canGrow(b.t))
+        if (b.s >= 4 && BL.inside(b, hx, hz, 0) && !BL.inside(b, m.x, m.z, 0) && (b.f || null) === this.here)
           out.push({ key: 'bud' + b.i, x: hx, z: hz, n: BUILDS[b.t].n, d: 1, open: 'bud', at: b.i, near: 8 });
     if (!out.length && this.isLand(cx, cz) && this.okCell(cx, cz, 'plot') && Math.hypot(hx - m.x, hz - m.z) < 14)
       out.push({ key: xz(cx + 0.5, cz + 0.5), x: cx + 0.5, z: cz + 0.5, cell: 1, n: _t('Trawa'), d: 0 });

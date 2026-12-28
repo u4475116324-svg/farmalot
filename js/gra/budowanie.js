@@ -65,7 +65,7 @@ export class Building {
     if (!this.bpt) {
       const [x, z] = this.aim(),
         [t, k] = (this.sel || 'C:x').split(':'),
-        [w, d] = t === 'P' ? BL.size(k, this.rot) : [1, 1];
+        [w, d] = t === 'P' ? BL.size(k, this.rotP(k)) : [1, 1];
       this.bpt = [x + w / 2, z + d / 2];
     }
     this.point(this.bpt[0] + dx, this.bpt[1] + dz);
@@ -77,15 +77,17 @@ export class Building {
     if (this.bpt) {
       if (Math.hypot(this.bpt[0] - m.x, this.bpt[1] - m.z) > FAR) this.point(...this.bpt);
       if (t !== 'P') return [FL(this.bpt[0]), FL(this.bpt[1])];
-      const [w, d] = BL.size(k, this.rot);
-      return [Math.round(this.bpt[0] - w / 2), Math.round(this.bpt[1] - d / 2)];
+      const [w, d] = BL.size(k, this.rotP(k)),
+        q = [Math.round(this.bpt[0] - w / 2), Math.round(this.bpt[1] - d / 2)];
+      return k === 'silo' ? this.siloSnap(q) : q;
     }
     if (t === 'P') {
-      const [w, d] = BL.size(k, this.rot),
+      const [w, d] = BL.size(k, this.rotP(k)),
         q = Math.max(w, d) / 2 + 0.9,
         cx = m.x + Math.sin(a) * q,
         cz = m.z + Math.cos(a) * q;
-      return [Math.round(cx - w / 2), Math.round(cz - d / 2)];
+      const e = [Math.round(cx - w / 2), Math.round(cz - d / 2)];
+      return k === 'silo' ? this.siloSnap(e) : e;
     }
     if (PARTS[k] && PARTS[k].face) {
       const f = DIR[this.face];
@@ -98,7 +100,7 @@ export class Building {
     const l = [],
       o = new Map();
     if (t === 'P') {
-      const [w, d] = BL.size(k, this.rot);
+      const [w, d] = BL.size(k, this.rotP(k));
       for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) l.push([x + i, z + j]);
     } else if (k === 'brama') l.push(...this.brama(x, z, this.r4(k)));
     else if (t === 'C') l.push([x, z]);
@@ -128,16 +130,9 @@ export class Building {
     const [t, k] = this.sel.split(':');
     if (t === 'Q') return this.pathPick(x, z);
     if (t === 'P') {
-      if (!this.okSite(k, x, z, this.rot)) {
-        this.app.toast(
-          k === 'silo'
-            ? _t('Silos musi stać przy nabrzeżu, wejściem w stronę zagród, na pustym miejscu. Podejdź bliżej portu.')
-            : _t('Tu się nie zmieści. Potrzeba pustego, równego miejsca.'),
-        );
-        return;
-      }
+      if (!this.okSite(k, x, z, this.rotP(k))) return this.app.toast(this.siteWhy(k, x, z, this.rotP(k)));
       if (!this.sure(t, k, x, z)) return;
-      this.send('site', k, x, z, this.rot);
+      this.send('site', k, x, z, this.rotP(k));
       this.setBuild(false);
       return;
     }
@@ -184,6 +179,7 @@ export class Building {
   preview() {
     const on = this.build && !!this.sel && this.stock().some((q) => q[0] === this.sel);
     this.ghostG.visible = on;
+    this.siloView(on && this.sel === 'P:silo');
     this.ring.visible = false;
     this.tc0 = this.build ? this.aim() : null;
     // w budowaniu znacznik widać na wszystkim: w trawie, na grządkach i w budynku
@@ -228,7 +224,7 @@ export class Building {
         this.ring.add(new THREE.Mesh(g.geometry(), new THREE.MeshBasicMaterial({ color: '#ffd64a' })));
       }
     }
-    const r = t === 'P' ? this.rot : this.r4(k),
+    const r = t === 'P' ? this.rotP(k) : this.r4(k),
       ok = t === 'P' ? this.okSite(k, x, z, r) : this.okCell(x, z, k, r);
     this.over = ok && this.cropsAt(t, k, x, z).length > 0; // żółty podgląd: da się, ale zniszczy uprawę
     const look = !ok ? this.noM : this.over ? this.hmM : this.okM;

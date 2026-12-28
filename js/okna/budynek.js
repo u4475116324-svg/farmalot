@@ -24,26 +24,57 @@ const HOW = [
 
 export function budynek({ $, el, row, pic, icons, world, close }) {
   let id = 0,
-    was = '';
-  return (i) => {
+    was = '',
+    arm = 0; // pierwsze naciśnięcie „Zburz” tylko pyta
+  const self = (i) => {
     if (i !== undefined) {
       id = i;
       was = '';
+      arm = 0;
     }
     const W = world(),
       b = W.isGame && W.s.bld.find((q) => q.i === id);
-    if (!b || b.s < 4 || !canGrow(b.t)) return close();
+    if (!b || b.s < 4) return close();
     const L = lvl(b),
       D = Math.round(cond(b) * 100),
       have = W.matNear(b),
       left = b.up ? W.lack(b) : null,
-      key = JSON.stringify([id, L, D, b.up, have]);
+      no = W.razeNo(b),
+      key = JSON.stringify([id, L, D, b.up, have, no, arm > performance.now()]);
     if (key === was) return;
     was = key;
-    $('buH').textContent = _t`${BUILDS[b.t].n}, poziom ${L}`;
+    $('buH').textContent = canGrow(b.t) ? _t`${BUILDS[b.t].n}, poziom ${L}` : BUILDS[b.t].n;
     const l = $('buL'),
       out = [],
       say = (t) => out.push(el('p', '', t));
+    // burzenie: na dole okna, z pytaniem i listą tego, co wróci
+    const raze = () => {
+      const g = Object.entries(W.razeGives(b)).map(([m, n]) => `${MATS[m].n} ${n}`),
+        on = arm > performance.now(),
+        e = el('button', 'one1 wide' + (on ? ' brak' : ''), on ? _t('Na pewno? Naciśnij jeszcze raz') : _t('Zburz budynek'));
+      out.push(el('h3', '', _t('Burzenie')));
+      say(
+        no ||
+          _t`Odzyskasz plan i połowę materiałów: ${g.join(', ') || _t('prawie nic')}. Z planem postawisz budynek w innym miejscu, od poziomu 1.`,
+      );
+      e.disabled = !!no;
+      e.onclick = () => {
+        if (arm < performance.now()) {
+          arm = performance.now() + 5000;
+          was = '';
+          return self();
+        }
+        arm = 0;
+        close();
+        W.razeStart(b);
+      };
+      out.push(e);
+      l.replaceChildren(...out);
+    };
+    if (!canGrow(b.t)) {
+      say(BUILDS[b.t].d);
+      return raze();
+    }
     // stan
     const how = HOW.find((h) => cond(b) >= h[0]),
       bar = el('div', 'stan'),
@@ -117,6 +148,7 @@ export function budynek({ $, el, row, pic, icons, world, close }) {
         );
       }
     } else say(_t('To najwyższy poziom.'));
-    l.replaceChildren(...out);
+    raze();
   };
+  return self;
 }

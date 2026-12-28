@@ -34,7 +34,7 @@ import { _t, DOT, LOC, EN, setLang, page } from './jezyk/t.js';
 page(); // napisy z index.html
 
 const UI = { n: 0 }; // ile razy zmieniło się coś na przyciskach i paskach
-const VER = '0.33.3',
+const VER = '0.34.0',
   $ = (id) => document.getElementById(id),
   cv = $('c'),
   // zmiana napisu albo widoczności każe telefonowi malować przycisk od nowa, więc ruszam stronę tylko wtedy, gdy coś się naprawdę zmienia
@@ -1344,7 +1344,11 @@ const second = () => {
       const p = W.at(...W.tc0);
       if (p && (p.t.startsWith('t_') || p.t === 'rock' || p.t === 'stump'))
         app.toast(_t('Drzewa i skały usuwa się narzędziem, poza trybem budowania.'));
-      else W.send('take', ...W.tc0);
+      else if (W.razeAt()) {
+        const b = W.razeAt();
+        W.setBuild(false);
+        app.open('bud', b.i);
+      } else W.send('take', ...W.tc0);
     }
   };
 let rep = 0;
@@ -1573,9 +1577,9 @@ function hud() {
       $('main').style.setProperty('--p', p);
     }
   }
-  show('a1', b ? !NETB[W.sel?.slice(2)] : !!b2);
+  show('a1', b ? !NETB[W.sel?.slice(2)] && W.sel !== 'P:silo' : !!b2);
   show('a2', b);
-  if (b) txt('a2t', W.pA ? _t('Anuluj') : W.digAt() ? _t('Wykop') : _t('Zabierz'));
+  if (b) txt('a2t', W.pA ? _t('Anuluj') : W.digAt() ? _t('Wykop') : W.razeAt() ? _t('Zburz') : _t('Zabierz'));
   $('a2').classList.toggle('dig', b && !!W.digAt());
   show('au', !b && !!W.auK && W.autoFree());
   if (last.au !== W.auto) {
@@ -1699,6 +1703,11 @@ function hud() {
               ? _t('Plan: ') + nm.toLowerCase() + (W.rot % 4 === 3 ? _t(', cały plac od rogu do rogu') : _t`, szerokość ${(W.rot % 4) + 1}`)
               : SHOP[W.sel]
                 ? SHOP[W.sel].n +
+                  (W.sel === 'P:silo'
+                    ? W.siloSites().ok.length
+                      ? _t(', postaw na zielonym polu przy nabrzeżu')
+                      : _t(', przy nabrzeżu brakuje miejsca')
+                    : '') +
                   (W.sel === 'C:pompa' && W.tc0 ? (W.source(...W.tc0) ? _t(': sięgnie do wody') : _t(': tu za daleko od wody')) : '')
                 : '',
     );

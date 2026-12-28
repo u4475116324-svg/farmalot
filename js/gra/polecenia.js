@@ -5,7 +5,7 @@ import { bulk } from './magazyn.js';
 import { odRazu } from '../testowe/klucz.js';
 import { upNeed, lvl } from './poziomy.js';
 import { clamp } from '../grafika/engine.js';
-import { PARTS, SHOP } from '../dane/parts.js';
+import { PARTS, SHOP, PATHS } from '../dane/parts.js';
 import { TOOLS, CROPS, GOODS, MATS, KINDS, BUILDS, STAGES, LANDS, LANDW, worth } from '../dane/data.js';
 import * as BL from '../grafika/buildings.js';
 import { VEH } from '../grafika/vehicles.js';
@@ -540,8 +540,7 @@ export class Commands {
     const b = this.s.bld.find((q) => BL.inside(q, x + 0.5, z + 0.5, 0));
     if (!b) return;
     if (b.s >= 4) {
-      this.say('to', pl.id, _t('Gotowego budynku na razie nie rozbierzesz.'));
-      return;
+      return; // gotowy budynek burzy się w jego oknie (burzenie.js)
     }
     for (let i = 0; i <= b.s; i++) for (const [m, n] of Object.entries(i < b.s ? BUILDS[b.t].need[i] : b.m)) inc(this.s.mat, m, n);
     inc(this.s.plans, b.t);
@@ -552,7 +551,14 @@ export class Commands {
     if (!BUILDS[t] || !(this.s.plans[t] > 0) || !this.okSite(t, x, z, r)) return;
     inc(this.s.plans, t, -1);
     const [w, d] = BL.size(t, r);
-    for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) if (this.C.delete(key(x + i, z + j))) this.tc(x + i, z + j); // grządki i ścierń pod budynkiem
+    for (let i = 0; i < w; i++)
+      for (let j = 0; j < d; j++) {
+        // grządki i ścierń pod budynkiem znikają, ułożona ścieżka wraca do torby
+        const p = this.at(x + i, z + j);
+        if (p && PATHS[p.t]) inc(this.s.inv, p.t);
+        if (this.C.delete(key(x + i, z + j))) this.tc(x + i, z + j);
+      }
+    if (this.s.rz) this.s.rz = this.s.rz.filter((q) => !(q[0] === t && q[1] === x && q[2] === z));
     this.s.bld.push({ i: this.s.nid++, t, x, z, r: r & 3, s: 0, m: {}, w: 0, ...(this.cf ? { f: this.cf } : {}) });
     inc(this.st, 'site');
     this.saveT = 99;

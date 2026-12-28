@@ -52,7 +52,7 @@ const houses = (s) => (s && s.bld ? s.bld.filter((b) => b.s >= 4) : []),
   names = (l) => l.map((b) => `${b.t} ${b.x},${b.z}`).join('; ') || 'brak';
 
 /* ---------- strażnik budynków ----------
-   Gotowego budynku nie da się w grze rozebrać. Jeśli więc jakiś był w zapisie, a teraz go nie ma, to jest to błąd:
+   Zburzone budynki są na liście s.rz. Jeśli więc jakiś był w zapisie, a teraz go nie ma i nikt go nie zburzył, to jest to błąd:
    budynek wraca, a dziennik notuje, kiedy zniknął. Lista leży w tej samej pewnej bazie co zapis. */
 const guard = {}, // wyspa -> lista gotowych budynków
   at = (b) => `${b.t},${b.x},${b.z}`,
@@ -74,7 +74,8 @@ export function mend(k, s, live) {
   const l = guard[k];
   if (!l || !l.length || !Array.isArray(s.bld)) return [];
   const have = new Set(houses(s).map(at)),
-    miss = l.filter((b) => !have.has(at(b)));
+    gone = new Set((s.rz || []).map((q) => q.join())),
+    miss = l.filter((b) => !have.has(at(b)) && !gone.has(at(b)));
   if (!miss.length) return [];
   const out = [];
   for (const b of miss) {

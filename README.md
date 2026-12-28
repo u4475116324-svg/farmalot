@@ -75,7 +75,9 @@ Pokój działa, dopóki gospodarz ma grę otwartą i na wierzchu. Gospodarzem na
 - **Prześwit:** gdy gracz stoi za budynkiem, ściany i dach znikają w kręgu wokół niego.
 - **Zarastanie:** zaorana ziemia bez uprawy po dobie zaczyna zarastać, a po dwóch jest z niej znowu trawa. W deszczu szybciej, zimą i w szklarni wcale. Siew albo nawóz zatrzymuje zarastanie.
 - **Trawa** rozchodzi się pod nogami i kołami. Gdzie często ktoś chodzi, wydeptuje się ślad, który zarasta po kilku dobach. Gęstość wyłączysz w menu.
-- **Strażnik budynków:** gotowego budynku nie da się rozebrać, więc gra trzyma ich osobną listę. Gdy któregoś zabraknie w zapisie, stawia go z powrotem, a dziennik (menu, Zapis i kopie) notuje, kiedy zniknął.
+- **Burzenie:** w oknie budynku (dotknij go) na dole jest „Zburz budynek”, a w trybie budowania przycisk „Zburz”. Wraca plan i połowa materiałów, ułożona na miejscu. Silosu z zawartością nie da się zburzyć.
+- **Silos:** po wybraniu planu zielone pole przy nabrzeżu pokazuje, gdzie się zmieści. Gdy nie ma miejsca, czerwone pole i napis mówią, co przeszkadza.
+- **Strażnik budynków:** gra trzyma osobną listę gotowych budynków. Gdy któregoś zabraknie w zapisie, a nikt go nie zburzył, stawia go z powrotem, a dziennik (menu, Zapis i kopie) notuje, kiedy zniknął.
 - **Celowanie:** przycisk „Inny cel” przełącza rzeczy i zwierzęta obok ciebie. Na liście stada żółty celownik zaznacza zwierzę: strzałka prowadzi do niego, a z bliska przycisk działa właśnie na nie.
 - **Worki:** w torbie wybierz **Zapakuj do worka** i dotknij rzeczy. Do 20 sztuk ląduje w worku z obrazkiem, a worki układają się w stertę. Cztery wejdą na taczkę, szesnaście na przyczepę.
 - **Psucie się:** towar leżący na dworze traci jakość, a potem znika. Pomidory wytrzymują około doby, zboże i siano kilka dób, drewno bardzo długo, a kamień i szkło się nie psują. Worek i big bag chronią trochę, hałda wcale. Pod dachem (wiata, magazyn, każdy budynek) nic się nie psuje. Torba, skrzynia, taczka i przyczepka do quada też są bezpieczne.

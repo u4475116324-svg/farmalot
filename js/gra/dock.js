@@ -51,6 +51,7 @@ const HARD = {
     place: 1,
     take: 1,
     site: 1,
+    raze: 1,
   },
   XZ0 = {
     stow: 1,
@@ -251,6 +252,9 @@ export const Dock = {
     else if (name === 'item') {
       const e = this.s.items.find((q) => q.i === a[0]);
       if (e) p = [e.x, e.z];
+    } else if (name === 'raze') {
+      const b = this.s.bld.find((q) => q.i === a[0]);
+      return (b && b.f) || null;
     } else if (name === 'unpack') {
       const e = this.s.pal.find((q) => q.i === a[0]);
       return (e && e.f) || null;
@@ -632,6 +636,7 @@ export const Dock = {
     }
     this.s.ani = this.s.ani.filter((a) => a.f !== D.id);
     this.s.bld = this.s.bld.filter((a) => a.f !== D.id);
+    if (this.s.rz) this.s.rz = this.s.rz.filter((q) => this.dockAt(q[1], q[2]) !== D);
     this.s.veh = this.s.veh.filter((a) => a.f !== D.id);
     this.s.bags = this.s.bags.filter((a) => a.f !== D.id);
     this.s.items = this.s.items.filter((a) => !at(a));
@@ -730,9 +735,16 @@ export const Dock = {
         const { f, ...q } = b;
         return { ...q, i: nid++, x: b.x - X, z: b.z - Z };
       }),
-      // gotowych budynków nie da się rozebrać: jeśli któregoś nie ma w danych z pokoju, to nie doszły, a nie zniknął
+      rz = (this.s.rz || []).filter((q) => this.dockAt(q[1], q[2]) === D).map(([t, x, z]) => [t, x - X, z - Z]),
+      // jeśli budynku nie ma w danych z pokoju i nikt go tam nie zburzył, to dane nie doszły, a on nie zniknął
       lost = (o.bld || [])
-        .filter((b) => homeB(b) && b.s >= 4 && !bld.some((q) => q.t === b.t && q.x === b.x && q.z === b.z))
+        .filter(
+          (b) =>
+            homeB(b) &&
+            b.s >= 4 &&
+            !rz.some((q) => q[0] === b.t && q[1] === b.x && q[2] === b.z) &&
+            !bld.some((q) => q.t === b.t && q.x === b.x && q.z === b.z),
+        )
         .map((b) => ({ ...b, i: nid++ })),
       items = this.s.items
         .filter((e) => this.dockAt(e.x, e.z) === D)
@@ -777,6 +789,7 @@ export const Dock = {
       ...o,
       ...JSON.parse(JSON.stringify(D.s)),
       nid,
+      rz: [...(o.rz || []), ...rz].slice(-60),
       cells: [...o.cells.filter(([x, z]) => !inHome(x, z)), ...cells],
       ani: [...out(o.ani), ...ani],
       bld: [...(o.bld || []).filter((b) => !homeB(b)), ...bld, ...lost],

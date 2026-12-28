@@ -39,7 +39,7 @@ const base = (t) => {
 };
 const times = (o, k) => Object.fromEntries(Object.entries(o).map(([m, n]) => [m, Math.round(n * k)]));
 export const upNeed = (t, lv) => times(base(t), MULT[lv]); // koszt wejścia z poziomu lv na następny
-const worthAll = (b) => times(base(b.t), lvl(b) > 2 ? 15 : lvl(b) > 1 ? 5 : 1);
+export const worthAll = (b) => times(base(b.t), lvl(b) > 2 ? 15 : lvl(b) > 1 ? 5 : 1);
 
 export class Levels {
   // jak dobrze budynek działa: 1 w dobrym stanie, w miarę niszczenia coraz mniej

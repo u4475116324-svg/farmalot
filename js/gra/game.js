@@ -27,6 +27,7 @@ import { Auto } from './auto.js';
 import { Piles } from './stosy.js';
 import { Stores } from './skladowanie.js';
 import { Soil } from './grunt.js';
+import { Raze, under } from './burzenie.js';
 import { Grid, LOWV } from './instalacje.js';
 import { Ground } from './teren.js';
 import { Levels, lvl, cond, perk, upNeed } from './poziomy.js';
@@ -598,7 +599,7 @@ export class Game extends World {
       for (let j = 0; j < d; j++) {
         const L = this.isLand(x + i, z + j);
         if (this.farmAt(x + i, z + j) !== f) return false; // budynek nie może stać na dwóch wyspach różnych graczy
-        if (!L || L === 'quay' || L[0] === 'x' || !['mown', 'plot', undefined].includes(this.at(x + i, z + j)?.t)) return false;
+        if (!L || L === 'quay' || L[0] === 'x' || !under(this.at(x + i, z + j))) return false;
       }
     if (this.R0.some((q) => x < q[2] && x + w > q[0] && z < q[3] && z + d > q[1])) return false;
     return !this.blds.some((b) => {
@@ -1179,6 +1180,7 @@ for (const part of [
   Stores,
   Grid,
   Soil,
+  Raze,
 ]) {
   const { constructor: _, ...d } = Object.getOwnPropertyDescriptors(part.prototype);
   Object.defineProperties(Game.prototype, d);

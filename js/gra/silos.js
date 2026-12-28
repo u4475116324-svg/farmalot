@@ -17,9 +17,9 @@ export const BULKUP = 1.2, // hurtem statek płaci o tyle więcej niż Skup
 const smooth = (t) => t * t * (3 - 2 * t);
 
 export class Silos {
-  // silos musi stać na głównej wyspie tak, żeby rękaw sięgnął statku
+  // silos musi stać na głównej wyspie tak, żeby rękaw sięgnął statku (21.1, 1.6)
   siloSpot(x, z) {
-    return x >= 7 && x <= 11 && z >= -7 && z <= 4;
+    return x >= 5 && x <= 11 && Math.hypot(21.1 - (x + 4.5), 1.6 - (z + 1.9)) <= 12.2;
   }
   /* ---------- wywrotka ---------- */
   tows(pl, v) {
