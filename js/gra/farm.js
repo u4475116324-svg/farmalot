@@ -12,6 +12,7 @@ import { cosy } from './shelter.js';
 import { perk, lvl } from './poziomy.js';
 import { TEMPO, YEAR, BIRTH } from './time.js';
 import { issue, nice } from '../genetyka/cert.js';
+import { ACT } from '../grafika/ruchy.js';
 import { _t, DOT } from '../jezyk/t.js';
 
 const R = Math.random,
@@ -1088,6 +1089,7 @@ export const Farm = {
       this.vs = this.va = this.me.v = this.snk = 0;
       this.grc = 5; // po odczepieniu chwila na odjechanie
       this.me.act = 3;
+      this.me.cab = true;
       this.me.sit = S.seat;
       this.runJob(dt, t);
       this.sit(this.me, dt, t, 3);
@@ -1189,6 +1191,7 @@ export const Farm = {
     this.look = this.vr;
     this.me.v = Math.abs(this.vs);
     this.me.act = 3;
+    this.me.cab = true;
     this.me.sit = S.seat;
     if (this.auth) {
       v.x = q.x;
@@ -1262,14 +1265,10 @@ export const Farm = {
     const g = p.G,
       B = g.children[0],
       s = p.sit;
-    g.pose(dt, s ? 0 : p.v / 2.6, s ? 3 : act, t);
-    if (s) {
-      B.position.set(s[0], B.position.y + s[1], s[2]);
-      p.y = 1.42 + s[1];
-    } else if (B.position.z) {
-      B.position.x = B.position.z = 0;
-      p.y = 1.42;
-    }
+    // na koniu nogi po bokach, w kabinie razem i ręce na kierownicy
+    g.pose(dt, s ? 0 : p.v / 2.6, s ? (p.cab ? ACT.drive : ACT.ride) : act, t, p.ph);
+    if (s) B.position.set(s[0], B.position.y + s[1], s[2]);
+    p.y = 1.42 + (s ? s[1] : 0);
   },
   simRide(dt) {
     for (const a of this.s.ani)
@@ -1640,6 +1639,10 @@ export const Farm = {
     this.scanLoads(c, px, pz);
   },
   cellFarm(c, p, x, z, X, Z) {
+    if (PARTS[p.t]?.stn) {
+      this.scanStation(c, p, x, z, X, Z);
+      return true;
+    }
     if (p.t === 'chest') {
       c(X, Z, 0.2, { label: _t('Otwórz'), sub: _t('skrzynia'), time: 0, run: () => this.app.open('box', [x, z]), once: 1 }, 0.3);
       return true;
@@ -1679,7 +1682,6 @@ export const Farm = {
                 run: () => {
                   this.can = 0;
                 },
-                act: 2,
               })
             : { label: _t('Nalej wody'), sub: _t('pusta konewka'), miss: _t('Napełnij konewkę przy studni albo stawie i wróć.'), time: 1 },
         0.2,

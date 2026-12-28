@@ -10,6 +10,7 @@ import { PARTS, Batch, model, cargo } from '../dane/parts.js';
 import { GOODS, worth } from '../dane/data.js';
 import { R, V3, key, DIR, SPOTS, inc } from './wspolne.js';
 import { EL } from './instalacje.js';
+import { STATIONS } from '../dane/przepisy.js';
 import { _t } from '../jezyk/t.js';
 
 const REST = [-Math.PI / 2, 1.5, 3.1]; // dźwig statku w podróży: złożony, wzdłuż pokładu, hak podniesiony
@@ -143,19 +144,8 @@ export class Machines {
         for (const [l, s] of lv) l.rotation.y = lerp(l.rotation.y, near ? s * 1.65 : 0, Math.min(1, dt * 7));
       };
     }
-    if (p.t === 'mill')
-      q.tick = (dt, t, on) => {
-        p.q ||= [];
-        if (on && p.q.length && !p.out) {
-          q.k += dt * q.u;
-          if (R() < dt * 6) fx.add(q.x + 0.76, 1.55, q.z + 0.3, 0.1, 0.6, 0, '#f3f0ec', 1.4, 0.1, -0.05, 1.8);
-          if (q.k > 3.2) {
-            q.k = 0;
-            p.out = { k: p.q.shift().k, m: 1 };
-          }
-        }
-        if (p.out && this.give(q.x + DIR[p.r][0], q.z + DIR[p.r][1], p.out, p.r)) p.out = null;
-      };
+    if (p.t === 'mill') q.tick = (dt, t, on) => this.millTick(q, dt, on);
+    if (STATIONS[p.t]) this.spawnStation(q);
     if (p.t === 'arm') this.armTick(q);
     return q;
   }
@@ -249,7 +239,7 @@ export class Machines {
     const b = this.find(x, z, 'belt');
     if (b) return !b.i && (b.r + 2) % 4 !== from;
     const m = this.find(x, z, 'mill');
-    return !!m && (m.q || []).length < 3 && (m.r + 2) % 4 !== from;
+    return !!m && this.millTakes(m) && (m.r + 2) % 4 !== from;
   }
   give(x, z, it, from) {
     if (!this.accepts(x, z, from)) return false;
@@ -274,8 +264,8 @@ export class Machines {
       return true;
     }
     const m = this.find(x, z, 'mill');
-    if (it.m) return false;
-    (m.q ||= []).push(it);
+    if (it.m || !this.millTakes(m, it.k)) return false;
+    (m.q ||= []).push({ k: it.k });
     return true;
   }
   runBelts(dt) {

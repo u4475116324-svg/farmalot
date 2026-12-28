@@ -167,11 +167,7 @@ export class Raze {
     const S = this.siloSites();
     if (!M) {
       const g = new THREE.PlaneGeometry(0.94, 0.94).rotateX(-Math.PI / 2);
-      this.sloM = new THREE.InstancedMesh(
-        g,
-        new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.38, depthWrite: false }),
-        400,
-      );
+      this.sloM = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.38, depthWrite: false }), 400);
       this.sloM.frustumCulled = false;
       this.sloM.renderOrder = 9;
       this.root.add(this.sloM);

@@ -5,6 +5,7 @@ import { Kit, M, inst, instDepth, putY } from '../grafika/engine.js';
 import { TOOLS, CROPS, MATS, KINDS, BUILDS, GOODS, PASZE } from './data.js';
 import { goodModel } from '../grafika/goods.js';
 import { VEH, vehicle, ladderG } from '../grafika/vehicles.js';
+import { DRAW } from '../grafika/stanowiska.js';
 import { wholeModel } from '../grafika/buildings.js';
 import { _t } from '../jezyk/t.js';
 
@@ -439,7 +440,9 @@ export const PARTS = {
   },
   mill: {
     n: _t('Przetwórnia'),
-    d: _t('Zamienia plon w przetwory warte dwa razy więcej. Wydaje je przodem.'),
+    d: _t(
+      'Na prąd i taśmę. Sama robi z pszenicy mąkę, z jabłek sok, z pomidorów sos i tak dalej. Bierze towar z taśmy albo z ramienia, a gotowy wydaje przodem.',
+    ),
     cat: _t('Mechanizmy'),
     pack: 1,
     price: 140,
@@ -467,6 +470,23 @@ export const PATHS = {
   sc_kam: { fast: 1.18, make: 8, craft: { stone: 4 }, c: '#b9b4ae' },
   sc_des: { fast: 1.14, make: 8, craft: { wood: 4 }, c: '#e8c495' },
 };
+// stanowiska do przetwarzania: co się przy nich robi, jest w przepisy.js, a modele w grafika/stanowiska.js
+for (const [k, n, d, price, craft, h] of [
+  ['zarna', _t('Młynek'), _t('Kręcisz korbą: z pszenicy wychodzi mąka, a z mąki i jajek makaron.'), 70, { wood: 6, stone: 6 }, 1],
+  ['prasa', _t('Prasa'), _t('Wyciska sok z jabłek i marchwi, sos z pomidorów i cukier z buraków.'), 90, { wood: 12, stone: 3 }, 1],
+  ['maslnica', _t('Maselnica'), _t('Ubijasz w niej mleko na masło.'), 60, { wood: 9 }, 1],
+  ['krosno', _t('Krosno'), _t('Z wełny tka tkaninę, a z tkaniny swetry, najdroższą rzecz z zagrody.'), 130, { wood: 16 }, 1.15],
+  ['beczka', _t('Beczka'), _t('Kapusta kisi się w niej sama, a mleko dojrzewa na ser. Trwa to kilka godzin gry.'), 55, { wood: 9 }, 0.9],
+  [
+    'piec',
+    _t('Piec'),
+    _t('Piecze chleb, szarlotkę, pizzę i popcorn. Na każde rozpalenie bierze kawałek drewna z torby.'),
+    150,
+    { stone: 18, wood: 4 },
+    1.35,
+  ],
+])
+  PARTS[k] = { n, d, cat: _t('Przetwórstwo'), pack: 1, price, craft, h, solid: 1, face: 1, mech: 1, stn: 1, draw: DRAW[k] };
 export const ORDER = Object.keys(PARTS).filter((k) => !PARTS[k].hid);
 
 const kitCache = new Map();

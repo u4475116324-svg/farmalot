@@ -45,11 +45,18 @@ export class Player {
         if (t === this.tool) return;
         this.tool = t;
         G.hold.clear();
-        if (t && TOOLS[t]) {
+        G.holdL.clear();
+        G.put.clear();
+        if (t && Object.hasOwn(K.TOOLG, t)) {
           const m = K.tool(t);
-          m.rotation.x = Math.PI / 2;
-          m.position.z = 0.04;
-          G.hold.add(m);
+          // wiadro stoi na ziemi, koszyk i woreczek z nasionami są w lewej ręce, reszta w prawej
+          if (t === 'bucket') G.put.add(m);
+          else if (t === 'basket' || t === 'pouch') G.holdL.add(m);
+          else {
+            m.rotation.x = Math.PI / 2;
+            m.position.z = 0.04;
+            G.hold.add(m);
+          }
         } else if (typeof t === 'string' && t.startsWith('G:') && GOODS[t.slice(2).replace('*', '')]) {
           const m = goodModel(t); // przysmak, którym wabisz
           m.scale.setScalar(0.55);
@@ -146,6 +153,7 @@ export class Player {
       vz = this.vz || 0,
       v = Math.hypot(vx, vz);
     if (v > 0.05) {
+      this.goOn = 0;
       this.sel1 = null;
       this.seenT?.clear();
     } else if (this.sel1) {
@@ -182,7 +190,7 @@ export class Player {
             : this.pushed()
               ? (this.loadOn('v' + this.pushed().i) ? 0.72 : 0.92) * this.heavy()
               : this.heavy();
-      const k1 = q.x > XB ? 1 : this.roadAt(q.x, q.z);
+      const k1 = (q.x > XB ? 1 : this.roadAt(q.x, q.z)) * (this.mood > t && !horse ? 1.1 : 1); // najedzony chodzi szybciej
       vx *= k1;
       vz *= k1;
       v *= k1;
@@ -255,7 +263,9 @@ export class Player {
     q.y = this.fy + this.jy;
     this.runAuto(dt);
     const act = this.runJob(dt, t);
-    me.act = horse ? 3 : this.held() || this.loadOn('p' + this.myId) || this.pushed() ? 2 : act;
+    if (!act) me.ph = undefined;
+    me.cab = false;
+    me.act = (!horse && !this.held() && !this.loadOn('p' + this.myId) && act) || this.idlePose(pull, horse);
     this.sit(me, dt, t, me.act);
   }
   runJob(dt, t) {
@@ -269,7 +279,7 @@ export class Player {
     if (this.job) {
       j.t += dt * (this.mood > t ? 1.35 : 1);
       this.prog = clamp(j.t / j.d.time);
-      act = j.d.act || 1;
+      act = this.jobPose(j);
       if (j.d.ai) {
         const g = this.AV.get(j.d.ai)?.G.position;
         if (!g || Math.hypot(g.x - q.x, g.z - q.z) > 3.4) {
@@ -287,11 +297,14 @@ export class Player {
         this.cool = 0.1;
         this.didC = d.cmd ? d.cmd[0] : 0;
         this.didT = t + 3;
+        this.goOn = d.go ? t + 1.5 : 0;
       }
     } else {
       this.prog = 0;
       if (this.cool > 0) this.cool -= dt;
       else if (this.hold && this.act && !this.act.once && !this.act.miss && !this.build && this.act.time > 0) this.begin(this.act);
+      // przy korbie, prasie i krośnie praca idzie dalej sama, dopóki stoisz i jest co robić
+      else if (this.goOn > t && this.act && this.act.go && !this.build && !this.openWin) this.begin(this.act);
     }
     return act;
   }
@@ -409,8 +422,9 @@ export class Player {
     const m = this.me.G.position;
     if (!this.me.sit && d.x !== undefined && !(d.auto && this.me.v > 0.05) && Math.hypot(d.x - m.x, d.z - m.z) > 0.2)
       this.look = Math.atan2(d.x - m.x, d.z - m.z);
+    d.pose = this.poseOf(d);
     this.job = { d, t: 0 };
-    this.me.setTool(d.tool || null);
+    this.me.setTool(this.propOf(d));
     if (d.ai) this.send('calm', d.ai, d.time + 0.7);
   }
   stop() {
@@ -463,6 +477,7 @@ export class Player {
     return {
       label,
       cmd,
+      kind,
       time: b.time || 0,
       tool: b.tool,
       miss: b.miss ? _t`Potrzebne: ${b.miss}.` : null,
@@ -546,7 +561,7 @@ export class Player {
     if (hands) return hands;
     const treat = (a) => {
       const g = [this.hand, ...KINDS[a.k].like].find((q) => S.goods[q] > 0 && KINDS[a.k].like.includes(q)); // najpierw to, co w ręce
-      return g ? this.mk('treat', _t('Poczęstuj'), ['treat', a.i, g], { sub: GOODS[g].n, ai: a.i, act: 2 }) : null;
+      return g ? this.mk('treat', _t('Poczęstuj'), ['treat', a.i, g], { sub: GOODS[g].n, ai: a.i }) : null;
     };
     for (const p of S.pal)
       c(
@@ -577,7 +592,6 @@ export class Player {
                 this.can = 8;
                 this.st.fill = 1;
               },
-              act: 2,
             }),
             r,
           );
@@ -627,7 +641,6 @@ export class Player {
                     sub: S.tools.can ? _t`konewka ${this.can} z 8` : _t('brak konewki'),
                     run: () => this.can--,
                     key: k,
-                    act: 2,
                   })
                 : { label: _t('Podlej'), sub: _t('pusta konewka'), miss: _t('Konewka jest pusta. Napełnij ją przy studni.'), time: 1 },
               0,
@@ -691,7 +704,7 @@ export class Player {
         mine = a.rope && (a.rope.p === this.myId || a.rope.h),
         tk = this.tackAct(a);
       if (D.pet) {
-        c(g.x, g.z, 0, this.mk('pet', _t('Pogłaskaj'), ['pet', a.i], { ...ex, act: 2, once: 1 }), 0.15, {
+        c(g.x, g.z, 0, this.mk('pet', _t('Pogłaskaj'), ['pet', a.i], { ...ex, once: 1 }), 0.15, {
           label: a.fo === this.myId ? _t('Zostań') : _t('Do nogi'),
           time: 0,
           cmd: ['call', a.i],
@@ -700,7 +713,7 @@ export class Player {
         continue;
       }
       if (small(a.k)) {
-        c(g.x, g.z, 0.15, this.mk('carry', _t('Weź na ręce'), ['carry', a.i], { ...ex, act: 2, once: 1 }), 0.15, tr);
+        c(g.x, g.z, 0.15, this.mk('carry', _t('Weź na ręce'), ['carry', a.i], { ...ex, once: 1 }), 0.15, tr);
         continue;
       }
       const ride =

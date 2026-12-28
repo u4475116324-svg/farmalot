@@ -54,6 +54,10 @@ const HARD = {
     raze: 1,
   },
   XZ0 = {
+    brew: 1,
+    crank: 1,
+    fetch: 1,
+    unbrew: 1,
     stow: 1,
     till: 1,
     sow: 1,

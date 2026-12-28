@@ -9,6 +9,7 @@ import * as BL from '../grafika/buildings.js';
 import { SIZE } from './magazyn.js';
 import { DAY } from './time.js';
 import { TAKESV, lvl } from './poziomy.js';
+import { PRODUCTS } from '../dane/przepisy.js';
 import { _t } from '../jezyk/t.js';
 
 export const SACK = 20, // tyle mieści worek
@@ -31,6 +32,11 @@ const SPOIL = {
     pb: 4,
     pk: 4,
     pw: 4,
+    ...Object.fromEntries(
+      Object.entries(PRODUCTS)
+        .filter((e) => e[1].life)
+        .map(([k, d]) => [k, d.life]),
+    ),
   },
   MATLIFE = { wood: 20 },
   SEEDS = 4,

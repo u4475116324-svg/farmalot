@@ -28,7 +28,9 @@ import { Piles } from './stosy.js';
 import { Stores } from './skladowanie.js';
 import { Soil } from './grunt.js';
 import { Raze, under } from './burzenie.js';
-import { Grid, LOWV } from './instalacje.js';
+import { Moves } from './czynnosci.js';
+import { Grid, LOWV, EL } from './instalacje.js';
+import { Cooking } from './przetwory.js';
 import { Ground } from './teren.js';
 import { Levels, lvl, cond, perk, upNeed } from './poziomy.js';
 import { VEH, BOX } from '../grafika/vehicles.js';
@@ -1023,6 +1025,7 @@ export class Game extends World {
         const v = this.s.veh.find((v) => v.dr === pid),
           h = !v && this.s.ani.find((a) => a.ride === pid);
         p.sit = v ? VEH[v.t].seat : h ? this.saddle(h) : null;
+        p.cab = !!v;
       }
       this.sit(p, dt, t, p.act | 0);
     }
@@ -1053,8 +1056,10 @@ export class Game extends World {
     this.simSacks(dt);
     this.simNet(dt);
     this.viewNet();
+    this.ready1(dt);
+    this.eatEnd();
     for (const q of this.live) {
-      q.u = PARTS[q.p.t].need ? this.drive1(q.x, q.z) : 1;
+      q.u = PARTS[q.p.t].need || EL[q.p.t]?.opt ? this.drive1(q.x, q.z) : 1;
       q.on = q.u >= LOWV;
       if (q.led) q.led.material.color.set(q.u >= 0.85 ? (q.p.t === 'sprinkler' ? '#46b4f0' : '#5fe07a') : q.on ? '#ffb347' : '#e5342f');
       if (q.tick) q.tick(dt, t, q.on);
@@ -1181,6 +1186,8 @@ for (const part of [
   Grid,
   Soil,
   Raze,
+  Moves,
+  Cooking,
 ]) {
   const { constructor: _, ...d } = Object.getOwnPropertyDescriptors(part.prototype);
   Object.defineProperties(Game.prototype, d);

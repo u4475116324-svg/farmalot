@@ -90,6 +90,8 @@ export class Commands {
         this.stm = Math.min(1, (this.stm ?? 1) + a[1]);
         this.spent = 0;
       }
+    } else if (t === 'fed') {
+      if (a[0] === this.myId) this.fed(a[1]);
     } else if (t === 'lure') {
       if (a[0] === this.myId) {
         this.lure = a[1];
@@ -524,6 +526,7 @@ export class Commands {
         this.tx('s');
         return;
       }
+      if (p.bn > 0 || p.rd > 0) return this.say('to', pl.id, _t('Najpierw wyjmij to, co jest w środku.'));
       if (p.t === 'chest' && bulk(p.st)) {
         this.say('to', pl.id, _t('Najpierw opróżnij skrzynię.'));
         return;

@@ -1,4 +1,5 @@
 // Dane gry: narzędzia, czasy pracy, rośliny, zwierzęta, budynki, katalog zamówień.
+import { PRODUCTS } from './przepisy.js';
 import { _t, EN } from '../jezyk/t.js';
 export const N = 32; // bok wyspy w kratkach
 
@@ -267,6 +268,7 @@ Object.assign(GOODS, {
   pk: { n: _t('musli dla koni'), v: 4, c: '#e07a2e' },
   pw: { n: _t('sianokiszonka'), v: 3, c: '#7fa648' },
 });
+Object.assign(GOODS, PRODUCTS);
 export const raw = (k) => (k === 'sil' ? ['hay', 'cabbage'] : (PASZE[k] && PASZE[k].a) || [k]); // kiszonka działa jak siano z kapustą
 export const rawMix = (m) => {
   const o = {};

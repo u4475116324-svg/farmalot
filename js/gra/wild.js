@@ -8,6 +8,7 @@ import { look, randomDna, gear, TIER } from '../genetyka/genes.js';
 import { PORT } from './dock.js';
 import { DAY } from './time.js';
 import { RZUT } from './rzut.js';
+import { FOOD } from '../dane/przepisy.js';
 import { _t, DOT } from '../jezyk/t.js';
 
 export const XB = 250; // na wschód od tej linii jest kraina wypraw
@@ -635,11 +636,13 @@ export const Wild = {
     return true;
   },
   c_snack(pl, k) {
-    if (!SNACK.includes(k) || !(this.s.goods[k] > 0)) return;
+    const F = Object.hasOwn(FOOD, k) ? FOOD[k] : null;
+    if ((!F && !SNACK.includes(k)) || !(this.s.goods[k] > 0)) return;
     const q = this.s.gq[k] ?? 0.5;
     inc(this.s.goods, k, -1);
     this.tx('s');
-    this.say('snack', pl.id, +(0.28 + 0.3 * q).toFixed(2));
+    this.say('snack', pl.id, F ? F.p : +(0.28 + 0.3 * q).toFixed(2));
+    if (F) this.say('fed', pl.id, k);
   },
   // siły gracza na wyprawie; liczy je każdy u siebie
   effort(dt, v, pull, horse) {
@@ -1376,7 +1379,7 @@ export const Wild = {
       : null;
   },
 };
-export const SNACK = ['apple', 'carrot', 'tomato'];
+export const SNACK = ['apple', 'carrot', 'tomato', ...Object.keys(FOOD)];
 const NONE = { pow: 0, run: 0, stam: 0, warm: 0, perk: '' },
   inc = (o, k, n = 1) => {
     o[k] = (o[k] || 0) + n;

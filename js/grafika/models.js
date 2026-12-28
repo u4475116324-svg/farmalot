@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { show } from './fauna.js';
 import { Geo, M, rng } from './engine.js';
+import { target } from './ruchy.js';
 
 /* ---------- Teren ---------- */
 export const BIO = {
@@ -703,30 +704,39 @@ export function person(o) {
   const skin = o.skin || '#f0bf94',
     sh = o.shirt,
     pt = o.pants || '#3d5a80';
-  const leg = (s) =>
-    part(
-      (g) => {
-        g.box(0, -0.36, 0, 0.17, 0.36, 0.19, pt);
-        g.box(0, -0.37, 0.03, 0.19, 0.13, 0.26, '#5a3a28');
-      },
-      s * 0.105,
-      0.37,
-      0,
-    );
-  const arm = (s) =>
-    part(
-      (g) => {
-        g.box(0, -0.2, 0, 0.13, 0.24, 0.16, sh);
-        g.box(0, -0.35, 0, 0.115, 0.17, 0.135, skin);
-      },
-      s * 0.275,
-      0.74,
-      0,
-    );
-  const lL = leg(-1),
-    lR = leg(1),
-    aL = arm(-1),
-    aR = arm(1);
+  // udo z łydką i ramię z przedramieniem, zgięte w kolanie i łokciu
+  const leg = (s) => {
+    const u = part((g) => g.box(0, -0.2, 0, 0.17, 0.22, 0.19, pt), s * 0.105, 0.37, 0),
+      d = part(
+        (g) => {
+          g.box(0, -0.175, 0, 0.162, 0.19, 0.182, pt);
+          g.box(0, -0.19, 0.03, 0.19, 0.13, 0.26, '#5a3a28');
+        },
+        0,
+        -0.18,
+        0,
+      );
+    u.add(d);
+    return [u, d];
+  };
+  const arm = (s) => {
+    const u = part((g) => g.box(0, -0.18, 0, 0.13, 0.22, 0.16, sh), s * 0.275, 0.74, 0),
+      d = part(
+        (g) => {
+          g.box(0, -0.06, 0, 0.124, 0.08, 0.15, sh);
+          g.box(0, -0.19, 0, 0.115, 0.16, 0.135, skin);
+        },
+        0,
+        -0.16,
+        0,
+      );
+    u.add(d);
+    return [u, d];
+  };
+  const [lL, kL] = leg(-1),
+    [lR, kR] = leg(1),
+    [aL, eL] = arm(-1),
+    [aR, eR] = arm(1);
   const torso = part(
     (g) => {
       g.box(0, 0, 0, 0.42, 0.42, 0.27, sh);
@@ -763,35 +773,52 @@ export function person(o) {
     0.77,
     0,
   );
-  B.add(torso, head, lL, lR, aL, aR);
+  const HIP = 0.38,
+    up = new THREE.Group();
+  up.add(torso, head, aL, aR);
+  B.add(up, lL, lR);
+  // hold: prawa dłoń, holdL: lewa, put: ziemia przed postacią (wiadro przy dojeniu)
   G.hold = new THREE.Group();
-  G.hold.position.set(0, -0.36, 0.08);
-  aR.add(G.hold);
-  let ph = 0;
-  G.pose = (dt, v, act = 0, t = 0) => {
+  G.hold.position.set(0, -0.19, 0.06);
+  eR.add(G.hold);
+  G.holdL = new THREE.Group();
+  G.holdL.position.set(0, -0.19, 0.03);
+  eL.add(G.holdL);
+  G.put = new THREE.Group();
+  G.put.position.set(0, 0.25, 0.42);
+  G.add(G.put);
+  let ph = 0,
+    q = null;
+  const mixN = (k, o, e) => (q[k] += (o[k] - q[k]) * e),
+    mixA = (k, o, e) => {
+      for (let i = 0; i < o[k].length; i++) q[k][i] += (o[k][i] - q[k][i]) * e;
+    };
+  G.pose = (dt, v, act = 0, t = 0, c) => {
     ph += dt * v * 5.2;
-    const s = Math.sin(ph) * Math.min(1, v) * 0.75;
-    lL.rotation.x = s;
-    lR.rotation.x = -s;
-    aL.rotation.x = -s * 0.8;
-    aR.rotation.x = s * 0.8;
-    B.position.y = Math.abs(Math.cos(ph)) * 0.05 * Math.min(1, v);
-    head.rotation.y = v > 0.1 ? 0 : Math.sin(t * 0.7 + G.id) * 0.35;
+    const o = target(v, act, t, c, ph, G.id);
+    if (!q) q = o;
+    else {
+      const e = 1 - Math.exp(-dt * (act ? 20 : 15));
+      for (const k of ['eL', 'eR', 'lL', 'lR', 'kL', 'kR', 'sp', 'y', 'z', 'tw']) mixN(k, o, e);
+      for (const k of ['aL', 'aR', 'b', 'h']) mixA(k, o, e);
+    }
+    lL.rotation.set(q.lL, 0, -q.sp);
+    lR.rotation.set(q.lR, 0, q.sp);
+    kL.rotation.x = q.kL;
+    kR.rotation.x = q.kR;
+    aL.rotation.set(...q.aL);
+    aR.rotation.set(...q.aR);
+    eL.rotation.x = q.eL;
+    eR.rotation.x = q.eR;
+    // góra pochyla się w biodrach, nogi zostają na ziemi
+    up.rotation.set(...q.b);
+    up.position.set(0, HIP * (1 - Math.cos(q.b[0])), -HIP * Math.sin(q.b[0]));
+    head.rotation.set(q.h[0] - q.b[0] * 0.35, q.h[1], 0);
+    B.position.set(0, q.y, q.z);
     B.rotation.x = 0;
-    if (act === 1) {
-      const q = Math.sin(t * 9);
-      aR.rotation.x = -1.1 + q * 0.5;
-      aL.rotation.x = -1.0 - q * 0.3;
-      B.rotation.x = 0.28;
-    }
-    if (act === 2) {
-      aR.rotation.x = -1.25;
-      aL.rotation.x = -1.25;
-    }
-    if (act === 3) {
-      lL.rotation.x = lR.rotation.x = -1.4;
-      aL.rotation.x = aR.rotation.x = -0.9;
-    }
+    // narzędzie trzyma kąt podany w pozie, cokolwiek robi ręka
+    G.hold.rotation.x = q.tw ? q.tw - (q.aR[0] + q.eR + q.b[0]) : 0;
+    G.holdL.rotation.x = -(q.aL[0] + q.eL + q.b[0]);
   };
   return G;
 }
@@ -1743,6 +1770,15 @@ export const dungG = (k) => {
 
 /* ================= 0.6: ogrodzenia, zwierzęta domowe, samce ================= */
 Object.assign(TOOLG, {
+  // rekwizyty do ruchów (ruchy.js), nie da się ich kupić
+  pouch: (g) => {
+    g.blob(0, -0.16, 0.02, 0.24, 0.22, 0.2, '#d9b86a');
+    g.box(0, 0.03, 0.02, 0.17, 0.05, 0.14, '#8a5b3b', { ch: 0.02 });
+  },
+  peel: (g) => {
+    g.box(0, -0.3, 0, 0.05, 1.0, 0.05, WOOD);
+    g.box(0, 0.68, 0, 0.36, 0.4, 0.035, '#d9ab77', { ch: 0.02 });
+  },
   fork: (g) => {
     g.box(0, -0.35, 0, 0.055, 1.05, 0.055, WOOD);
     g.box(0, 0.68, 0, 0.3, 0.05, 0.05, '#8b949a');

@@ -13,6 +13,8 @@ import { Net } from './siec/net.js';
 import { show as beast } from './grafika/fauna.js';
 import { look, TIER, TIERC } from './genetyka/genes.js';
 import { pomiar } from './okna/pomiar.js';
+import { przetwor } from './okna/przetwor.js';
+import { FOOD } from './dane/przepisy.js';
 import { SOFT, browser, gpuName } from './grafika/karta.js';
 import { zwierze } from './okna/zwierze.js';
 import { stado } from './okna/stado.js';
@@ -34,7 +36,7 @@ import { _t, DOT, LOC, EN, setLang, page } from './jezyk/t.js';
 page(); // napisy z index.html
 
 const UI = { n: 0 }; // ile razy zmieniło się coś na przyciskach i paskach
-const VER = '0.34.0',
+const VER = '0.35.0',
   $ = (id) => document.getElementById(id),
   cv = $('c'),
   // zmiana napisu albo widoczności każe telefonowi malować przycisk od nowa, więc ruszam stronę tylko wtedy, gdy coś się naprawdę zmienia
@@ -643,6 +645,15 @@ function label() {
         el('div', 'who bad', t),
         () => p,
         () => Math.hypot(W.me.G.position.x - x, W.me.G.position.z - z) > 12,
+      );
+    }
+    // gotowy towar na stanowiskach
+    for (const [x, z, t] of W.done1 || []) {
+      const p = new THREE.Vector3(x, 1.5, z);
+      add(
+        el('div', 'who ok', t),
+        () => p,
+        () => Math.hypot(W.me.G.position.x - x, W.me.G.position.z - z) > 14,
       );
     }
     const v = new THREE.Vector3();
@@ -1403,10 +1414,11 @@ function equip(k) {
     /* brak pamięci */
   }
   if (hand && FEED.includes(hand)) W.fk = hand; // to samo trafia do koryta i pułapki
-  if (W.lure) W.send('lure', hand);
+  if (W.lure) W.send('lure', hand && !FOOD[hand] ? hand : null);
 }
 const wave = () => {
   if (!W.isGame || !(W.v.goods[hand] > 0)) return;
+  if (FOOD[hand]) return void W.send('snack', hand);
   W.send('lure', W.lure ? null : hand);
 };
 $('hand').onclick = wave;
@@ -1521,6 +1533,7 @@ function hud() {
     boxT = performance.now();
     if (openN === 'box') boxUi();
     if (openN === 'bud') budUi();
+    if (openN === 'prz') przUi();
     if (openN === 'insp') insp.draw();
     if (openN === 'flock') herd.tick();
     const n = bulk(S),
@@ -1644,7 +1657,13 @@ function hud() {
   else iconBtn('seed', 'N:' + seedKey(W.seed)[0], S.seeds[W.seed] || 0, _t('Zmień nasiona: ') + seedName(W.seed) + klas(W.seed));
   const hn = hand && S.goods[hand] > 0;
   show('hand', !!hn && !b && !W.tg && !W.drv() && !W.mount() && !W.held());
-  if (hn) iconBtn('hand', 'G:' + hand, S.goods[hand], (W.lure ? _t('Schowaj przynętę: ') : _t('Wab przysmakiem: ')) + goodName(hand));
+  if (hn)
+    iconBtn(
+      'hand',
+      'G:' + hand,
+      S.goods[hand],
+      (FOOD[hand] ? _t('Zjedz: ') : W.lure ? _t('Schowaj przynętę: ') : _t('Wab przysmakiem: ')) + goodName(hand),
+    );
   if (last.lu !== !!W.lure) {
     last.lu = !!W.lure;
     $('hand').setAttribute('aria-pressed', !!W.lure);
@@ -1809,6 +1828,7 @@ const SHEETS = [
   'sell',
   'craft',
   'bud',
+  'prz',
   'bags',
   'crew',
   'menu',
@@ -1840,6 +1860,7 @@ function openSheet(n, arg) {
   closePick();
   goBack(n, openN);
   openN = n;
+  if (W) W.openWin = n;
   for (const s of SHEETS) show(s, s === n);
   show('veil', !!n);
   $('toast').classList.toggle('low', LOW.includes(n));
@@ -1864,6 +1885,7 @@ function openSheet(n, arg) {
   /* okno otwiera się pod palcem, więc chwilę nie reaguje */ if (n === 'craft') craft();
   if (n === 'bags') bags();
   if (n === 'bud') budUi(arg);
+  if (n === 'prz') przUi(arg);
   if (n === 'box') {
     $('bxL').scrollTop = 0;
     boxUi(1);
@@ -2100,7 +2122,16 @@ $('seGo').onclick = () => {
 function craft() {
   const pa = Object.entries(PASZE).filter((q) => q[1].a),
     l = Object.entries(TOOLS).filter((q) => q[1].craft);
-  icons(['M:pallet', 'M:ladder', ...Object.keys(PATHS).map((k) => 'C:' + k), ...l.map((q) => 'T:' + q[0]), ...pa.map((q) => 'F:' + q[0])]);
+  icons([
+    'M:pallet',
+    'M:ladder',
+    ...Object.keys(PARTS)
+      .filter((k) => PARTS[k].stn)
+      .map((k) => 'C:' + k),
+    ...Object.keys(PATHS).map((k) => 'C:' + k),
+    ...l.map((q) => 'T:' + q[0]),
+    ...pa.map((q) => 'F:' + q[0]),
+  ]);
   $('crL').replaceChildren(
     el('h3', '', _t('Pasze')),
     ...pa.map(([k, f]) => {
@@ -2143,6 +2174,30 @@ function craft() {
       };
       return row(pic('M:ladder'), _t('Drabina'), MATS.ladder.d, el('em', '', _t`drewno ${W.v.mat.wood || 0} z 6`), b);
     })(),
+    el('h3', '', _t('Przetwórstwo')),
+    ...Object.entries(PARTS)
+      .filter((q) => q[1].stn)
+      .map(([k, p]) => {
+        const b = el('button', 'one1', _t('Zrób'));
+        b.disabled = Object.entries(p.craft).some(([m, n]) => (W.v.mat[m] || 0) < n);
+        b.onclick = () => {
+          W.send('mkst', k);
+          setTimeout(craft, W.auth ? 0 : 350);
+        };
+        return row(
+          pic('C:' + k),
+          `${p.n}${W.v.inv[k] ? _t`, masz ${W.v.inv[k]}` : ''}`,
+          p.d,
+          el(
+            'em',
+            '',
+            Object.entries(p.craft)
+              .map(([m, n]) => _t`${MATS[m].n} ${W.v.mat[m] || 0} z ${n}`)
+              .join(', '),
+          ),
+          b,
+        );
+      }),
     el('h3', '', _t('Ścieżki')),
     ...Object.entries(PATHS).map(([k, p]) => {
       const b = el('button', 'one1', _t`Zrób ${p.make}`);
@@ -2299,14 +2354,22 @@ function bags() {
   const mark = (t, k) => (t === 'goods' ? hand === k : W.seed === k),
     pick = (t, k) => {
       if (t === 'seeds') W.seed = k;
-      else if (tempts(k)) equip(k);
+      else if (FOOD[k] || tempts(k)) equip(k);
       else return app.toast(_t('Żadne zwierzę tego nie je, więc nie da się tym wabić.'));
       const y = L.scrollTop;
       bags();
       L.scrollTop = y;
     };
   let c = 0;
-  L.append(el('p', 'mut', _t('Dotknij przysmaku, żeby wziąć go do ręki, albo nasion, żeby nimi siać.')));
+  L.append(
+    el(
+      'p',
+      'mut',
+      _t(
+        'Dotknij jedzenia albo przysmaku, żeby wziąć je do ręki, albo nasion, żeby nimi siać. Jedzenie z ręki zjesz małą ikoną przy przyciskach.',
+      ),
+    ),
+  );
   c += tiles(L, plain, ['goods', 'seeds'], pick, mark);
   {
     const l = seedList().filter((k) => seedClass(k) >= 0);
@@ -2483,7 +2546,8 @@ function boxUi(force) {
 }
 
 /* ---------- zwierzęta: lista z filtrami i okno badania ---------- */
-const budUi = budynek({ $, el, row, pic, icons: (l) => icons(l), world: () => W, close: () => openSheet(null) });
+const budUi = budynek({ $, el, row, pic, icons: (l) => icons(l), world: () => W, close: () => openSheet(null) }),
+  przUi = przetwor({ $, el, row, pic, icons: (l) => icons(l), world: () => W, close: () => openSheet(null) });
 const herd = stado({
   $,
   el,

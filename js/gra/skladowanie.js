@@ -29,7 +29,7 @@ export class Stores {
   scanStore(b, m, x, z) {
     const e = this.nextSack(),
       [X, Z] = this.cellAt({ ty: 'sack', bag: 1 }),
-      A = { x: X, z: Z, once: 0, time: 0.6, act: 1 },
+      A = { x: X, z: Z, once: 0, time: 0.6 },
       box = { label: _t('Budynek'), sub: _t`poziom ${b.lv || 1}`, time: 0, run: () => this.app.open('bud', b.i), once: 1 };
     if (!e) return null;
     const row = this.rowSpot({ ty: 'sack', l: [e], f: b.f }, X, Z, this.look, this.gy),

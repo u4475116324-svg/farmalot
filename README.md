@@ -110,6 +110,15 @@ Dotknij zwierzęcia, a potem belki z lupą u góry, albo wybierz je z listy **St
 - **Kable i rury** leżą pod ziemią i nie zajmują miejsca. Widać je w budowaniu i przy oglądaniu urządzenia. „Wykop” (w budowaniu, na kratce z kablem lub rurą) wyjmuje odcinek i oddaje materiał. Urządzenia stojące obok siebie łączą się same.
 - **Napięcie i ciśnienie** to stosunek tego, co jest, do tego, czego trzeba. Długie odcinki trochę zjadają. Poniżej 85% wszystko w sieci zwalnia, a zraszacz sięga bliżej. Poniżej 35% staje. Osobne sieci sobie nie przeszkadzają.
 
+## Przetwórstwo
+
+- **Stanowiska:** młynek, prasa, maselnica, krosno, beczka i piec. Kupuje się je przy tablicy albo robi w warsztacie. Podejdź, wybierz przepis i liczbę porcji.
+- **Ręcznie albo na prąd:** przy młynku, prasie, maselnicy i krośnie trzeba stać i pracować. We dwoje idzie dwa razy szybciej. Podłączone do prądu pracują same, a gotowe czeka na odbiór. Beczka i piec potrzebują tylko czasu, piec dodatkowo kawałka drewna na każde rozpalenie.
+- **Łańcuchy:** pszenica → mąka → chleb, wełna → tkanina → sweter, a szarlotka i pizza składają się z wyrobów kilku stanowisk. Klasa wyrobu to średnia klasa składników.
+- **Jedzenie:** wyroby do jedzenia bierze się w torbie do ręki i zjada małą ikoną. Najedzony pracuje i chodzi szybciej, a na wyprawie wracają mu siły.
+- **Przetwórnia elektryczna** na taśmie robi to, co wychodzi z jednego składnika: mąkę, soki, sos, cukier, masło, tkaninę, kapustę i popcorn.
+- Przepisy, ceny i czasy są w `js/dane/przepisy.js`, modele stanowisk w `js/grafika/stanowiska.js`, a pozy gracza w `js/grafika/ruchy.js`.
+
 ## Ziemia i błoto
 
 - **Wilgoć:** deszcz moczy ziemię, potem schnie ona kilka godzin gry, latem szybciej. Zimą jest zamarznięta i twarda, wiosną po roztopach mokra. Bagno mięknie najmocniej, piach i skała prawie wcale, a wyjeżdżone miejsca bardziej niż trawa.

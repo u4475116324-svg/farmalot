@@ -111,6 +111,19 @@ export class Quests {
         () => (S.ex ? V3(18, 1.6, 5.2) : null),
       ],
       [_t('Zbuduj silos przy nabrzeżu, wsyp plony i załaduj nimi statek'), () => (s.bulk || 0) >= 1, () => '', null],
+      [
+        _t('Postaw młynek (kupisz go przy tablicy albo zrobisz w warsztacie) i zmiel 6 mąki'),
+        () => (s.mk_flour || 0) >= 6,
+        () => n(s.mk_flour, 6),
+        null,
+      ],
+      [_t('Postaw piec i upiecz 3 chleby'), () => (s.mk_bread || 0) >= 3, () => n(s.mk_bread, 3), null],
+      [
+        _t('Upiecz szarlotkę albo pizzę. Potrzebne rzeczy zrobisz w prasie, maselnicy i beczce'),
+        () => (s.mk_pie || 0) + (s.mk_pizza || 0) >= 1,
+        () => '',
+        null,
+      ],
     ];
     if (S.dz) this.wildQuests(Q, s, S, n, pal, site, sc);
     if (this.auth)

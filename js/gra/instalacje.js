@@ -16,6 +16,11 @@ export const EL = {
   aku: { k: 1, bat: 1200 },
   arm: { k: 1, use: 1.5 },
   mill: { k: 1, use: 3 },
+  // opt: działa też bez prądu, na korbkę
+  zarna: { k: 1, use: 1.5, opt: 1 },
+  prasa: { k: 1, use: 1.5, opt: 1 },
+  maslnica: { k: 1, use: 1, opt: 1 },
+  krosno: { k: 1, use: 1.5, opt: 1 },
   pompa: { k: 3, use: 2, pump: 6 },
   zbiornik: { k: 2, tank: 400 },
   sprinkler: { k: 2, wet: 2 },
@@ -302,6 +307,7 @@ export class Grid {
   busy(e) {
     const p = e.p;
     if (p.t === 'mill') return (p.q && p.q.length) || p.out ? 1 : 0.1;
+    if (e.E.opt) return p.bn > 0 ? 1 : 0;
     if (p.t === 'arm') return 1;
     if (p.t === 'pompa') return e.src ? (e.n[2] && e.n[2].want ? 1 : 0.1) : 0;
     if (p.t === 'poidlo') return (p.f || 0) < 23 ? 1 : 0;
@@ -392,6 +398,7 @@ export class Grid {
       w = e.n[2],
       a = e.n[1];
     if (p.t === 'pompa') return e.src ? null : _t('za daleko od wody');
+    if (e.E.opt) return a.len && p.bn > 0 && a.u < LOWV ? (a.gen > 0 ? _t('za mało prądu') : _t('brak prądu')) : null;
     if (p.t === 'arm' || p.t === 'mill') return a.u >= LOWV ? null : a.gen > 0 ? _t('za mało prądu') : _t('brak prądu');
     if (p.t === 'poidlo' && !w.len && w.el.length < 2) return null; // zwykłe poidło na konewkę
     if (!e.E.wet || w.u >= LOWV || !this.busy(e)) return null;
